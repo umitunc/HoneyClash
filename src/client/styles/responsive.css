@@ -161,14 +161,17 @@
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 28px;
-    padding: 48px 24px 28px;
+    gap: 24px;
+    padding: 16px 24px;
   }
   .lobby-stack.menu-ready .logo-stage {
-    transform: scale(0.62);
-    margin: -80px -80px -60px -60px;
+    transform-origin: center center;
+    transform: translateY(0) scale(0.68);
+    margin: 0 -64px;
   }
-  .glass-card.wood-menu {
-    --menu-w: clamp(290px, 78vh, 420px);
+  .lobby-stack.menu-ready .lobby-card.wood-menu {
+    transform-origin: center center;
+    transform: translateY(0) scale(0.62);
+    margin: 0 -48px;
   }
 }
