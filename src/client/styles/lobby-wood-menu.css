@@ -291,9 +291,13 @@
   transition: transform 0.08s ease, filter 0.14s ease;
 }
 .wood-cta-blue > span {
-  display: inline-block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40%;
+  text-align: center;
   line-height: 1;
-  transform: translateY(-22%);
+  transform: translateY(-50%);
 }
 .wood-cta-blue:hover { filter: brightness(1.06) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.42)); }
 .wood-cta-blue:active { transform: translateY(3px); }
