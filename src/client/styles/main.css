@@ -1243,3 +1243,358 @@ input[type="text"]:focus { border-color: var(--amber); }
     margin-bottom: 2px;
   }
 }
+
+/* ============================================================================
+   Wood & Honey Sprite Lobby Menu (menu-sprite.png slices in /assets/menu/)
+   ============================================================================ */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.glass-card.wood-menu {
+  position: relative;
+  width: min(556px, 92vw);
+  max-width: 556px;
+  padding: 20px 28px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.lobby-stack.menu-ready .lobby-card.wood-menu {
+  max-height: none;
+  overflow: visible;
+}
+
+.wood-menu-frame {
+  position: absolute;
+  inset: -16px -44px -52px -28px;
+  background: url('/assets/menu/frame-wood.webp') center / 100% 100% no-repeat;
+  pointer-events: none;
+  z-index: 0;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.58));
+}
+
+.menu-deco {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+.menu-deco-daisy-l {
+  width: 44px;
+  left: -10px;
+  bottom: 24px;
+  transform: rotate(-10deg);
+}
+.menu-deco-daisy-r {
+  width: 42px;
+  right: -8px;
+  bottom: 26px;
+  transform: rotate(12deg);
+}
+
+.wood-top-ribbon {
+  position: relative;
+  z-index: 2;
+  margin: -18px auto 6px;
+  max-width: 318px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f3dca8 0%, #dfc07d 100%);
+  border: 2.5px solid #7d4512;
+  box-shadow: 0 3px 0 rgba(74, 32, 2, 0.55);
+}
+.wood-top-ribbon .brand-sub {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #4f2506;
+  line-height: 1.2;
+}
+
+.wood-name-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 98px;
+  background: url('/assets/menu/name-badge.webp') center / 100% 100% no-repeat;
+  display: flex;
+  align-items: center;
+  margin-bottom: 2px;
+}
+.wood-avatar {
+  position: absolute;
+  left: 6.5%;
+  top: 12%;
+  width: 21%;
+  height: 70%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.wood-avatar img {
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  transform: translateY(4%);
+}
+.wood-name-field {
+  margin-left: 28%;
+  margin-right: 12%;
+  width: 60%;
+  display: flex;
+  align-items: center;
+}
+.wood-menu #nickname-input {
+  border: none;
+  border-bottom: none;
+  box-shadow: none;
+  padding: 2px 6px;
+  font-size: clamp(22px, 5vw, 27px);
+  text-align: left;
+  color: #fffaf0;
+  -webkit-text-stroke: 1.8px #4a2002;
+  paint-order: stroke fill;
+  text-shadow: 0 2.5px 0 #4a2002;
+}
+.wood-menu #nickname-input:focus {
+  box-shadow: none;
+  filter: brightness(1.06);
+}
+
+.wood-panel {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 2px;
+  padding: 0 12px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #f8e9c8 0%, #edd5a7 100%);
+  border: 2.5px solid #965b22;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 4px 0 rgba(74, 32, 2, 0.42);
+}
+.wood-panel-solo {
+  padding-bottom: 8px;
+}
+
+.wood-banner {
+  position: relative;
+  width: calc(100% + 28px);
+  margin: -4px -14px 8px;
+  height: 46px;
+  border: none;
+  background-color: transparent;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: 14%;
+  font-family: var(--font-display);
+  font-size: clamp(17px, 4vw, 20px);
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #fff8e6;
+  -webkit-text-stroke: 1.6px #4a2002;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #4a2002;
+}
+.wood-banner-swords {
+  background-image: url('/assets/menu/banner-swords.webp');
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.14s ease;
+}
+.wood-banner-swords:hover {
+  filter: brightness(1.07);
+}
+.wood-banner-swords:active {
+  transform: translateY(2px);
+}
+.wood-banner-trophy {
+  background-image: url('/assets/menu/banner-trophy.webp');
+  height: 48px;
+}
+
+.wood-section {
+  margin-top: 6px;
+}
+.wood-section-label {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 900;
+  color: #6b3811;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  margin-bottom: 4px;
+  padding-left: 4px;
+}
+
+.wood-duration-track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  height: 44px;
+  padding: 2px;
+  background: url('/assets/menu/duration-track.webp') center / 100% 100% no-repeat;
+}
+.wood-duration-track .pill {
+  height: 100%;
+  padding: 0 6px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: #fff3d6;
+  -webkit-text-stroke: 1.1px #5a2c08;
+  paint-order: stroke fill;
+  text-shadow: 0 1.5px 0 #5a2c08;
+  font-size: clamp(14px, 3.6vw, 17px);
+}
+.wood-duration-track .pill.active {
+  background: url('/assets/menu/duration-active.webp') center / 100% 100% no-repeat;
+  box-shadow: none;
+  border: none;
+  color: #ffffff;
+  -webkit-text-stroke: 1.5px #4a2002;
+  padding-left: 18px;
+}
+
+.wood-room-row {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 0.85fr;
+  gap: 6px;
+  align-items: center;
+}
+.wood-btn {
+  border: none;
+  background-color: transparent;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(12px, 3vw, 14px);
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #fff8e6;
+  -webkit-text-stroke: 1.3px #3d1900;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #3d1900;
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.14s ease;
+}
+.wood-btn:hover { filter: brightness(1.08); }
+.wood-btn:active { transform: translateY(2px); }
+.wood-btn-create {
+  height: 54px;
+  background-image: url('/assets/menu/btn-create.webp');
+  padding: 2px 8px 2px 24%;
+}
+.wood-btn-join {
+  height: 54px;
+  background-image: url('/assets/menu/btn-join.webp');
+  padding: 2px 6px;
+}
+.wood-room-row .wood-input-code {
+  width: 100%;
+  height: 48px;
+  padding: 2px 8px 2px 24%;
+  border: none;
+  border-radius: 0;
+  background: url('/assets/menu/input-code.webp') center / 100% 100% no-repeat;
+  color: #fff8e6;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  -webkit-text-stroke: 1px #4a2002;
+  paint-order: stroke fill;
+}
+.wood-room-row .wood-input-code::placeholder {
+  color: rgba(255, 244, 214, 0.72);
+  -webkit-text-stroke: 0;
+}
+
+.wood-diff-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.wood-diff-row .pill {
+  height: 48px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 0;
+  background: url('/assets/menu/diff-inactive.webp') center / 100% 100% no-repeat;
+  box-shadow: none;
+  color: #fff3d6;
+  -webkit-text-stroke: 1.3px #3d1900;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #3d1900;
+  font-size: clamp(13px, 3vw, 15px);
+}
+.wood-diff-row .pill.active {
+  height: 48px;
+  background: url('/assets/menu/diff-active.webp') center / 100% 100% no-repeat;
+  box-shadow: none;
+  border: none;
+  color: #ffffff;
+  -webkit-text-stroke: 1.5px #4a2002;
+  padding-left: 14%;
+}
+
+.wood-cta-blue {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60%;
+  margin: 4px auto -44px;
+  aspect-ratio: 600 / 247;
+  padding: 0 0 4%;
+  border: none;
+  background: url('/assets/menu/btn-blue-drip.webp') center / 100% 100% no-repeat;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(22px, 5vw, 27px);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #ffffff;
+  -webkit-text-stroke: 2.2px #062b3d;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #062b3d, 0 5px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.4));
+  transition: transform 0.08s ease, filter 0.14s ease;
+}
+.wood-cta-blue:hover {
+  filter: brightness(1.06) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.42));
+}
+.wood-cta-blue:active {
+  transform: translateY(3px);
+}

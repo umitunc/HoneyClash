@@ -42,47 +42,66 @@
       <img class="logo-layer logo-online" src="/assets/logo/online.webp" alt="Online" />
     </div>
 
-    <div class="glass-card lobby-card">
-      <p class="brand-sub" data-i18n="brand.sub">Gather nectar, fly home, and sting honey raiders!</p>
+    <div class="glass-card lobby-card wood-menu">
+      <div class="wood-menu-frame" aria-hidden="true"></div>
+      <img class="menu-deco menu-deco-daisy-l" src="/assets/menu/flower-2.webp" alt="" aria-hidden="true" />
+      <img class="menu-deco menu-deco-daisy-r" src="/assets/menu/flower-1.webp" alt="" aria-hidden="true" />
 
-      <div class="field-group">
-        <label for="nickname-input" data-i18n="lobby.nicknameLabel">Bee Name</label>
-        <input id="nickname-input" type="text" maxlength="16" data-i18n-placeholder="lobby.nicknamePlaceholder" placeholder="Player Name" value="HoneyBee" />
+      <div class="wood-top-ribbon">
+        <p class="brand-sub" data-i18n="brand.sub">Gather nectar, fly home, and sting honey raiders!</p>
       </div>
 
-      <div class="field-group">
-        <label data-i18n="lobby.durationLabel">Match Duration</label>
-        <div id="duration-pills" class="pill-row">
-          <button type="button" class="pill active" data-sec="60">60s</button>
-          <button type="button" class="pill" data-sec="90">90s</button>
-          <button type="button" class="pill" data-sec="120">120s</button>
+      <div class="wood-name-card">
+        <div class="wood-avatar">
+          <img src="/assets/logo/left-bee.webp" alt="" />
+        </div>
+        <div class="wood-name-field">
+          <label for="nickname-input" class="sr-only" data-i18n="lobby.nicknameLabel">Bee Name</label>
+          <input id="nickname-input" type="text" maxlength="16" data-i18n-placeholder="lobby.nicknamePlaceholder" placeholder="Player Name" value="HoneyBee" />
         </div>
       </div>
 
-      <button id="btn-quick-match" type="button" class="btn btn-primary btn-lg btn-with-icon">
-        <span class="material-symbols-rounded btn-icon-ms">swords</span>
-        <span data-i18n="lobby.quickMatch">ONLINE</span>
-      </button>
+      <div class="wood-panel">
+        <button id="btn-quick-match" type="button" class="wood-banner wood-banner-swords">
+          <span data-i18n="lobby.quickMatch">ONLINE</span>
+        </button>
 
-      <div class="divider"><span data-i18n="lobby.privateRoomDivider">Private Room</span></div>
+        <div class="wood-section">
+          <div class="wood-section-label">
+            <span data-i18n="lobby.durationLabel">Match Duration</span>
+          </div>
+          <div id="duration-pills" class="wood-duration-track">
+            <button type="button" class="pill active" data-sec="60">60s</button>
+            <button type="button" class="pill" data-sec="90">90s</button>
+            <button type="button" class="pill" data-sec="120">120s</button>
+          </div>
+        </div>
 
-      <div class="room-row">
-        <button id="btn-create-room" type="button" class="btn btn-secondary" data-i18n="lobby.createRoom">Create Room</button>
-        <input id="room-code-input" type="text" maxlength="4" data-i18n-placeholder="lobby.roomCodePlaceholder" placeholder="CODE" />
-        <button id="btn-join-room" type="button" class="btn btn-secondary" data-i18n="lobby.joinRoom">Join</button>
+        <div class="wood-section">
+          <div class="wood-section-label">
+            <span data-i18n="lobby.privateRoomDivider">Private Room</span>
+          </div>
+          <div class="room-row wood-room-row">
+            <button id="btn-create-room" type="button" class="wood-btn wood-btn-create" data-i18n="lobby.createRoom">Create Room</button>
+            <input id="room-code-input" class="wood-input-code" type="text" maxlength="4" data-i18n-placeholder="lobby.roomCodePlaceholder" placeholder="CODE" />
+            <button id="btn-join-room" type="button" class="wood-btn wood-btn-join" data-i18n="lobby.joinRoom">Join</button>
+          </div>
+        </div>
       </div>
 
-      <div class="divider"><span data-i18n="lobby.soloDivider">Single Player</span></div>
-
-      <div id="difficulty-pills" class="pill-row" style="margin-bottom:8px">
-        <button type="button" class="pill" data-diff="easy" data-i18n="lobby.diffEasy">Easy</button>
-        <button type="button" class="pill active" data-diff="normal" data-i18n="lobby.diffNormal">Normal</button>
-        <button type="button" class="pill" data-diff="hard" data-i18n="lobby.diffHard">Hard</button>
+      <div class="wood-panel wood-panel-solo">
+        <div class="wood-banner wood-banner-trophy">
+          <span data-i18n="lobby.soloDivider">Single Player</span>
+        </div>
+        <div id="difficulty-pills" class="wood-diff-row">
+          <button type="button" class="pill" data-diff="easy" data-i18n="lobby.diffEasy">Easy</button>
+          <button type="button" class="pill active" data-diff="normal" data-i18n="lobby.diffNormal">Normal</button>
+          <button type="button" class="pill" data-diff="hard" data-i18n="lobby.diffHard">Hard</button>
+        </div>
       </div>
 
-      <button id="btn-bot-match" type="button" class="btn btn-cyan btn-lg btn-with-icon">
-        <span class="material-symbols-rounded btn-icon-ms">smart_toy</span>
-        <span data-i18n="lobby.playVsAi">VS BOT</span>
+      <button id="btn-bot-match" type="button" class="wood-cta-blue">
+        <span data-i18n="lobby.playVsAi">LET'S PLAY</span>
       </button>
 
       <div id="lobby-error" class="error-text hidden"></div>
@@ -276,8 +295,7 @@
       </div>
 
       <div class="result-actions">
-        <button id="btn-rematch" type="button" class="btn btn-primary btn-lg btn-with-icon">
-          <span class="material-symbols-rounded btn-icon-ms">replay</span>
+        <button id="btn-rematch" type="button" class="btn btn-primary btn-lg">
           <span data-i18n="result.rematch">PLAY AGAIN</span>
         </button>
         <button id="btn-lobby" type="button" class="btn btn-secondary" data-i18n="result.backLobby">BACK TO LOBBY</button>
