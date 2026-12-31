@@ -71,8 +71,9 @@
       </div>
 
       <div class="wood-panel">
-        <button id="btn-quick-match" type="button" class="wood-banner wood-banner-swords">
+        <button id="mode-online" type="button" class="wood-banner wood-banner-swords" data-mode="online" aria-pressed="false">
           <span data-i18n="lobby.quickMatch">ONLINE</span>
+          <span class="mode-check" aria-hidden="true"></span>
         </button>
 
         <div class="wood-section">
@@ -99,9 +100,10 @@
       </div>
 
       <div class="wood-panel wood-panel-solo">
-        <div class="wood-banner wood-banner-trophy">
+        <button id="mode-solo" type="button" class="wood-banner wood-banner-trophy active" data-mode="solo" aria-pressed="true">
           <span data-i18n="lobby.soloDivider">Single Player</span>
-        </div>
+          <span class="mode-check" aria-hidden="true"></span>
+        </button>
         <div id="difficulty-pills" class="wood-diff-row">
           <button type="button" class="pill" data-diff="easy" data-i18n="lobby.diffEasy">Easy</button>
           <button type="button" class="pill active" data-diff="normal" data-i18n="lobby.diffNormal">Normal</button>

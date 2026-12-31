@@ -26,6 +26,7 @@ export interface UiActions {
 export class UiController {
   private selectedDuration = 60;
   private selectedDifficulty: BotDifficulty = 'normal';
+  private selectedMode: 'online' | 'solo' = 'solo';
   private lastConnected = false;
   private lastPingMs: number | null = null;
   private lastFps = 60;
@@ -295,6 +296,18 @@ export class UiController {
       }),
     );
 
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
+    modeBtns.forEach((btn) => btn.addEventListener('click', () => {
+      const m = btn.dataset.mode;
+      if (m !== 'online' && m !== 'solo') return;
+      this.selectedMode = m;
+      modeBtns.forEach((b) => {
+        const active = b.dataset.mode === m;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+    }));
+
     const getName = () => this.el.nickname.value.trim() || i18n.t('lobby.defaultName');
     const on = (id: string, fn: () => void) => document.getElementById(id)?.addEventListener('click', fn);
     on('btn-quick-match', () => this.actions.onQuickMatch(getName(), this.selectedDuration));
@@ -304,7 +317,13 @@ export class UiController {
       if (!code) { this.showLobby(i18n.t('lobby.enterCodeError')); return; }
       this.actions.onJoinRoom(getName(), code);
     });
-    on('btn-bot-match', () => this.actions.onBotMatch(getName(), this.selectedDuration, this.selectedDifficulty));
+    on('btn-bot-match', () => {
+      if (this.selectedMode === 'online') {
+        this.actions.onQuickMatch(getName(), this.selectedDuration);
+      } else {
+        this.actions.onBotMatch(getName(), this.selectedDuration, this.selectedDifficulty);
+      }
+    });
     on('btn-cancel-wait', () => this.actions.onCancelWait());
     on('btn-copy-code', () => {
       const code = this.el.roomCodeDisplay.textContent || '';
