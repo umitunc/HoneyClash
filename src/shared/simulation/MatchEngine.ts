@@ -98,6 +98,7 @@ export class MatchEngine {
         inputs[i],
         this.stingers,
         (e) => this.emit(e),
+        this.raiders,
       );
     }
 

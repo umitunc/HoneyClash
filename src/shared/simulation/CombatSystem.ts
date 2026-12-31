@@ -18,6 +18,7 @@ export class CombatSystem {
     input: PlayerInput,
     stingers: StingerState[],
     emit: (event: GameEvent) => void,
+    raiders: RaiderState[] = [],
   ): void {
     if (
       !input.stingPressed ||
@@ -43,11 +44,23 @@ export class CombatSystem {
       z: player.pos.z - fwd.z * 1.38,
     };
 
-    // Fire along the bee's actual facing direction when moving, else aim vector
-    const hasMove = Math.abs(input.moveForward) > 0.01 || Math.abs(input.moveRight) > 0.01;
-    const dir = hasMove
-      ? aimDir(player.yaw, player.pitch)
-      : aimDir(input.cameraYaw, input.aimPitch);
+    // Default dramatic auto-aim toward an active raider attacking our hive
+    const threat = raiders.find(
+      (r) => r.targetSide === player.side && r.phase !== 'stung' && r.phase !== 'escaped',
+    );
+    let dir: { x: number; y: number; z: number };
+    if (threat) {
+      const dx = threat.handPos.x - tailPos.x;
+      const dy = threat.handPos.y - tailPos.y;
+      const dz = threat.handPos.z - tailPos.z;
+      dir = normalize({ x: dx, y: dy, z: dz });
+      player.yaw = Math.atan2(-dx, -dz);
+    } else {
+      const hasMove = Math.abs(input.moveForward) > 0.01 || Math.abs(input.moveRight) > 0.01;
+      dir = hasMove
+        ? aimDir(player.yaw, player.pitch)
+        : aimDir(input.cameraYaw, input.aimPitch);
+    }
 
     stingers.push({
       id: `st-${this.nextStingerId++}`,
