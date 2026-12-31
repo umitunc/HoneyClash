@@ -115,6 +115,24 @@ export class SceneManager implements IDisposable {
     }
   }
 
+  private cameraMode: 'wide' | 'follow' = 'wide';
+  private keyBound = false;
+
+  toggleCameraMode(): 'wide' | 'follow' {
+    this.cameraMode = this.cameraMode === 'wide' ? 'follow' : 'wide';
+    return this.cameraMode;
+  }
+
+  private bindCameraHotkey(): void {
+    if (this.keyBound) return;
+    this.keyBound = true;
+    window.addEventListener('keydown', (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code === 'KeyC') this.toggleCameraMode();
+    });
+  }
+
   renderFrame(
     snapshot: MatchSnapshot | null,
     localSide: TeamSide,
@@ -124,6 +142,7 @@ export class SceneManager implements IDisposable {
     dt: number,
     time: number,
   ): void {
+    this.bindCameraHotkey();
     this.grassHandle?.update(time);
 
     if (snapshot) {
@@ -135,12 +154,12 @@ export class SceneManager implements IDisposable {
       this.raiderFactory.sync(snapshot.raiders, time);
       this.effects.sync(snapshot.stingers, dt, time);
 
-      if (snapshot.phase === 'countdown') {
-        const orbit = Math.sin(time * 0.16) * 4;
-        this._desiredCam.set(orbit, 13.8, 44);
-        this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-6 * dt));
-        this._desiredTarget.set(0, 6.2, 0);
-        this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-6 * dt));
+      if (snapshot.phase === 'countdown' || this.cameraMode === 'wide') {
+        const orbit = snapshot.phase === 'countdown' ? Math.sin(time * 0.16) * 4 : 0;
+        this._desiredCam.set(orbit, 11.8, 44);
+        this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-8 * dt));
+        this._desiredTarget.set(0, 5.2, 0);
+        this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-8 * dt));
         this.camera.lookAt(this.camTarget);
       } else {
         const me = snapshot.players[localSide === 'left' ? 0 : 1];
