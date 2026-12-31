@@ -118,6 +118,10 @@ export class SceneManager implements IDisposable {
   private cameraMode: 'wide' | 'follow' = 'wide';
   private keyBound = false;
 
+  getCameraMode(): 'wide' | 'follow' {
+    return this.cameraMode;
+  }
+
   toggleCameraMode(): 'wide' | 'follow' {
     this.cameraMode = this.cameraMode === 'wide' ? 'follow' : 'wide';
     return this.cameraMode;
