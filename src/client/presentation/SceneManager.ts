@@ -56,8 +56,8 @@ export class SceneManager implements IDisposable {
       0.2,
       260,
     );
-    this.camera.position.set(0, 12, 26);
-    this.camera.lookAt(0, 4, 0);
+    this.camera.position.set(0, 14, 44);
+    this.camera.lookAt(0, 6.2, 0);
 
     this.scene.background = new THREE.Color(0xcde3b6);
     this.scene.fog = new THREE.FogExp2(0xd8e6be, 0.011);
@@ -171,11 +171,11 @@ export class SceneManager implements IDisposable {
 
       this.camera.lookAt(this.camTarget);
     } else {
-      // Lush lobby showcase camera slowly orbiting the meadow arena
+      // Wide lobby showcase framing both players' trees (left & right)
       this.effects.sync([], dt, time);
-      const orbit = Math.sin(time * 0.16) * 14;
-      this.camera.position.set(orbit, 9.5 + Math.sin(time * 0.25) * 1.2, 26.5);
-      this.camera.lookAt(0, 4.2, 0);
+      const orbit = Math.sin(time * 0.16) * 5;
+      this.camera.position.set(orbit, 13.5 + Math.sin(time * 0.25) * 0.9, 44);
+      this.camera.lookAt(0, 6.2, 0);
     }
 
     this.renderer.render(this.scene, this.camera);
