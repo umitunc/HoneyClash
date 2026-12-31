@@ -36,18 +36,26 @@
 
 @media (max-width: 560px) {
   .lobby-stack.intro-phase .logo-stage {
-    transform: translateY(10vh) scale(0.82);
+    transform: translateY(10vh) scale(0.76);
   }
   .lobby-stack.menu-ready {
-    padding: 58px 12px 48px;
+    padding: 64px 12px 54px;
   }
   .lobby-stack.menu-ready .logo-stage {
-    transform: translateY(0) scale(0.62);
-    margin-top: -126px;
-    margin-bottom: -14px;
+    transform: translateY(0) scale(0.68);
+    margin-top: -110px;
+    margin-bottom: -4px;
   }
   .glass-card.wood-menu {
-    --menu-w: clamp(288px, 84vw, 440px);
+    --menu-w: clamp(276px, 80vw, 420px);
+    padding: 18px 18px 0;
+  }
+  .wood-menu-frame {
+    top: -10px;
+    right: -18px;
+    bottom: -20px;
+    left: -14px;
+    transform: scale(1.06);
   }
 }
 

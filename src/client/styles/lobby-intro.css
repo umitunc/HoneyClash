@@ -4,6 +4,7 @@
   justify-content: center;
   gap: 6px;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .logo-stage {
