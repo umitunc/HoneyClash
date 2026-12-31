@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { FLOWER_CATALOG } from '../../shared/config/flowerCatalog.js';
+import { HIVE_POSITIONS, TREE_POSITIONS } from '../../shared/config/gameConfig.js';
 import type { IDisposable } from '../../shared/domain/interfaces.js';
-import type { FlowerState, HiveState, TeamSide } from '../../shared/domain/types.js';
+import type { FlowerKind, FlowerState, HiveState, TeamSide } from '../../shared/domain/types.js';
 import type { IAssetProvider } from '../infrastructure/AssetRegistry.js';
 import {
   createHoneycombBump,
@@ -38,46 +39,127 @@ export class ArenaMeshFactory {
     const hiveBump = createHoneycombBump();
     disposables.push(barkMat, hiveBump);
 
-    const hiveGlb = await assets.tryLoadModel('hive');
-
-    const hiveRigs: Record<TeamSide, HiveRig> = {
-      left: buildHeroTreeAndHive('left', group, barkMat, hiveBump, hiveGlb, disposables),
-      right: buildHeroTreeAndHive('right', group, barkMat, hiveBump, hiveGlb, disposables),
+    const [hiveGlb, treeGlb, daisyGlb, lavenderGlb, poppyGlb, sunflowerGlb] = await Promise.all([
+      assets.tryLoadModel('hive'),
+      assets.tryLoadModel('tree'),
+      assets.tryLoadModel('flower_daisy'),
+      assets.tryLoadModel('flower_lavender'),
+      assets.tryLoadModel('flower_poppy'),
+      assets.tryLoadModel('flower_sunflower'),
+    ]);
+    const flowerModels: Partial<Record<FlowerKind, THREE.Group | null>> = {
+      daisy: daisyGlb,
+      lavender: lavenderGlb,
+      poppy: poppyGlb,
+      sunflower: sunflowerGlb,
     };
 
-    // Matching cute storybook backdrop trees around the valley rim
+    const placeNormalizedTree = (
+      proto: THREE.Group,
+      targetHeight: number,
+      castShadow: boolean,
+    ): THREE.Group => {
+      const clone = proto.clone(true);
+      clone.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          child.castShadow = castShadow;
+          child.receiveShadow = true;
+        }
+      });
+      const box = new THREE.Box3().setFromObject(clone);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const scale = targetHeight / Math.max(0.001, size.y);
+      clone.scale.setScalar(scale);
+      clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+      const wrapper = new THREE.Group();
+      wrapper.add(clone);
+      return wrapper;
+    };
+
+    const buildGlbHeroHiveRig = (side: TeamSide, proto: THREE.Group): HiveRig => {
+      const treePos = TREE_POSITIONS[side];
+      const hivePos = HIVE_POSITIONS[side];
+      const treeObj = placeNormalizedTree(proto, 18, true);
+      treeObj.position.set(treePos.x, 0, treePos.z);
+      if (side === 'right') treeObj.rotation.y = Math.PI;
+      group.add(treeObj);
+
+      const pivot = new THREE.Group();
+      pivot.position.set(hivePos.x, hivePos.y, hivePos.z);
+      group.add(pivot);
+
+      const ringGeo = new THREE.RingGeometry(2.3, 3.0, 32);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xff4e3a,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+      });
+      const dangerRing = new THREE.Mesh(ringGeo, ringMat);
+      dangerRing.position.set(hivePos.x, 0.08, hivePos.z);
+      dangerRing.visible = false;
+      group.add(dangerRing);
+      disposables.push(ringGeo, ringMat);
+
+      return { pivot, dangerRing };
+    };
+
+    const hiveRigs: Record<TeamSide, HiveRig> = {
+      left: treeGlb
+        ? buildGlbHeroHiveRig('left', treeGlb)
+        : buildHeroTreeAndHive('left', group, barkMat, hiveBump, hiveGlb, disposables),
+      right: treeGlb
+        ? buildGlbHeroHiveRig('right', treeGlb)
+        : buildHeroTreeAndHive('right', group, barkMat, hiveBump, hiveGlb, disposables),
+    };
+
+    // Matching backdrop trees around the valley rim
     const bgTreeCoords: Array<[number, number, number]> = [
       [-34, -18, 1.0], [-20, -25, 0.9], [-2, -27, 1.12], [16, -25, 0.95], [34, -18, 1.05],
       [-36, 16, 0.88], [36, 16, 0.92],
     ];
-    const bgTrunkGeo = new THREE.CylinderGeometry(0.55, 1.05, 8.0, 9);
-    disposables.push(bgTrunkGeo);
-    for (const [bx, bz, bs] of bgTreeCoords) {
-      const bg = new THREE.Group();
-      bg.position.set(bx, 0, bz);
-      bg.scale.setScalar(bs);
-      const tMesh = new THREE.Mesh(bgTrunkGeo, barkMat);
-      tMesh.position.y = 4.0;
-      bg.add(tMesh);
-      const canopy = createStorybookCanopy(
-        [
-          [0, 10.6, 0, 2.7],
-          [2.0, 9.4, 0.8, 2.1],
-          [-2.0, 9.3, 0.6, 2.15],
-          [0.4, 9.0, -1.8, 2.0],
-          [-0.4, 9.1, 1.9, 2.0],
-        ],
-        4,
-        disposables,
-      );
-      bg.add(canopy);
-      group.add(bg);
+    if (treeGlb) {
+      for (const [bx, bz, bs] of bgTreeCoords) {
+        const bg = placeNormalizedTree(treeGlb, 14 * bs, false);
+        bg.position.set(bx, 0, bz);
+        bg.rotation.y = (bx * 0.7 + bz * 0.3);
+        group.add(bg);
+      }
+    } else {
+      const bgTrunkGeo = new THREE.CylinderGeometry(0.55, 1.05, 8.0, 9);
+      disposables.push(bgTrunkGeo);
+      for (const [bx, bz, bs] of bgTreeCoords) {
+        const bg = new THREE.Group();
+        bg.position.set(bx, 0, bz);
+        bg.scale.setScalar(bs);
+        const tMesh = new THREE.Mesh(bgTrunkGeo, barkMat);
+        tMesh.position.y = 4.0;
+        bg.add(tMesh);
+        const canopy = createStorybookCanopy(
+          [
+            [0, 10.6, 0, 2.7],
+            [2.0, 9.4, 0.8, 2.1],
+            [-2.0, 9.3, 0.6, 2.15],
+            [0.4, 9.0, -1.8, 2.0],
+            [-0.4, 9.1, 1.9, 2.0],
+          ],
+          4,
+          disposables,
+        );
+        bg.add(canopy);
+        group.add(bg);
+      }
     }
 
-    // Dynamic flowers (Daisy, Lavender, Poppy, Golden Sunflower)
+    // Dynamic flowers (Blender GLB Daisy, Lavender, Poppy, Golden Sunflower with procedural fallback)
     const flowerRigs = new Map<string, FlowerRig>();
     for (const f of initialFlowers) {
-      const rig = this.buildFlower(f, disposables);
+      const proto = flowerModels[f.kind] ?? null;
+      const rig = proto
+        ? this.buildGlbFlower(f, proto, disposables)
+        : this.buildFlower(f, disposables);
       group.add(rig.group);
       flowerRigs.set(f.id, rig);
     }
@@ -111,6 +193,53 @@ export class ArenaMeshFactory {
         for (const d of disposables) d.dispose();
       },
     };
+  }
+
+  private buildGlbFlower(
+    f: FlowerState,
+    proto: THREE.Group,
+    disposables: Array<{ dispose(): void }>,
+  ): FlowerRig {
+    const group = new THREE.Group();
+    group.position.set(f.pos.x, 0, f.pos.z);
+
+    const head = new THREE.Group();
+    const clone = proto.clone(true);
+    let coreMesh: THREE.Mesh | null = null;
+    clone.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.name.includes('FlowerCore')) {
+          coreMesh = child as THREE.Mesh;
+        }
+      }
+    });
+    // Flower GLBs are normalized to ~1.0 unit stem height; scale smoothly to match game flower height
+    const s = Math.max(0.85, f.pos.y * 0.96);
+    clone.scale.setScalar(s);
+    clone.rotation.y = (f.pos.x * 1.7 + f.pos.z * 2.3) % (Math.PI * 2);
+    head.add(clone);
+    group.add(head);
+
+    let beacon: THREE.Mesh | undefined;
+    if (f.kind === 'sunflower') {
+      const bGeo = new THREE.RingGeometry(0.65, 0.92, 24);
+      bGeo.rotateX(-Math.PI / 2);
+      const bMat = new THREE.MeshBasicMaterial({
+        color: 0xffd60a,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide,
+      });
+      beacon = new THREE.Mesh(bGeo, bMat);
+      beacon.position.y = f.pos.y + 0.35;
+      group.add(beacon);
+      disposables.push(bGeo, bMat);
+    }
+
+    const fallbackCore = new THREE.Mesh();
+    return { group, head, core: coreMesh ?? fallbackCore, beacon };
   }
 
   private buildFlower(

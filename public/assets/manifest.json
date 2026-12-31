@@ -20,7 +20,7 @@
   },
   "models": {
     "tree": {
-      "url": "/assets/models/agac_kovan.glb",
+      "url": "/assets/models/storybook_tree.glb",
       "fallback": "procedural"
     },
     "leftBee": {
@@ -29,6 +29,22 @@
     },
     "rightBee": {
       "url": "/assets/models/brawler_bee.glb",
+      "fallback": "procedural"
+    },
+    "flower_daisy": {
+      "url": "/assets/models/flower_daisy.glb",
+      "fallback": "procedural"
+    },
+    "flower_lavender": {
+      "url": "/assets/models/flower_lavender.glb",
+      "fallback": "procedural"
+    },
+    "flower_poppy": {
+      "url": "/assets/models/flower_poppy.glb",
+      "fallback": "procedural"
+    },
+    "flower_sunflower": {
+      "url": "/assets/models/flower_sunflower.glb",
       "fallback": "procedural"
     },
     "hive": {

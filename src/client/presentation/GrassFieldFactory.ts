@@ -39,19 +39,37 @@ function createProceduralGrassTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** Creates a lush 3-blade curved meadow grass tuft (1 GPU draw call for all tufts!). */
 function createBladeGeometry(): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const blades: Array<[number, number, number, number]> = [
+    [0.0, 0.0, 1.0, 0.0],
+    [-0.07, 0.04, 0.82, 0.95],
+    [0.07, -0.04, 0.86, -1.05],
+  ];
+  blades.forEach(([ox, oz, hScale, yaw], bIdx) => {
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const localPts: Array<[number, number, number, number, number]> = [
+      [-0.075, 0.0, 0.0, 0, 0],
+      [0.075, 0.0, 0.0, 1, 0],
+      [-0.048, 0.42 * hScale, 0.05, 0, 0.5],
+      [0.048, 0.42 * hScale, 0.05, 1, 0.5],
+      [0.0, 0.92 * hScale, 0.17, 0.5, 1],
+    ];
+    const base = bIdx * 5;
+    for (const [lx, ly, lz, u, v] of localPts) {
+      positions.push(ox + lx * c - lz * s, ly, oz + lx * s + lz * c);
+      uvs.push(u, v);
+    }
+    indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base + 2, base + 3, base + 4);
+  });
   const geo = new THREE.BufferGeometry();
-  const positions = new Float32Array([
-    -0.085, 0.0, 0.0,
-     0.085, 0.0, 0.0,
-    -0.055, 0.4, 0.04,
-     0.055, 0.4, 0.04,
-     0.0, 0.88, 0.14,
-  ]);
-  const uvs = new Float32Array([0, 0, 1, 0, 0, 0.5, 1, 0.5, 0.5, 1]);
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  geo.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
+  geo.setIndex(indices);
   return geo;
 }
 
@@ -146,6 +164,36 @@ export class GrassFieldFactory {
     if (instancedGrass.instanceColor) instancedGrass.instanceColor.needsUpdate = true;
     group.add(instancedGrass);
     disposables.push(bladeGeo, bladeMat);
+
+    // Sympathetic ambient mini-wildflowers (tiny white daisies, lilac & buttercup blossoms in the grass!)
+    const wildCount = isMobile ? 140 : 340;
+    const petalGeo = new THREE.ConeGeometry(0.16, 0.06, 6);
+    petalGeo.translate(0, 0.36, 0);
+    const petalMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const wildBlossoms = new THREE.InstancedMesh(petalGeo, petalMat, wildCount);
+    const centerGeo = new THREE.SphereGeometry(0.06, 6, 5);
+    centerGeo.translate(0, 0.39, 0);
+    const centerMat = new THREE.MeshLambertMaterial({ color: 0xffc312 });
+    const wildCenters = new THREE.InstancedMesh(centerGeo, centerMat, wildCount);
+    const palette = [0xfffdf5, 0xfffdf5, 0xb88cf6, 0xffd43b, 0xff9ebb];
+
+    for (let i = 0; i < wildCount; i++) {
+      const rx = (Math.random() - 0.5) * 58;
+      const rz = (Math.random() - 0.5) * 36;
+      dummy.position.set(rx, terrainHeight(rx, rz) - 0.02, rz);
+      dummy.rotation.set((Math.random() - 0.5) * 0.25, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.25);
+      dummy.scale.setScalar(0.65 + Math.random() * 0.75);
+      dummy.updateMatrix();
+      wildBlossoms.setMatrixAt(i, dummy.matrix);
+      wildCenters.setMatrixAt(i, dummy.matrix);
+      col.setHex(palette[i % palette.length]);
+      wildBlossoms.setColorAt(i, col);
+    }
+    wildBlossoms.instanceMatrix.needsUpdate = true;
+    wildCenters.instanceMatrix.needsUpdate = true;
+    if (wildBlossoms.instanceColor) wildBlossoms.instanceColor.needsUpdate = true;
+    group.add(wildBlossoms, wildCenters);
+    disposables.push(petalGeo, petalMat, centerGeo, centerMat);
 
     return {
       group,
