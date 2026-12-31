@@ -2,14 +2,11 @@ import * as THREE from 'three';
 import { HIVE_POSITIONS, TREE_POSITIONS } from '../../shared/config/gameConfig.js';
 import type { TeamSide } from '../../shared/domain/types.js';
 import { buildLimbGeo } from './bee/beeGeometry.js';
+import { buildHangingHive, type HiveRig } from './HiveMeshBuilder.js';
 
-export interface HiveRig {
-  pivot: THREE.Group;
-  dangerRing: THREE.Mesh;
-}
+export type { HiveRig };
 
 let cachedStylizedBark: THREE.CanvasTexture | null = null;
-let cachedHiveTex: THREE.CanvasTexture | null = null;
 
 /** Warm creamy-tan stylized bark matching docs/logo/tree.png. */
 export function getStylizedBarkTexture(): THREE.CanvasTexture {
@@ -29,7 +26,6 @@ export function getStylizedBarkTexture(): THREE.CanvasTexture {
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, w, h);
 
-  // Soft hand-painted vertical wood grooves & warm highlights
   for (let i = 0; i < 42; i++) {
     const x = (i / 42) * w + Math.sin(i * 1.7) * 5;
     ctx.strokeStyle = i % 3 === 0 ? 'rgba(130, 88, 45, 0.36)' : 'rgba(248, 224, 178, 0.34)';
@@ -49,42 +45,15 @@ export function getStylizedBarkTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function getHoneycombDiffuseTexture(): THREE.CanvasTexture {
-  if (cachedHiveTex) return cachedHiveTex;
-  const n = 256;
-  const c = document.createElement('canvas');
-  c.width = c.height = n;
-  const ctx = c.getContext('2d')!;
-  const grad = ctx.createLinearGradient(0, 0, 0, n);
-  grad.addColorStop(0, '#d88e18');
-  grad.addColorStop(0.5, '#f4b52c');
-  grad.addColorStop(1, '#c47510');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, n, n);
-
-  for (let y = 0; y < n; y += 20) {
-    ctx.fillStyle = 'rgba(110, 56, 8, 0.25)';
-    ctx.fillRect(0, y, n, 4);
-    ctx.fillStyle = 'rgba(255, 240, 165, 0.32)';
-    ctx.fillRect(0, y + 4, n, 3);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 2);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  cachedHiveTex = tex;
-  return tex;
-}
-
 /** Creates a single cute faceted storybook puff with sunlit lime top -> deep forest underside. */
 function buildFacetedPuffGeometry(radius: number, seed: number): THREE.BufferGeometry {
   const geo = new THREE.IcosahedronGeometry(radius, 1);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(pos.count * 3);
   const v = new THREE.Vector3();
-  const cTop = new THREE.Color(0xb8d94e); // sunlit yellow-lime tip (tree.png!)
-  const cMid = new THREE.Color(0x6da833); // vibrant meadow green
-  const cBot = new THREE.Color(0x2f6127); // cozy shaded forest underside
+  const cTop = new THREE.Color(0xb8d94e);
+  const cMid = new THREE.Color(0x6da833);
+  const cBot = new THREE.Color(0x2f6127);
   const c = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -94,7 +63,6 @@ function buildFacetedPuffGeometry(radius: number, seed: number): THREE.BufferGeo
       0.09 * Math.sin(v.x * 2.4 + seed) * Math.cos(v.y * 2.1 - seed) +
       0.06 * Math.sin(v.z * 3.1 + seed * 1.7);
     v.multiplyScalar(bump);
-    // Slightly flatten bottom & plump top for cute rounded cloud silhouette
     v.y *= v.y < 0 ? 0.84 : 0.96;
     pos.setXYZ(i, v.x, v.y, v.z);
 
@@ -128,7 +96,6 @@ export function createStorybookCanopy(
   });
   disposables.push(puffMat);
 
-  // Cute pointed leaf sprig geometry sticking out around puff silhouettes
   const leafGeo = new THREE.ConeGeometry(0.24, 0.78, 4);
   leafGeo.scale(1.0, 1.0, 0.35);
   leafGeo.translate(0, 0.32, 0);
@@ -163,17 +130,13 @@ export function createStorybookCanopy(
 
     for (let k = 0; k < sprigsPerPuff; k++) {
       const theta = rnd() * Math.PI * 2;
-      const phi = 0.25 + rnd() * 1.45; // upper & outer rim like tree.png
+      const phi = 0.25 + rnd() * 1.45;
       dir.set(
         Math.sin(phi) * Math.cos(theta),
         Math.cos(phi),
         Math.sin(phi) * Math.sin(theta),
       ).normalize();
-      dummy.position.set(
-        px + dir.x * r * 0.92,
-        py + dir.y * r * 0.88,
-        pz + dir.z * r * 0.92,
-      );
+      dummy.position.set(px + dir.x * r * 0.92, py + dir.y * r * 0.88, pz + dir.z * r * 0.92);
       dummy.quaternion.setFromUnitVectors(up, dir);
       dummy.scale.setScalar(0.85 + rnd() * 0.65);
       dummy.updateMatrix();
@@ -202,13 +165,11 @@ export function buildHeroTreeAndHive(
   const dir = side === 'left' ? 1 : -1;
   const tp = TREE_POSITIONS[side];
   const hp = HIVE_POSITIONS[side];
-  const teamHex = side === 'left' ? 0xf5b82e : 0x38c6f4;
 
   const tree = new THREE.Group();
   tree.position.set(tp.x, 0, tp.z);
   parent.add(tree);
 
-  // 1. Charming curved S-bend trunk matching tree.png
   const trunkGeo = buildLimbGeo(
     [
       new THREE.Vector3(0, -0.25, 0),
@@ -227,7 +188,6 @@ export function buildHeroTreeAndHive(
   tree.add(trunk);
   disposables.push(trunkGeo);
 
-  // 2. Smooth flaring storybook roots
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.3;
     const rootGeo = buildLimbGeo(
@@ -246,7 +206,6 @@ export function buildHeroTreeAndHive(
     disposables.push(rootGeo);
   }
 
-  // 3. Graceful hive branch + upward forked twin branches (tree.png silhouette!)
   const hiveBranchGeo = buildLimbGeo(
     [
       new THREE.Vector3(dir * 0.25, hp.y + 1.55, 0),
@@ -286,27 +245,19 @@ export function buildHeroTreeAndHive(
     disposables.push(bGeo);
   }
 
-  // 4. Cute multi-puff faceted tree.png canopy (11 rounded overlapping puffs + leaf sprigs!)
-  const canopy = createStorybookCanopy(
-    [
-      [0, 15.6, 0, 3.1],
-      [dir * 2.7, 14.3, 1.1, 2.6],
-      [dir * -2.6, 14.2, 1.0, 2.55],
-      [dir * 2.4, 13.8, -1.8, 2.45],
-      [dir * -2.5, 13.7, -1.7, 2.5],
-      [dir * 4.2, 12.1, 0.4, 2.5],
-      [dir * -4.0, 11.8, 0.6, 2.45],
-      [dir * 3.2, 11.5, 2.5, 2.2],
-      [dir * -3.0, 11.4, -2.2, 2.25],
-      [0.2, 13.2, 2.6, 2.45],
-      [-0.2, 13.1, -2.6, 2.4],
-    ],
-    6,
-    disposables,
+  tree.add(
+    createStorybookCanopy(
+      [
+        [0, 15.6, 0, 3.1], [dir * 2.7, 14.3, 1.1, 2.6], [dir * -2.6, 14.2, 1.0, 2.55],
+        [dir * 2.4, 13.8, -1.8, 2.45], [dir * -2.5, 13.7, -1.7, 2.5], [dir * 4.2, 12.1, 0.4, 2.5],
+        [dir * -4.0, 11.8, 0.6, 2.45], [dir * 3.2, 11.5, 2.5, 2.2], [dir * -3.0, 11.4, -2.2, 2.25],
+        [0.2, 13.2, 2.6, 2.45], [-0.2, 13.1, -2.6, 2.4],
+      ],
+      6,
+      disposables,
+    ),
   );
-  tree.add(canopy);
 
-  // 5. Cute little daisy & lavender ring right around the tree roots (like tree.png!)
   const basePetalGeo = new THREE.SphereGeometry(0.18, 6, 5);
   basePetalGeo.scale(1.6, 0.25, 0.7);
   const baseCenterGeo = new THREE.SphereGeometry(0.14, 7, 5);
@@ -331,101 +282,5 @@ export function buildHeroTreeAndHive(
     tree.add(fl);
   }
 
-  // 6. Sculpted Hanging Golden Beehive
-  const pivot = new THREE.Group();
-  pivot.position.set(hp.x, hp.y + 1.95, hp.z);
-  parent.add(pivot);
-
-  const ropeMat = new THREE.MeshStandardMaterial({ color: 0x8c5e30, roughness: 0.9 });
-  const ropeGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.15, 8);
-  const rope = new THREE.Mesh(ropeGeo, ropeMat);
-  rope.position.y = -0.55;
-  pivot.add(rope);
-  const knotGeo = new THREE.TorusGeometry(0.36, 0.09, 7, 16);
-  const knot = new THREE.Mesh(knotGeo, ropeMat);
-  knot.rotation.y = Math.PI / 2;
-  pivot.add(knot);
-  disposables.push(ropeMat, ropeGeo, knotGeo);
-
-  if (hiveGlb) {
-    const cloned = hiveGlb.clone(true);
-    cloned.position.y = -1.95;
-    cloned.scale.setScalar(1.25);
-    pivot.add(cloned);
-  } else {
-    const hiveMat = new THREE.MeshPhysicalMaterial({
-      map: getHoneycombDiffuseTexture(),
-      bumpMap: hiveBump,
-      bumpScale: 0.08,
-      roughness: 0.34,
-      clearcoat: 0.5,
-      clearcoatRoughness: 0.22,
-    });
-    const pts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 28; i++) {
-      const t = i / 28;
-      const rib = 1 + Math.sin(t * Math.PI * 14) * 0.09;
-      const rad = Math.sin(t * Math.PI) * 1.24 * rib + (t < 0.14 ? 0.12 : 0.04);
-      pts.push(new THREE.Vector2(Math.max(0.02, rad), (t - 0.5) * 2.25));
-    }
-    const skepGeo = new THREE.LatheGeometry(pts, 28);
-    const skep = new THREE.Mesh(skepGeo, hiveMat);
-    skep.position.y = -1.95;
-    skep.castShadow = true;
-    pivot.add(skep);
-
-    const holeMat = new THREE.MeshBasicMaterial({ color: 0x160902 });
-    const holeGeo = new THREE.CircleGeometry(0.34, 14);
-    const hole = new THREE.Mesh(holeGeo, holeMat);
-    hole.position.set(dir * 1.22, -2.02, 0);
-    hole.rotation.y = dir * (Math.PI / 2);
-    pivot.add(hole);
-
-    const dripMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffbf1a,
-      emissive: 0xa65c00,
-      emissiveIntensity: 0.35,
-      roughness: 0.12,
-      clearcoat: 1,
-    });
-    const dripGeo = new THREE.ConeGeometry(0.11, 0.45, 8);
-    dripGeo.rotateX(Math.PI);
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2;
-      const drip = new THREE.Mesh(dripGeo, dripMat);
-      drip.position.set(Math.cos(a) * 0.48, -3.05 - (i % 2) * 0.14, Math.sin(a) * 0.48);
-      pivot.add(drip);
-    }
-    disposables.push(hiveMat, skepGeo, holeMat, holeGeo, dripMat, dripGeo);
-  }
-
-  // Team sash
-  const sashGeo = new THREE.TorusGeometry(1.14, 0.11, 8, 24);
-  sashGeo.rotateX(Math.PI / 2);
-  const sashMat = new THREE.MeshStandardMaterial({
-    color: teamHex,
-    emissive: teamHex,
-    emissiveIntensity: 0.35,
-    roughness: 0.42,
-  });
-  const sash = new THREE.Mesh(sashGeo, sashMat);
-  sash.position.y = -1.62;
-  pivot.add(sash);
-  disposables.push(sashGeo, sashMat);
-
-  // Danger ring
-  const dangerGeo = new THREE.TorusGeometry(1.85, 0.09, 8, 32);
-  const dangerMat = new THREE.MeshBasicMaterial({
-    color: 0xff453a,
-    transparent: true,
-    opacity: 0.9,
-  });
-  const dangerRing = new THREE.Mesh(dangerGeo, dangerMat);
-  dangerRing.position.y = -1.95;
-  dangerRing.rotation.x = Math.PI / 2;
-  dangerRing.visible = false;
-  pivot.add(dangerRing);
-  disposables.push(dangerGeo, dangerMat);
-
-  return { pivot, dangerRing };
+  return buildHangingHive(side, parent, hiveBump, hiveGlb, disposables);
 }

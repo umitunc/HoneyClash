@@ -5,6 +5,7 @@ import type {
 } from '../../shared/domain/types.js';
 import type { BotDifficulty } from '../../shared/protocol/messages.js';
 import { i18n, type Locale } from '../infrastructure/i18n.js';
+import { renderMatchHud, renderResultSummary } from './HudRenderer.js';
 
 export interface UiActions {
   onQuickMatch: (name: string, durationSec: number) => void;
@@ -99,11 +100,8 @@ export class UiController {
 
   private setIcon(el: HTMLElement, iconName: string): void {
     const icon = el.querySelector('.material-symbols-rounded');
-    if (icon) {
-      icon.textContent = iconName;
-    } else {
-      el.innerHTML = `<span class="material-symbols-rounded ui-icon">${iconName}</span>`;
-    }
+    if (icon) icon.textContent = iconName;
+    else el.innerHTML = `<span class="material-symbols-rounded ui-icon">${iconName}</span>`;
   }
 
   setAudioStates(sfxMuted: boolean, musicMuted: boolean): void {
@@ -221,82 +219,14 @@ export class UiController {
   }
 
   updateHud(snapshot: MatchSnapshot, localSide: TeamSide): void {
-    const [left, right] = snapshot.players;
-    const me = localSide === 'left' ? left : right;
-
-    const leftHoney = Math.round(snapshot.hives[0].honeyStored);
-    const rightHoney = Math.round(snapshot.hives[1].honeyStored);
-    this.el.leftName.textContent = left.name;
-    this.el.rightName.textContent = right.name;
-    this.el.leftScore.textContent = String(leftHoney);
-    this.el.rightScore.textContent = String(rightHoney);
-
-    // Street Fighter style dynamic liquid honey progress bars
-    const barCap = Math.max(300, Math.max(leftHoney, rightHoney) * 1.15);
-    this.el.leftHoneyBar.style.width = `${Math.min(100, Math.max(4, (leftHoney / barCap) * 100))}%`;
-    this.el.rightHoneyBar.style.width = `${Math.min(100, Math.max(4, (rightHoney / barCap) * 100))}%`;
-    this.el.timer.textContent = formatTime(snapshot.timeRemaining);
-    this.el.timer.classList.toggle('urgent', snapshot.timeRemaining <= 10 && snapshot.phase === 'playing');
-
-    this.el.leftCard.classList.toggle('under-attack', snapshot.hives[0].underAttack);
-    this.el.rightCard.classList.toggle('under-attack', snapshot.hives[1].underAttack);
-
-    const anyAttackOnMine = snapshot.hives[localSide === 'left' ? 0 : 1].underAttack;
-    this.el.raiderAlert.classList.toggle('hidden', !anyAttackOnMine);
-
-    const hpPct = Math.max(0, Math.min(100, Math.round((me.hp / me.maxHp) * 100)));
-    this.el.hpValue.textContent =
-      me.respawnTimer > 0
-        ? i18n.t('hud.respawning', { sec: me.respawnTimer.toFixed(1) })
-        : `${Math.round(me.hp)} / ${me.maxHp}`;
-    this.el.hpFill.style.width = `${hpPct}%`;
-
-    const pct = Math.min(100, Math.round((me.carriedPollen / me.maxCarry) * 100));
-    this.el.pollenValue.textContent = `${Math.round(me.carriedPollen)} / ${me.maxCarry}`;
-    this.el.pollenFill.style.width = `${pct}%`;
-
-    // Return-to-Hive Turbo Reward Button
-    const boostPct = Math.min(100, Math.round(me.homeBoostCharge));
-    const boostReady = boostPct >= 100;
-    this.el.homeBtn.classList.toggle('ready', boostReady);
-    this.el.homeBtn.classList.toggle('charging', !boostReady);
-    this.el.homeFill.style.width = `${boostPct}%`;
-    this.el.homeStatus.textContent = me.isReturningHome
-      ? i18n.t('action.homeFlying')
-      : boostReady
-        ? i18n.t('action.homeReady')
-        : i18n.t('action.homeCharging', { pct: boostPct });
-
-    const ready = me.stingCooldown <= 0.02;
-    this.el.stingChip.classList.toggle('ready', ready);
-    this.el.stingChip.classList.toggle('cooling', !ready);
-    this.el.stingStatus.textContent = ready
-      ? i18n.t('action.stingReady')
-      : `${me.stingCooldown.toFixed(1)}s`;
+    renderMatchHud(this.el, snapshot, localSide);
   }
 
   showResult(summary: MatchSummary, localSide: TeamSide): void {
     this.el.countdown.classList.add('hidden');
     this.syncTouchVisibility(false);
     this.el.result.classList.remove('hidden');
-
-    if (summary.winner === 'draw') {
-      this.el.resultTitle.textContent = i18n.t('result.draw');
-    } else if (summary.winner === localSide) {
-      this.el.resultTitle.textContent =
-        localSide === 'left' ? i18n.t('result.leftWinYou') : i18n.t('result.rightWinYou');
-    } else {
-      this.el.resultTitle.textContent =
-        summary.winner === 'left' ? i18n.t('result.leftWin') : i18n.t('result.rightWin');
-    }
-
-    this.el.resLeftName.textContent = summary.left.name;
-    this.el.resRightName.textContent = summary.right.name;
-    this.el.resLeftScore.textContent = i18n.t('result.honeyUnit', { score: summary.left.honeyScore });
-    this.el.resRightScore.textContent = i18n.t('result.honeyUnit', { score: summary.right.honeyScore });
-    this.el.resFlowers.textContent = `${summary.left.flowersHarvested} - ${summary.right.flowersHarvested}`;
-    this.el.resHands.textContent = `${summary.left.handsStung} - ${summary.right.handsStung}`;
-    this.el.resDuration.textContent = formatTime(summary.durationSec);
+    renderResultSummary(this.el, summary, localSide);
   }
 
   pushToast(message: string): void {
@@ -334,82 +264,54 @@ export class UiController {
     }, true);
 
     const pills = document.querySelectorAll<HTMLButtonElement>('#duration-pills .pill');
-    pills.forEach((pill) => {
-      pill.addEventListener('click', () => {
-        pills.forEach((p) => p.classList.remove('active'));
-        pill.classList.add('active');
-        this.selectedDuration = Number(pill.dataset.sec) || 60;
-      });
-    });
+    pills.forEach((pill) => pill.addEventListener('click', () => {
+      pills.forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      this.selectedDuration = Number(pill.dataset.sec) || 60;
+    }));
 
     const diffPills = document.querySelectorAll<HTMLButtonElement>('#difficulty-pills .pill');
-    diffPills.forEach((pill) => {
-      pill.addEventListener('click', () => {
-        diffPills.forEach((p) => p.classList.remove('active'));
-        pill.classList.add('active');
-        const d = pill.dataset.diff;
-        if (d === 'easy' || d === 'normal' || d === 'hard') {
-          this.selectedDifficulty = d;
-        }
-      });
-    });
+    diffPills.forEach((pill) => pill.addEventListener('click', () => {
+      diffPills.forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      const d = pill.dataset.diff;
+      if (d === 'easy' || d === 'normal' || d === 'hard') this.selectedDifficulty = d;
+    }));
 
-    document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
+    document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) =>
       btn.addEventListener('click', () => {
         const lang = btn.dataset.lang as Locale | undefined;
         if (lang === 'en' || lang === 'tr') i18n.setLocale(lang);
-      });
-    });
+      }),
+    );
 
     const getName = () => this.el.nickname.value.trim() || i18n.t('lobby.defaultName');
-    document.getElementById('btn-quick-match')?.addEventListener('click', () => {
-      this.actions.onQuickMatch(getName(), this.selectedDuration);
-    });
-    document.getElementById('btn-create-room')?.addEventListener('click', () => {
-      this.actions.onCreateRoom(getName(), this.selectedDuration);
-    });
-    document.getElementById('btn-join-room')?.addEventListener('click', () => {
+    const on = (id: string, fn: () => void) => document.getElementById(id)?.addEventListener('click', fn);
+    on('btn-quick-match', () => this.actions.onQuickMatch(getName(), this.selectedDuration));
+    on('btn-create-room', () => this.actions.onCreateRoom(getName(), this.selectedDuration));
+    on('btn-join-room', () => {
       const code = this.el.roomCodeInput.value.trim().toUpperCase();
-      if (!code) {
-        this.showLobby(i18n.t('lobby.enterCodeError'));
-        return;
-      }
+      if (!code) { this.showLobby(i18n.t('lobby.enterCodeError')); return; }
       this.actions.onJoinRoom(getName(), code);
     });
-    document.getElementById('btn-bot-match')?.addEventListener('click', () => {
-      this.actions.onBotMatch(getName(), this.selectedDuration, this.selectedDifficulty);
-    });
-    document.getElementById('btn-cancel-wait')?.addEventListener('click', () => {
-      this.actions.onCancelWait();
-    });
-    document.getElementById('btn-copy-code')?.addEventListener('click', () => {
+    on('btn-bot-match', () => this.actions.onBotMatch(getName(), this.selectedDuration, this.selectedDifficulty));
+    on('btn-cancel-wait', () => this.actions.onCancelWait());
+    on('btn-copy-code', () => {
       const code = this.el.roomCodeDisplay.textContent || '';
       navigator.clipboard?.writeText(code).catch(() => {});
       this.pushToast(i18n.t('wait.copied', { code }));
     });
-    document.getElementById('btn-rematch')?.addEventListener('click', () => {
-      this.actions.onRematch();
-    });
-    document.getElementById('btn-lobby')?.addEventListener('click', () => {
-      this.actions.onBackToLobby();
-    });
-    document.getElementById('btn-help')?.addEventListener('click', () => {
-      this.toggleControlsHelp();
-    });
-    document.getElementById('btn-touch-toggle')?.addEventListener('click', () => {
+    on('btn-rematch', () => this.actions.onRematch());
+    on('btn-lobby', () => this.actions.onBackToLobby());
+    on('btn-help', () => this.toggleControlsHelp());
+    on('btn-touch-toggle', () => {
       this.touchEnabled = !this.touchEnabled;
-      const inMatch = !this.el.hud.classList.contains('hidden');
-      this.syncTouchVisibility(inMatch);
+      this.syncTouchVisibility(!this.el.hud.classList.contains('hidden'));
     });
-    document.getElementById('btn-hud-home')?.addEventListener('click', () => {
-      this.actions.onHudReturnHome();
-    });
-    document.getElementById('btn-hud-land')?.addEventListener('click', () => {
-      this.actions.onHudLand();
-    });
-    this.el.stingChip.addEventListener('click', () => {
-      this.actions.onHudSting();
-    });
+    on('btn-hud-home', () => this.actions.onHudReturnHome());
+    on('btn-hud-land', () => this.actions.onHudLand());
+    this.el.stingChip.addEventListener('click', () => this.actions.onHudSting());
+
     const handleSfxToggle = () => {
       const muted = this.actions.onToggleMute();
       const icon = muted ? 'volume_off' : 'volume_up';
@@ -425,11 +327,4 @@ export class UiController {
       this.el.btnMusicToggle.classList.toggle('muted', muted);
     });
   }
-}
-
-function formatTime(sec: number): string {
-  const s = Math.max(0, Math.ceil(sec));
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
