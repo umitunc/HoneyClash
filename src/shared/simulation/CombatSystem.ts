@@ -43,7 +43,11 @@ export class CombatSystem {
       z: player.pos.z - fwd.z * 1.38,
     };
 
-    const dir = aimDir(input.cameraYaw, input.aimPitch);
+    // Fire along the bee's actual facing direction when moving, else aim vector
+    const hasMove = Math.abs(input.moveForward) > 0.01 || Math.abs(input.moveRight) > 0.01;
+    const dir = hasMove
+      ? aimDir(player.yaw, player.pitch)
+      : aimDir(input.cameraYaw, input.aimPitch);
 
     stingers.push({
       id: `st-${this.nextStingerId++}`,
