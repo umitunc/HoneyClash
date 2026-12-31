@@ -132,7 +132,8 @@
 
 @media (max-width: 560px) {
   .lobby-stack.intro-phase .logo-stage {
-    transform: translateY(10vh) scale(0.76);
+    transform-origin: center center;
+    transform: translateY(0) scale(0.76);
   }
   .lobby-stack.menu-ready {
     padding: 64px 12px 54px;

@@ -18,7 +18,42 @@
   transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), margin 0.72s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .lobby-stack.intro-phase .logo-stage {
-  transform: translateY(8vh) scale(1.22);
+  transform-origin: center center;
+  transform: translateY(0) scale(1.08);
+}
+.intro-preloader {
+  width: min(260px, 68vw);
+  margin: 18px auto 0;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.lobby-stack.menu-ready .intro-preloader {
+  opacity: 0;
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.preloader-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(38, 18, 4, 0.72);
+  border: 2.5px solid #d9941e;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+.preloader-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffb412 0%, #ffe35c 50%, #ff9d00 100%);
+  box-shadow: 0 0 12px rgba(255, 210, 60, 0.75);
+  animation: honeyPreload 2.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes honeyPreload {
+  0% { width: 4%; }
+  45% { width: 62%; }
+  80% { width: 88%; }
+  100% { width: 100%; }
 }
 .lobby-stack.menu-ready .logo-stage {
   z-index: 6;
