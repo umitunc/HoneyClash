@@ -135,41 +135,50 @@ export class SceneManager implements IDisposable {
       this.raiderFactory.sync(snapshot.raiders, time);
       this.effects.sync(snapshot.stingers, dt, time);
 
-      const me = snapshot.players[localSide === 'left' ? 0 : 1];
-      this._desiredTarget.set(me.pos.x, me.pos.y + 0.35, me.pos.z);
-      this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-9 * dt));
+      if (snapshot.phase === 'countdown') {
+        const orbit = Math.sin(time * 0.16) * 4;
+        this._desiredCam.set(orbit, 13.8, 44);
+        this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-6 * dt));
+        this._desiredTarget.set(0, 6.2, 0);
+        this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-6 * dt));
+        this.camera.lookAt(this.camTarget);
+      } else {
+        const me = snapshot.players[localSide === 'left' ? 0 : 1];
+        this._desiredTarget.set(me.pos.x, me.pos.y + 0.35, me.pos.z);
+        this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-9 * dt));
 
-      const cp = Math.cos(camPitch);
-      const sp = Math.sin(camPitch);
-      const dirX = Math.sin(camYaw) * cp;
-      const dirY = sp;
-      const dirZ = Math.cos(camYaw) * cp;
-      const safeDist = this.computeSafeCameraDist(
-        this.camTarget.x,
-        this.camTarget.y,
-        this.camTarget.z,
-        dirX,
-        dirY,
-        dirZ,
-        camDist,
-      );
+        const cp = Math.cos(camPitch);
+        const sp = Math.sin(camPitch);
+        const dirX = Math.sin(camYaw) * cp;
+        const dirY = sp;
+        const dirZ = Math.cos(camYaw) * cp;
+        const safeDist = this.computeSafeCameraDist(
+          this.camTarget.x,
+          this.camTarget.y,
+          this.camTarget.z,
+          dirX,
+          dirY,
+          dirZ,
+          camDist,
+        );
 
-      this._desiredCam.set(
-        this.camTarget.x + dirX * safeDist,
-        Math.max(1.8, this.camTarget.y + dirY * safeDist),
-        this.camTarget.z + dirZ * safeDist,
-      );
-      this.pushCameraOutOfTrees(this._desiredCam);
-      this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-12 * dt));
+        this._desiredCam.set(
+          this.camTarget.x + dirX * safeDist,
+          Math.max(1.8, this.camTarget.y + dirY * safeDist),
+          this.camTarget.z + dirZ * safeDist,
+        );
+        this.pushCameraOutOfTrees(this._desiredCam);
+        this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-12 * dt));
 
-      if (this.shakeStrength > 0.005) {
-        const s = this.shakeStrength * this.shakeStrength * 0.45;
-        this.camera.position.x += Math.sin(time * 75) * s;
-        this.camera.position.y += Math.cos(time * 88) * s;
-        this.shakeStrength = Math.max(0, this.shakeStrength - dt * 2.1);
+        if (this.shakeStrength > 0.005) {
+          const s = this.shakeStrength * this.shakeStrength * 0.45;
+          this.camera.position.x += Math.sin(time * 75) * s;
+          this.camera.position.y += Math.cos(time * 88) * s;
+          this.shakeStrength = Math.max(0, this.shakeStrength - dt * 2.1);
+        }
+
+        this.camera.lookAt(this.camTarget);
       }
-
-      this.camera.lookAt(this.camTarget);
     } else {
       // Wide lobby showcase framing both players' trees (left & right)
       this.effects.sync([], dt, time);
