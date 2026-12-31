@@ -271,24 +271,29 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 68%;
-  margin: -1.4cqi auto -10.5cqi;
+  width: 88%;
+  margin: -1.4cqi auto -14cqi;
   aspect-ratio: 600 / 247;
-  padding: 0 0 11%;
+  padding: 0;
   border: none;
   background: url('/assets/menu/btn-blue-drip.webp') center / 100% 100% no-repeat;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(18px, 5.4cqi, 27px);
+  font-size: clamp(24px, 7.6cqi, 38px);
   letter-spacing: 1px;
   text-transform: uppercase;
   color: #ffffff;
-  -webkit-text-stroke: 2px #062b3d;
+  -webkit-text-stroke: 2.2px #062b3d;
   paint-order: stroke fill;
   text-shadow: 0 3px 0 #062b3d, 0 5px 10px rgba(0, 0, 0, 0.35);
   cursor: pointer;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.4));
   transition: transform 0.08s ease, filter 0.14s ease;
+}
+.wood-cta-blue > span {
+  display: inline-block;
+  line-height: 1;
+  transform: translateY(-22%);
 }
 .wood-cta-blue:hover { filter: brightness(1.06) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.42)); }
 .wood-cta-blue:active { transform: translateY(3px); }
