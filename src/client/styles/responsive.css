@@ -88,8 +88,9 @@
     margin-top: -48px;
     margin-bottom: 0;
   }
-  .glass-card.wood-menu {
-    --menu-w: clamp(300px, min(84vw, 56vh), 460px);
+  .lobby-stack.menu-ready .lobby-card.wood-menu {
+    transform-origin: center top;
+    transform: translateY(0) scale(0.9);
   }
 }
 
@@ -99,8 +100,9 @@
     margin-top: -92px;
     margin-bottom: -4px;
   }
-  .glass-card.wood-menu {
-    --menu-w: clamp(290px, min(84vw, 52vh), 430px);
+  .lobby-stack.menu-ready .lobby-card.wood-menu {
+    transform-origin: center top;
+    transform: translateY(0) scale(0.8);
   }
 }
 
@@ -110,8 +112,9 @@
     margin-top: -124px;
     margin-bottom: -14px;
   }
-  .glass-card.wood-menu {
-    --menu-w: clamp(276px, min(82vw, 48vh), 380px);
+  .lobby-stack.menu-ready .lobby-card.wood-menu {
+    transform-origin: center top;
+    transform: translateY(0) scale(0.68);
   }
 }
 
@@ -121,8 +124,9 @@
     margin-top: -170px;
     margin-bottom: -24px;
   }
-  .glass-card.wood-menu {
-    --menu-w: clamp(260px, min(80vw, 44vh), 330px);
+  .lobby-stack.menu-ready .lobby-card.wood-menu {
+    transform-origin: center top;
+    transform: translateY(0) scale(0.56);
   }
 }
 
