@@ -46,7 +46,7 @@ def build_brawler_materials() -> dict:
 
 def _build_bandana(col, b_mats, base_mats) -> dict:
     """Red-orange martial-arts headband wrapped around forehead with back knot & 2 flowing tails."""
-    # Main headband ring hugging the forehead snugly just above eyebrows
+    # Main headband ring hugging the forehead snugly + sculpted cloth crease ridge
     band = add_torus(
         "Brawler_BandanaWrap", col, b_mats["bandana"],
         loc=(0.0, 0.0, 1.59),
@@ -54,6 +54,13 @@ def _build_bandana(col, b_mats, base_mats) -> dict:
         major_radius=0.535, minor_radius=0.068, major_seg=44, minor_seg=14,
     )
     band.scale = (1.03, 0.96, 1.38)
+    crease = add_torus(
+        "Brawler_BandanaCrease", col, b_mats["fighter_glove"],
+        loc=(0.0, 0.0, 1.56),
+        rot=(0.16, 0.0, 0.0),
+        major_radius=0.552, minor_radius=0.016, major_seg=40, minor_seg=10,
+    )
+    crease.scale = (1.03, 0.96, 1.0)
 
     # Dark brown crown fur accent flush on top of head above bandana
     crown = add_uv_sphere(
@@ -102,7 +109,7 @@ def _build_bandana(col, b_mats, base_mats) -> dict:
     tail_lo.location = (0.0, 0.24 * (1.0 - 0.42), 0.0)
 
     return {
-        "bandana_base": [band, crown, knot],
+        "bandana_base": [band, crease, crown, knot],
         "tail_upper": tail_up,
         "tail_lower": tail_lo,
     }
@@ -225,23 +232,37 @@ def _build_brawler_arms_and_weapons(col, b_mats, base_mats) -> dict:
         ))
     out["dipper"] = dipper
 
-    # --- LEFT ARM (+X): Chunky Glossy Orange-Red Boxing Glove! ---
+    # --- LEFT ARM (+X): Chunky Glossy Orange-Red Boxing Glove with seam & wrist laces! ---
     arm_l = add_tube(
         "Brawler_Arm_L", col, base_mats["brown"],
-        points=[(0.30, 0.08, 0.68), (0.56, 0.06, 0.62), (0.52, -0.14, 0.50)],
-        radii=[0.072, 0.062, 0.056], segments=14,
+        points=[(0.30, 0.08, 0.68), (0.44, 0.07, 0.65), (0.56, 0.06, 0.62), (0.52, -0.14, 0.50)],
+        radii=[0.072, 0.066, 0.062, 0.056], segments=14,
     )
+    elbow_l = add_uv_sphere("Brawler_Elbow_L", col, base_mats["brown"], loc=(0.56, 0.06, 0.62), scale=(0.068, 0.068, 0.068), segments=14, rings=10)
     box_cuff = add_torus(
         "Brawler_BoxingCuff_L", col, b_mats["fighter_glove"],
         loc=(0.48, -0.18, 0.49), rot=(0.25, 1.35, -0.45),
         major_radius=0.105, minor_radius=0.052, major_seg=24, minor_seg=12,
     )
+    box_laces = [
+        add_tube(
+            f"Brawler_BoxingLace_{i}", col, b_mats["spike"],
+            points=[(0.48 + i * 0.012, -0.22 - i * 0.01, 0.55 - i * 0.03), (0.52 + i * 0.012, -0.20 - i * 0.01, 0.53 - i * 0.03)],
+            radii=[0.008, 0.008], segments=8,
+        )
+        for i in range(3)
+    ]
     box_fist = add_uv_sphere(
         "Brawler_BoxingFist_L", col, b_mats["boxing_glove"],
         loc=(0.35, -0.34, 0.48),
         scale=(0.22, 0.20, 0.185),
         rot=(0.10, 0.12, -0.30),
         segments=28, rings=18,
+    )
+    box_seam = add_torus(
+        "Brawler_BoxingSeam_L", col, b_mats["fighter_glove"],
+        loc=(0.35, -0.34, 0.48), rot=(0.15, 0.12, -0.30),
+        major_radius=0.205, minor_radius=0.012, major_seg=28, minor_seg=8,
     )
     box_thumb = add_uv_sphere(
         "Brawler_BoxingThumb_L", col, b_mats["boxing_glove"],
@@ -250,8 +271,8 @@ def _build_brawler_arms_and_weapons(col, b_mats, base_mats) -> dict:
         rot=(0.22, -0.35, 0.25),
         segments=18, rings=12,
     )
-    out["arm_l"] = [arm_l]
-    out["boxing_glove"] = [box_cuff, box_fist, box_thumb]
+    out["arm_l"] = [arm_l, elbow_l]
+    out["boxing_glove"] = [box_cuff, box_fist, box_seam, box_thumb] + box_laces
 
     return out
 

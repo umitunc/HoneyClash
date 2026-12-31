@@ -5,6 +5,12 @@ import bpy
 from mathutils import Vector
 
 from mesh_utils import link_obj
+from facial_rig import (
+    add_facial_edit_bones,
+    add_facial_limits,
+    parent_facial_meshes,
+    keyframe_facial_and_feet,
+)
 
 
 def _add_bone(edit_bones, name, head, tail, parent_name=None, roll=0.0):
@@ -70,6 +76,7 @@ def build_rig_and_animation(col, body_parts: dict, gear_parts: dict) -> bpy.type
     _add_bone(eb, "Torso", (0.0, 0.08, 0.60), (0.0, 0.04, 0.94), "Body_COG")
     _add_bone(eb, "Neck", (0.0, 0.04, 0.94), (0.0, 0.02, 1.08), "Torso")
     _add_bone(eb, "Head", (0.0, 0.02, 1.08), (0.0, 0.00, 1.88), "Neck")
+    add_facial_edit_bones(eb, _add_bone)
 
     # Abdomen & Stinger
     _add_bone(eb, "Abdomen_01", (0.0, 0.14, 0.54), (0.0, 0.42, 0.24), "Torso")
@@ -117,6 +124,7 @@ def build_rig_and_animation(col, body_parts: dict, gear_parts: dict) -> bpy.type
 
     _add_rot_limit(pb["Head"], -25, 25, -20, 20, -35, 35)
     _add_rot_limit(pb["Neck"], -15, 15, -15, 15, -20, 20)
+    add_facial_limits(pb, _add_rot_limit)
     _add_rot_limit(pb["Abdomen_01"], -25, 25, -15, 15, -20, 20)
     _add_rot_limit(pb["Abdomen_02"], -20, 20, -10, 10, -15, 15)
     for side in ("R", "L"):
@@ -129,15 +137,9 @@ def build_rig_and_animation(col, body_parts: dict, gear_parts: dict) -> bpy.type
         _add_rot_limit(pb[f"Thigh_{side}"], -45, 45, -25, 25, -30, 30)
         _add_rot_limit(pb[f"Shin_{side}"], -65, 65, -15, 15, -15, 15)
 
-    # Parent all meshes cleanly to their owning bones
-    head_meshes = (
-        [body_parts["head"], body_parts["forehead_tuft"]]
-        + body_parts["eye_parts_R"]
-        + body_parts["eye_parts_L"]
-        + body_parts["mouth"]
-        + gear_parts["helmet"]
-    )
-    for obj in head_meshes:
+    # Parent all meshes cleanly to their owning bones (including detailed facial rig!)
+    parent_facial_meshes(arm_obj, body_parts, _parent_to_bone)
+    for obj in gear_parts["helmet"]:
         _parent_to_bone(obj, arm_obj, "Head")
 
     for obj in body_parts["neck_ruff"]:
@@ -147,7 +149,8 @@ def build_rig_and_animation(col, body_parts: dict, gear_parts: dict) -> bpy.type
         _parent_to_bone(obj, arm_obj, "Torso")
 
     _parent_to_bone(body_parts["abdomen"], arm_obj, "Abdomen_01")
-    _parent_to_bone(body_parts["stinger"], arm_obj, "Stinger")
+    for obj in body_parts["stinger"]:
+        _parent_to_bone(obj, arm_obj, "Stinger")
 
     # Antennae -> smooth 2-bone vertex-group skinning so they bend organically!
     for side in ("R", "L"):
@@ -271,6 +274,9 @@ def build_rig_and_animation(col, body_parts: dict, gear_parts: dict) -> bpy.type
         pb["Shin_L"].rotation_euler = (-0.18 * math.sin(w1), 0.0, 0.0)
         for ln in ("Thigh_R", "Shin_R", "Thigh_L", "Shin_L"):
             pb[ln].keyframe_insert("rotation_euler", frame=f)
+
+        # 8. Full Facial Expressions (Blink, Eye Look, Brow Furrow, Jaw Snarl, Nose Twitch, Ear Tufts) + Feet!
+        keyframe_facial_and_feet(pb, f, t)
 
     scene.frame_set(1)
     return arm_obj

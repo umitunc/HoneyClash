@@ -13,15 +13,17 @@ if SCRIPT_DIR not in sys.path:
 import textures
 import materials
 import mesh_utils
+import geometry_face
 import geometry_body
 import brawler_gear
+import facial_rig
 import brawler_rig
 import studio
 from build_all import _clear_scene_safely
 
 
 def build_brawler_bee():
-    for mod in (textures, materials, mesh_utils, geometry_body, brawler_gear, brawler_rig, studio):
+    for mod in (textures, materials, mesh_utils, geometry_face, geometry_body, brawler_gear, facial_rig, brawler_rig, studio):
         importlib.reload(mod)
 
     _clear_scene_safely()

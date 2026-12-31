@@ -134,6 +134,22 @@ def _build_helmet_and_goggles(col, mats) -> list:
             segments=28, rings=14,
         )
         objs.extend([rim, inner_rim, lens])
+        # Metallic bronze side goggle hinge bolt
+        bolt = add_cylinder(
+            f"Gear_GoggleBolt_{side}", col, mats["silver"],
+            loc=(sx * 0.44, -0.34, 1.79), rot=(0.0, math.pi * 0.5, -sx * 0.4),
+            radius1=0.028, radius2=0.028, depth=0.04, segments=12,
+        )
+        objs.append(bolt)
+
+    # Brow metallic helmet rivets
+    for i, rx in enumerate((-0.34, -0.18, 0.18, 0.34)):
+        riv = add_uv_sphere(
+            f"Gear_HelmetRivet_{i}", col, mats["bronze"],
+            loc=(rx, -0.49 + abs(rx) * 0.30, 1.615 - abs(rx) * 0.12),
+            scale=(0.018, 0.018, 0.018), segments=10, rings=8,
+        )
+        objs.append(riv)
 
     return objs
 
@@ -266,14 +282,20 @@ def _build_honeycomb_shield(col, mats) -> list:
             objs.append(cell)
             cell_idx += 1
 
-    # Glossy dripping honey oozing down the lower-right edge of the shield
+    # Dual glossy dripping honey oozing down the lower-right edge of the shield + droplets!
     drip1 = add_tube(
         "Gear_ShieldHoneyDrip", col, mats["honey_liquid"],
-        points=[(0.26, -0.075, -0.08), (0.28, -0.085, -0.22), (0.27, -0.085, -0.36)],
-        radii=[0.042, 0.032, 0.048], segments=12,
+        points=[(0.26, -0.075, -0.08), (0.28, -0.085, -0.22), (0.27, -0.085, -0.37)],
+        radii=[0.042, 0.028, 0.048], segments=14,
+    )
+    drip2 = add_tube(
+        "Gear_ShieldHoneyDrip2", col, mats["honey_liquid"],
+        points=[(0.18, -0.075, -0.22), (0.19, -0.082, -0.32), (0.18, -0.082, -0.40)],
+        radii=[0.032, 0.020, 0.034], segments=12,
     )
     _place(drip1)
-    objs.append(drip1)
+    _place(drip2)
+    objs.extend([drip1, drip2])
 
     # Back leather handle strap
     handle = add_tube(

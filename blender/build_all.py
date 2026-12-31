@@ -12,8 +12,10 @@ if SCRIPT_DIR not in sys.path:
 import textures
 import materials
 import mesh_utils
+import geometry_face
 import geometry_body
 import geometry_gear
+import facial_rig
 import rig_animate
 import studio
 
@@ -40,7 +42,7 @@ def _clear_scene_safely():
 
 
 def build_warrior_bee():
-    for mod in (textures, materials, mesh_utils, geometry_body, geometry_gear, rig_animate, studio):
+    for mod in (textures, materials, mesh_utils, geometry_face, geometry_body, geometry_gear, facial_rig, rig_animate, studio):
         importlib.reload(mod)
 
     _clear_scene_safely()

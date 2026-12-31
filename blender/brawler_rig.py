@@ -6,6 +6,12 @@ from mathutils import Vector
 
 from mesh_utils import link_obj
 from rig_animate import _add_bone, _parent_to_bone, _add_rot_limit
+from facial_rig import (
+    add_facial_edit_bones,
+    add_facial_limits,
+    parent_facial_meshes,
+    keyframe_facial_and_feet,
+)
 
 
 def _skin_chain_2bone(obj, arm_obj, bone1, bone2, axis_fn):
@@ -41,6 +47,7 @@ def build_brawler_rig_and_animation(col, body_parts: dict, gear_parts: dict) -> 
     _add_bone(eb, "Torso", (0.0, 0.08, 0.60), (0.0, 0.04, 0.94), "Body_COG")
     _add_bone(eb, "Neck", (0.0, 0.04, 0.94), (0.0, 0.02, 1.08), "Torso")
     _add_bone(eb, "Head", (0.0, 0.02, 1.08), (0.0, 0.00, 1.88), "Neck")
+    add_facial_edit_bones(eb, _add_bone)
 
     # Abdomen & Stinger
     _add_bone(eb, "Abdomen_01", (0.0, 0.14, 0.54), (0.0, 0.42, 0.24), "Torso")
@@ -93,6 +100,7 @@ def build_brawler_rig_and_animation(col, body_parts: dict, gear_parts: dict) -> 
     # Kinetic Joint Limits
     _add_rot_limit(pb["Head"], -25, 25, -20, 20, -35, 35)
     _add_rot_limit(pb["Abdomen_01"], -25, 25, -15, 15, -20, 20)
+    add_facial_limits(pb, _add_rot_limit)
     for side in ("R", "L"):
         _add_rot_limit(pb[f"Wing_Upper_{side}"], -65, 65, -45, 45, -75, 75)
         _add_rot_limit(pb[f"Wing_Lower_{side}"], -55, 55, -35, 35, -65, 65)
@@ -105,15 +113,9 @@ def build_brawler_rig_and_animation(col, body_parts: dict, gear_parts: dict) -> 
     for tn in ("BandanaTail_Up_01", "BandanaTail_Up_02", "BandanaTail_Lo_01", "BandanaTail_Lo_02"):
         _add_rot_limit(pb[tn], -35, 35, -35, 35, -35, 35)
 
-    # Parent meshes cleanly to bones
-    head_meshes = (
-        [body_parts["head"]]
-        + body_parts["eye_parts_R"]
-        + body_parts["eye_parts_L"]
-        + body_parts["mouth"]
-        + gear_parts["bandana_base"]
-    )
-    for obj in head_meshes:
+    # Parent meshes cleanly to bones (including detailed facial rig!)
+    parent_facial_meshes(arm_obj, body_parts, _parent_to_bone)
+    for obj in gear_parts["bandana_base"]:
         _parent_to_bone(obj, arm_obj, "Head")
 
     for obj in body_parts["neck_ruff"]:
@@ -121,7 +123,8 @@ def build_brawler_rig_and_animation(col, body_parts: dict, gear_parts: dict) -> 
 
     _parent_to_bone(body_parts["torso"], arm_obj, "Torso")
     _parent_to_bone(body_parts["abdomen"], arm_obj, "Abdomen_01")
-    _parent_to_bone(body_parts["stinger"], arm_obj, "Stinger")
+    for obj in body_parts["stinger"]:
+        _parent_to_bone(obj, arm_obj, "Stinger")
 
     # 2-bone organic skinning for Antennae & Bandana Tails!
     for side in ("R", "L"):
@@ -249,6 +252,9 @@ def build_brawler_rig_and_animation(col, body_parts: dict, gear_parts: dict) -> 
         pb["Shin_L"].rotation_euler = (-0.18 * math.sin(w1), 0.0, 0.0)
         for ln in ("Thigh_R", "Shin_R", "Thigh_L", "Shin_L"):
             pb[ln].keyframe_insert("rotation_euler", frame=f)
+
+        # Full Facial Expressions (Blink, Eye Look, Brow Furrow, Jaw Snarl, Nose Twitch, Ear Tufts) + Feet!
+        keyframe_facial_and_feet(pb, f, t)
 
     scene.frame_set(1)
     return arm_obj
