@@ -220,9 +220,9 @@
 .joystick-zone {
   position: fixed;
   left: 24px;
-  bottom: 126px;
-  width: 116px;
-  height: 116px;
+  bottom: 204px;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
   background: rgba(16, 26, 13, 0.55);
   border: 2.5px solid rgba(255, 214, 120, 0.55);
@@ -231,16 +231,16 @@
   place-items: center;
 }
 .joystick-knob {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: rgba(245, 184, 46, 0.85);
   border: 2px solid #fff2ba;
 }
 .touch-actions {
   position: fixed;
-  right: 22px;
-  bottom: 92px;
+  right: 76px;
+  bottom: 98px;
   display: flex;
   align-items: flex-end;
   gap: 10px;
