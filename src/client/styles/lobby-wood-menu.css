@@ -6,15 +6,15 @@
 }
 
 .glass-card.wood-menu {
-  --menu-w: clamp(296px, min(84vw, 66vh), 460px);
+  --menu-w: clamp(300px, min(88vw, 68vh), 460px);
   position: relative;
   width: var(--menu-w);
   max-width: 460px;
   container-type: inline-size;
-  padding: 5.5cqi 4.8cqi 0;
+  padding: 22px 24px 0;
   display: flex;
   flex-direction: column;
-  gap: 1.8cqi;
+  gap: 8px;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -28,10 +28,10 @@
 /* Exact tight overhang matching Canva mockup */
 .wood-menu-frame {
   position: absolute;
-  top: -1.8cqi;
-  right: -4.2cqi;
-  bottom: -4.8cqi;
-  left: -3.2cqi;
+  top: -12px;
+  right: -28px;
+  bottom: -24px;
+  left: -20px;
   background: url('/assets/menu/frame-wood.webp') center / 100% 100% no-repeat;
   pointer-events: none;
   z-index: 0;
