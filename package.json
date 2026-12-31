@@ -1,6 +1,6 @@
 {
   "name": "balarisi-online",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "3D 1v1 WebSocket Bee Duel built with TypeScript, Three.js, and authoritative Node.js ws server.",
