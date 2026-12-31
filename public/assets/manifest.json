@@ -27,6 +27,10 @@
       "url": "/assets/models/warrior_bee.glb",
       "fallback": "procedural"
     },
+    "rightBee": {
+      "url": "/assets/models/brawler_bee.glb",
+      "fallback": "procedural"
+    },
     "hive": {
       "url": null,
       "fallback": "procedural"

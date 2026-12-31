@@ -30,14 +30,22 @@ export interface BeeRig extends IDisposable {
 
 export class BeeMeshFactory {
   private leftBeeModel: LoadedAnimatedModel | null = null;
+  private rightBeeModel: LoadedAnimatedModel | null = null;
 
   setLeftBeeModel(model: LoadedAnimatedModel | null): void {
     this.leftBeeModel = model;
   }
 
+  setRightBeeModel(model: LoadedAnimatedModel | null): void {
+    this.rightBeeModel = model;
+  }
+
   create(name: string, side: TeamSide): BeeRig {
     if (side === 'left' && this.leftBeeModel) {
       return createGlbBeeRig(name, side, this.leftBeeModel);
+    }
+    if (side === 'right' && this.rightBeeModel) {
+      return createGlbBeeRig(name, side, this.rightBeeModel);
     }
 
     const S = getSharedBeeAssets();

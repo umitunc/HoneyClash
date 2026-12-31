@@ -86,14 +86,16 @@ export class SceneManager implements IDisposable {
     this.addSkyDome();
 
     const previewFlowers = new FlowerSystem().createInitialFlowers();
-    const [grass, arena, leftBeeModel] = await Promise.all([
+    const [grass, arena, leftBeeModel, rightBeeModel] = await Promise.all([
       this.grassFactory.create(assets, isMobile),
       this.arenaFactory.create(assets, previewFlowers),
       assets.tryLoadAnimatedModel('leftBee'),
+      assets.tryLoadAnimatedModel('rightBee'),
       this.raiderFactory.init(assets),
     ]);
 
     this.beeFactory.setLeftBeeModel(leftBeeModel);
+    this.beeFactory.setRightBeeModel(rightBeeModel);
     this.grassHandle = grass;
     this.arenaHandle = arena;
     this.scene.add(grass.group);
