@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HoneyClash Online — 3D 1v1 Hive Duel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@700;800;900&display=swap&subset=latin,latin-ext" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24..48,600,1,0" rel="stylesheet" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Top-Left Controls: Language Switcher + Music & SFX Toggles -->
+  <div class="top-left-bar">
+    <div id="lang-switcher" class="lang-switcher" role="group" aria-label="Language">
+      <button type="button" class="lang-btn active" data-lang="en">EN</button>
+      <button type="button" class="lang-btn" data-lang="tr">TR</button>
+    </div>
+    <button id="btn-music-toggle" type="button" class="audio-pill" data-i18n-title="action.musicTitle" title="Music On / Off">
+      <span class="material-symbols-rounded ui-icon">music_note</span>
+    </button>
+    <button id="btn-sfx-toggle" type="button" class="audio-pill" data-i18n-title="action.muteTitle" title="Sound Effects On / Off">
+      <span class="material-symbols-rounded ui-icon">volume_up</span>
+    </button>
+  </div>
+
+  <!-- Connection & FPS Badge -->
+  <div id="net-badge" class="net-badge">
+    <span class="dot"></span>
+    <span id="net-text" data-i18n="net.connecting">Connecting...</span>
+  </div>
+
+  <!-- Lobby Overlay (Animated Intro Logo -> Smooth Menu Reveal Underneath) -->
+  <section id="lobby-overlay" class="overlay lobby-stack intro-phase">
+    <div id="logo-stage" class="logo-stage" aria-label="HoneyClash Online">
+      <img class="logo-layer logo-bg" src="/assets/logo/honey-clash-bg.webp" alt="" />
+      <img class="logo-layer logo-bee-left" src="/assets/logo/left-bee.webp" alt="" />
+      <img class="logo-layer logo-bee-right" src="/assets/logo/right-bee.webp" alt="" />
+      <img class="logo-layer logo-title" src="/assets/logo/honey-clash-font-type.webp" alt="HoneyClash" />
+      <img class="logo-layer logo-online" src="/assets/logo/online.webp" alt="Online" />
+    </div>
+
+    <div class="glass-card lobby-card">
+      <p class="brand-sub" data-i18n="brand.sub">Gather nectar, fly home, and sting honey raiders!</p>
+
+      <div class="field-group">
+        <label for="nickname-input" data-i18n="lobby.nicknameLabel">Bee Name</label>
+        <input id="nickname-input" type="text" maxlength="16" data-i18n-placeholder="lobby.nicknamePlaceholder" placeholder="Player Name" value="HoneyBee" />
+      </div>
+
+      <div class="field-group">
+        <label data-i18n="lobby.durationLabel">Match Duration</label>
+        <div id="duration-pills" class="pill-row">
+          <button type="button" class="pill active" data-sec="60">60s</button>
+          <button type="button" class="pill" data-sec="90">90s</button>
+          <button type="button" class="pill" data-sec="120">120s</button>
+        </div>
+      </div>
+
+      <button id="btn-quick-match" type="button" class="btn btn-primary btn-lg btn-with-icon">
+        <span class="material-symbols-rounded btn-icon-ms">swords</span>
+        <span data-i18n="lobby.quickMatch">ONLINE</span>
+      </button>
+
+      <div class="divider"><span data-i18n="lobby.privateRoomDivider">Private Room</span></div>
+
+      <div class="room-row">
+        <button id="btn-create-room" type="button" class="btn btn-secondary" data-i18n="lobby.createRoom">Create Room</button>
+        <input id="room-code-input" type="text" maxlength="4" data-i18n-placeholder="lobby.roomCodePlaceholder" placeholder="CODE" />
+        <button id="btn-join-room" type="button" class="btn btn-secondary" data-i18n="lobby.joinRoom">Join</button>
+      </div>
+
+      <div class="divider"><span data-i18n="lobby.soloDivider">Single Player</span></div>
+
+      <div id="difficulty-pills" class="pill-row" style="margin-bottom:8px">
+        <button type="button" class="pill" data-diff="easy" data-i18n="lobby.diffEasy">Easy</button>
+        <button type="button" class="pill active" data-diff="normal" data-i18n="lobby.diffNormal">Normal</button>
+        <button type="button" class="pill" data-diff="hard" data-i18n="lobby.diffHard">Hard</button>
+      </div>
+
+      <button id="btn-bot-match" type="button" class="btn btn-cyan btn-lg btn-with-icon">
+        <span class="material-symbols-rounded btn-icon-ms">smart_toy</span>
+        <span data-i18n="lobby.playVsAi">VS BOT</span>
+      </button>
+
+      <div id="lobby-error" class="error-text hidden"></div>
+    </div>
+  </section>
+
+  <!-- Queue / Room Waiting Overlay -->
+  <section id="waiting-overlay" class="overlay hidden">
+    <div class="glass-card waiting-card">
+      <div class="spinner"></div>
+      <h2 id="waiting-title" class="studio-h2" data-i18n="wait.searchingTitle">SEARCHING FOR OPPONENT...</h2>
+      <p id="waiting-sub" data-i18n="wait.searchingSub">The 3-2-1 duel starts automatically once two players connect.</p>
+      <div id="room-code-box" class="room-code-box hidden">
+        <span data-i18n="wait.roomCodeLabel">ROOM CODE:</span>
+        <strong id="room-code-display">----</strong>
+        <button id="btn-copy-code" type="button" class="btn-chip" data-i18n="wait.copy">Copy</button>
+      </div>
+      <button id="btn-cancel-wait" type="button" class="btn btn-secondary" data-i18n="wait.cancel">CANCEL</button>
+    </div>
+  </section>
+
+  <!-- 3-2-1 Countdown Overlay -->
+  <section id="countdown-overlay" class="overlay overlay-clear hidden">
+    <div class="countdown-box">
+      <div id="team-assign-badge" class="team-badge" data-i18n="team.left">LEFT HIVE (GOLD)</div>
+      <div id="countdown-number" class="countdown-number">3</div>
+      <div id="countdown-names" class="countdown-names"></div>
+    </div>
+  </section>
+
+  <!-- In-Game Studio HUD -->
+  <div id="hud-overlay" class="hidden">
+    <!-- Street Fighter Style Versus Honey Bars -->
+    <div class="hud-top sf-hud">
+      <div id="hive-card-left" class="sf-fighter sf-left">
+        <div class="sf-emblem left">
+          <span class="material-symbols-rounded sf-honey-icon">hive</span>
+          <span class="sf-drip"></span>
+        </div>
+        <div class="sf-bar-col">
+          <div class="sf-meta">
+            <span id="left-name" class="sf-name" data-i18n="hud.leftHive">LEFT HIVE</span>
+            <strong id="left-score" class="sf-score">30</strong>
+          </div>
+          <div class="sf-track left">
+            <div id="left-honey-bar" class="sf-fill honey-left">
+              <div class="honey-wave"></div>
+            </div>
+            <span class="sf-bar-gloss"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sf-center">
+        <div class="sf-vs-tag">VS</div>
+        <div id="match-timer" class="timer-pill">01:00</div>
+      </div>
+
+      <div id="hive-card-right" class="sf-fighter sf-right">
+        <div class="sf-bar-col">
+          <div class="sf-meta reverse">
+            <span id="right-name" class="sf-name" data-i18n="hud.rightHive">RIGHT HIVE</span>
+            <strong id="right-score" class="sf-score">30</strong>
+          </div>
+          <div class="sf-track right">
+            <div id="right-honey-bar" class="sf-fill honey-right">
+              <div class="honey-wave"></div>
+            </div>
+            <span class="sf-bar-gloss"></span>
+          </div>
+        </div>
+        <div class="sf-emblem right">
+          <span class="material-symbols-rounded sf-honey-icon">hive</span>
+          <span class="sf-drip"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="raider-alert" class="raider-alert hidden">
+      <span class="material-symbols-rounded inline-ms">warning</span>
+      <span data-i18n="hud.raiderAlert">HIVE UNDER ATTACK! STING THE HAND! (+15 HONEY)</span>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Bottom Left: HP Bar + Big Pollen Basket Gauge -->
+    <div class="hud-bottom-left">
+      <div class="pollen-panel">
+        <div class="hp-row">
+          <span class="label-with-icon"><span class="material-symbols-rounded inline-ms">favorite</span><span data-i18n="hud.hpLabel">HEALTH</span></span>
+          <span id="hp-value">100 / 100</span>
+        </div>
+        <div class="hp-track">
+          <div id="hp-fill" class="hp-fill"></div>
+        </div>
+        <div class="pollen-header" style="margin-top:10px">
+          <span class="label-with-icon"><span class="material-symbols-rounded inline-ms">local_florist</span><span id="pollen-label" data-i18n="hud.pollenLabel">POLLEN BASKET</span></span>
+          <span id="pollen-value">0 / 100</span>
+        </div>
+        <div class="pollen-track">
+          <div id="pollen-fill" class="pollen-fill"></div>
+        </div>
+        <div class="flower-legend">
+          <span class="leg daisy" data-i18n="hud.flowerDaisy">Daisy 1x</span>
+          <span class="leg lavender" data-i18n="hud.flowerLavender">Lavender 1.5x</span>
+          <span class="leg poppy" data-i18n="hud.flowerPoppy">Poppy 2x</span>
+          <span class="leg sunflower" data-i18n="hud.flowerSunflower">Sunflower 3x</span>
+        </div>
+      </div>
+      <div id="controls-panel" class="controls-panel hidden">
+        <div data-i18n="hud.controls1">WASD Fly · Shift Turbo</div>
+        <div data-i18n="hud.controls2">Space/E Up · C/Q Down</div>
+        <div data-i18n="hud.controls3">F Land on Flower · G Return to Hive (Turbo)</div>
+        <div data-i18n="hud.controls4">X / Right Click: Sting · Drag Mouse: Camera</div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Studio Action Dock -->
+    <div class="hud-bottom-right">
+      <button id="btn-hud-home" type="button" class="action-btn home ready" data-i18n-title="action.homeTitle" title="Return Home (G)">
+        <div class="action-progress" id="home-boost-fill"></div>
+        <span class="action-key">G</span>
+        <div class="action-copy">
+          <span class="action-title"><span class="material-symbols-rounded action-ms">home</span><span data-i18n="action.homeTitle">RETURN HOME</span></span>
+          <span id="home-boost-status" class="action-sub" data-i18n="action.homeReady">TURBO READY!</span>
+        </div>
+      </button>
+
+      <button id="btn-hud-land" type="button" class="action-btn land" data-i18n-title="action.landTitle" title="Land on Flower (F)">
+        <span class="action-key">F</span>
+        <div class="action-copy">
+          <span class="action-title"><span class="material-symbols-rounded action-ms">local_florist</span><span data-i18n="action.landTitle">LAND</span></span>
+          <span class="action-sub" data-i18n="action.landSub">FLOWER</span>
+        </div>
+      </button>
+
+      <button id="sting-chip" type="button" class="action-btn sting ready" data-i18n-title="action.stingTitle" title="Sting (X)">
+        <span class="action-key">X</span>
+        <div class="action-copy">
+          <span class="action-title"><span class="material-symbols-rounded action-ms">bolt</span><span data-i18n="action.stingTitle">STING</span></span>
+          <span id="sting-status" class="action-sub" data-i18n="action.stingReady">READY</span>
+        </div>
+      </button>
+
+      <div class="icon-actions">
+        <button id="btn-mute" type="button" class="btn-icon" data-i18n-title="action.muteTitle" title="Mute / Unmute"><span class="material-symbols-rounded ui-icon">volume_up</span></button>
+        <button id="btn-help" type="button" class="btn-icon" data-i18n-title="action.helpTitle" title="Controls (H)"><span class="material-symbols-rounded ui-icon">help</span></button>
+        <button id="btn-touch-toggle" type="button" class="btn-icon" data-i18n-title="action.touchTitle" title="Touch Controls"><span class="material-symbols-rounded ui-icon">smartphone</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="touch-controls" class="touch-controls hidden">
+    <div id="touch-joystick-zone" class="joystick-zone">
+      <div id="touch-joystick-knob" class="joystick-knob"></div>
+    </div>
+    <div class="touch-actions">
+      <div class="touch-vert">
+        <button id="touch-up" type="button" class="touch-btn small">▲</button>
+        <button id="touch-down" type="button" class="touch-btn small">▼</button>
+      </div>
+      <button id="touch-home" type="button" class="touch-btn home" data-i18n="touch.home">HIVE</button>
+      <button id="touch-land" type="button" class="touch-btn land" data-i18n="touch.land">LAND</button>
+      <button id="touch-sting" type="button" class="touch-btn sting" data-i18n="touch.sting">STING</button>
+    </div>
+  </div>
+
+  <!-- Match Summary Overlay -->
+  <section id="result-overlay" class="overlay hidden">
+    <div class="glass-card result-card">
+      <div id="result-kicker" class="brand-tag" data-i18n="result.kicker">DUEL COMPLETE</div>
+      <h2 id="result-title" class="result-title">LEFT HIVE WINS!</h2>
+
+      <div class="result-scores">
+        <div class="res-box left">
+          <span id="res-left-name">LEFT</span>
+          <strong id="res-left-score">0</strong>
+        </div>
+        <span class="vs">VS</span>
+        <div class="res-box right">
+          <span id="res-right-name">RIGHT</span>
+          <strong id="res-right-score">0</strong>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-item"><span class="label-with-icon"><span class="material-symbols-rounded inline-ms">local_florist</span><span data-i18n="result.statFlowers">Flowers Harvested</span></span><strong id="res-flowers">0 - 0</strong></div>
+        <div class="stat-item"><span class="label-with-icon"><span class="material-symbols-rounded inline-ms">bolt</span><span data-i18n="result.statHands">Raider Hands Stung</span></span><strong id="res-hands">0 - 0</strong></div>
+        <div class="stat-item"><span class="label-with-icon"><span class="material-symbols-rounded inline-ms">timer</span><span data-i18n="result.statDuration">Match Duration</span></span><strong id="res-duration">01:00</strong></div>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-rematch" type="button" class="btn btn-primary btn-lg btn-with-icon">
+          <span class="material-symbols-rounded btn-icon-ms">replay</span>
+          <span data-i18n="result.rematch">PLAY AGAIN</span>
+        </button>
+        <button id="btn-lobby" type="button" class="btn btn-secondary" data-i18n="result.backLobby">BACK TO LOBBY</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/src/client/main.ts"></script>
+</body>
+</html>

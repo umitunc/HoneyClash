@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "hdri": {
+    "meadow": "/assets/hdri/meadow_sunrise_1k.hdr",
+    "fallback": "procedural"
+  },
+  "textures": {
+    "leafy_grass": {
+      "map": "/assets/textures/leafy_grass/map.jpg",
+      "normalMap": "/assets/textures/leafy_grass/normalMap.jpg",
+      "roughnessMap": "/assets/textures/leafy_grass/roughnessMap.jpg",
+      "fallback": "procedural"
+    },
+    "tree_bark_03": {
+      "map": "/assets/textures/tree_bark_03/map.jpg",
+      "normalMap": "/assets/textures/tree_bark_03/normalMap.jpg",
+      "roughnessMap": "/assets/textures/tree_bark_03/roughnessMap.jpg",
+      "fallback": "procedural"
+    }
+  },
+  "models": {
+    "tree": {
+      "url": null,
+      "fallback": "procedural"
+    },
+    "hive": {
+      "url": null,
+      "fallback": "procedural"
+    },
+    "raider": {
+      "url": null,
+      "fallback": "procedural"
+    }
+  }
+}

@@ -1,0 +1,291 @@
+import { GAMEPLAY_CONSTANTS, SPAWN_CONFIG } from '../../shared/config/gameConfig.js';
+import type { GameEvent, MatchSnapshot, PlayerInput, TeamSide } from '../../shared/domain/types.js';
+import type { BotDifficulty, ServerMessage } from '../../shared/protocol/messages.js';
+import { AssetRegistry } from '../infrastructure/AssetRegistry.js';
+import { i18n } from '../infrastructure/i18n.js';
+import { KeyboardMouseInput } from '../infrastructure/KeyboardMouseInput.js';
+import { TouchInputAdapter } from '../infrastructure/TouchInputAdapter.js';
+import { WsGameClient } from '../infrastructure/WsGameClient.js';
+import { SceneManager } from '../presentation/SceneManager.js';
+import { UiController } from '../presentation/UiController.js';
+import { AudioEngine } from './AudioEngine.js';
+import { SnapshotInterpolator } from './SnapshotInterpolator.js';
+
+export class GameApp {
+  private readonly assets = new AssetRegistry();
+  private readonly audio = new AudioEngine();
+  private readonly interpolator = new SnapshotInterpolator();
+  private readonly sceneManager: SceneManager;
+  private readonly kbInput: KeyboardMouseInput;
+  private readonly touchInput: TouchInputAdapter;
+  private readonly ws: WsGameClient;
+  private readonly ui: UiController;
+
+  private snapshot: MatchSnapshot | null = null;
+  private localSide: TeamSide = 'left';
+  private lastCarriedPollen = 0;
+  private inMatch = false;
+  private lastMode: 'queue' | 'bot' = 'queue';
+  private lastName = 'BalArısı';
+  private lastDuration: number = GAMEPLAY_CONSTANTS.defaultDurationSec;
+  private lastDifficulty: BotDifficulty = 'normal';
+  private inputAccum = 0;
+  private lastFrameMs = 0;
+  private simTime = 0;
+  private fpsFrames = 0;
+  private fpsAccum = 0;
+  private rafId = 0;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.sceneManager = new SceneManager(canvas);
+    this.ui = new UiController({
+      onQuickMatch: (name, durationSec) => {
+        this.audio.unlock();
+        this.lastMode = 'queue';
+        this.lastName = name;
+        this.lastDuration = durationSec;
+        this.ws.send({ type: 'join_queue', name, durationSec });
+      },
+      onCreateRoom: (name, durationSec) => {
+        this.audio.unlock();
+        this.lastMode = 'queue';
+        this.lastName = name;
+        this.lastDuration = durationSec;
+        this.ws.send({ type: 'create_room', name, durationSec });
+      },
+      onJoinRoom: (name, code) => {
+        this.audio.unlock();
+        this.lastMode = 'queue';
+        this.lastName = name;
+        this.ws.send({ type: 'join_room', name, code });
+      },
+      onBotMatch: (name, durationSec, difficulty) => {
+        this.audio.unlock();
+        this.lastMode = 'bot';
+        this.lastName = name;
+        this.lastDuration = durationSec;
+        this.lastDifficulty = difficulty;
+        this.ws.send({ type: 'start_bot_match', name, durationSec, difficulty });
+      },
+      onCancelWait: () => {
+        this.ws.send({ type: 'cancel_queue' });
+        this.ui.showLobby();
+      },
+      onRematch: () => {
+        this.audio.unlock();
+        if (this.lastMode === 'bot') {
+          this.ws.send({
+            type: 'start_bot_match',
+            name: this.lastName,
+            durationSec: this.lastDuration,
+            difficulty: this.lastDifficulty,
+          });
+        } else {
+          this.ws.send({
+            type: 'join_queue',
+            name: this.lastName,
+            durationSec: this.lastDuration,
+          });
+        }
+      },
+      onBackToLobby: () => {
+        this.audio.setMusicMode('lobby');
+        this.inMatch = false;
+        this.snapshot = null;
+        this.interpolator.reset();
+        this.ws.send({ type: 'cancel_queue' });
+        this.ui.showLobby();
+      },
+      onToggleMute: () => this.audio.toggleMute(),
+      onToggleMusic: () => this.audio.toggleMusic(),
+      onUiClick: () => this.audio.playUiClick(),
+      onHudReturnHome: () => {
+        this.audio.unlock();
+        this.kbInput.triggerReturnHome();
+      },
+      onHudLand: () => {
+        this.audio.unlock();
+        this.kbInput.triggerLand();
+      },
+      onHudSting: () => {
+        this.audio.unlock();
+        this.kbInput.triggerSting();
+      },
+    });
+
+    this.kbInput = new KeyboardMouseInput(canvas, () => this.ui.toggleControlsHelp());
+    this.touchInput = new TouchInputAdapter(() => this.kbInput.cameraYaw);
+    this.ws = new WsGameClient({
+      onStatus: (connected, pingMs) => this.ui.setConnectionStatus(connected, pingMs),
+      onMessage: (msg) => this.handleServerMessage(msg),
+    });
+  }
+
+  async start(): Promise<void> {
+    this.ws.connect();
+    this.ui.setAudioStates(this.audio.isMuted(), this.audio.isMusicMuted());
+    this.ui.showLobby();
+    this.audio.setMusicMode('lobby');
+    this.audio.playLogoIntro();
+    await this.sceneManager.initWorld(this.assets);
+    this.lastFrameMs = performance.now();
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameMs) / 1000));
+      this.lastFrameMs = now;
+      this.tick(dt);
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.rafId);
+    this.ws.dispose();
+    this.kbInput.dispose();
+    this.touchInput.dispose();
+    this.sceneManager.dispose();
+    this.assets.dispose();
+  }
+
+  private tick(dt: number): void {
+    this.simTime += dt;
+    this.kbInput.updateCamera(dt);
+    this.fpsFrames += 1;
+    this.fpsAccum += dt;
+    if (this.fpsAccum >= 0.5) {
+      this.ui.setFps(Math.round(this.fpsFrames / this.fpsAccum));
+      this.fpsFrames = 0;
+      this.fpsAccum = 0;
+    }
+
+    const merged = this.mergeInputs(this.kbInput.sample(), this.touchInput.sample());
+    if (this.inMatch && this.snapshot?.phase === 'playing') {
+      this.inputAccum += dt;
+      if (this.inputAccum >= 1 / GAMEPLAY_CONSTANTS.tickRate) {
+        this.inputAccum = 0;
+        this.ws.send({ type: 'player_input', input: merged });
+        this.kbInput.consumeOneShots();
+        this.touchInput.consumeOneShots();
+      }
+    }
+
+    const visualSnap = this.interpolator.advance(dt, this.localSide, merged);
+    this.sceneManager.renderFrame(
+      visualSnap,
+      this.localSide,
+      this.kbInput.cameraYaw,
+      this.kbInput.cameraPitch,
+      this.kbInput.cameraDist,
+      dt,
+      this.simTime,
+    );
+  }
+
+  private mergeInputs(kb: PlayerInput, touch: PlayerInput): PlayerInput {
+    return {
+      moveForward: Math.abs(touch.moveForward) > 0.05 ? touch.moveForward : kb.moveForward,
+      moveRight: Math.abs(touch.moveRight) > 0.05 ? touch.moveRight : kb.moveRight,
+      moveUp: touch.moveUp !== 0 ? touch.moveUp : kb.moveUp,
+      turbo: kb.turbo || touch.turbo,
+      landPressed: kb.landPressed || touch.landPressed,
+      stingPressed: kb.stingPressed || touch.stingPressed,
+      returnHomePressed: kb.returnHomePressed || touch.returnHomePressed,
+      cameraYaw: kb.cameraYaw,
+      aimPitch: kb.aimPitch,
+    };
+  }
+
+  private handleServerMessage(msg: ServerMessage): void {
+    switch (msg.type) {
+      case 'queue_status':
+        this.ui.showQueueWaiting();
+        break;
+      case 'room_created':
+        this.ui.showRoomWaiting(msg.code);
+        break;
+      case 'match_found':
+        this.localSide = msg.side;
+        this.inMatch = true;
+        this.audio.setMusicMode('game');
+        this.interpolator.reset();
+        this.kbInput.setInitialYaw(SPAWN_CONFIG[msg.side].yaw);
+        this.ui.showMatchFound(msg.side, this.lastName, msg.opponentName);
+        break;
+      case 'snapshot':
+        this.snapshot = msg.data;
+        this.interpolator.onServerSnapshot(msg.data, this.localSide);
+        if (this.inMatch) {
+          this.ui.updateHud(msg.data, this.localSide);
+          const me = msg.data.players[this.localSide === 'left' ? 0 : 1];
+          if (me.carriedPollen > this.lastCarriedPollen + 0.5) {
+            this.audio.playPollenSparkle(me.carriedPollen / me.maxCarry);
+          }
+          this.lastCarriedPollen = me.carriedPollen;
+        }
+        break;
+      case 'event':
+        this.handleGameEvent(msg.event);
+        break;
+      case 'error':
+        this.ui.showLobby(msg.message);
+        break;
+    }
+  }
+
+  private handleGameEvent(evt: GameEvent): void {
+    this.sceneManager.handleEvent(evt);
+    switch (evt.type) {
+      case 'countdown_tick':
+        this.audio.playCountdown(evt.value);
+        this.ui.setCountdown(String(evt.value));
+        break;
+      case 'match_start':
+        this.audio.playStart();
+        this.ui.setCountdown(i18n.t('countdown.go'));
+        window.setTimeout(() => this.ui.hideCountdown(), 650);
+        break;
+      case 'honey_banked':
+        if (evt.side === this.localSide) {
+          this.audio.playHoneyBank();
+          this.ui.pushToast(i18n.t('toast.honeyBanked', { amount: evt.amount }));
+        }
+        break;
+      case 'sting_fired':
+        if (evt.side === this.localSide) this.audio.playStingFire();
+        break;
+      case 'raider_spawn':
+        if (evt.targetSide === this.localSide) {
+          this.audio.playRaiderAlarm();
+          this.ui.pushToast(i18n.t('toast.raiderSpawn'));
+        }
+        break;
+      case 'raider_stung':
+        if (evt.side === this.localSide) {
+          this.audio.playRaiderStung();
+          this.ui.pushToast(i18n.t('toast.raiderStung', { bonus: evt.bonus }));
+        }
+        break;
+      case 'bee_killed':
+        if (evt.killerSide === this.localSide) {
+          this.audio.playBeeKilled(true);
+          this.ui.pushToast(i18n.t('toast.beeKilledByMe', { hp: evt.killerHpLoss }));
+        } else if (evt.victimSide === this.localSide) {
+          this.audio.playBeeKilled(false);
+          this.ui.pushToast(i18n.t('toast.beeKilledMe'));
+        }
+        break;
+      case 'home_boost_activated':
+        if (evt.side === this.localSide) {
+          this.audio.playTurboBoost();
+          this.ui.pushToast(i18n.t('toast.homeBoost'));
+        }
+        break;
+      case 'match_end':
+        this.inMatch = false;
+        this.audio.setMusicMode('lobby');
+        this.audio.playVictory(evt.summary.winner === this.localSide);
+        this.ui.showResult(evt.summary, this.localSide);
+        break;
+    }
+  }
+}

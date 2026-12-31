@@ -1,0 +1,306 @@
+import * as THREE from 'three';
+import { TREE_POSITIONS } from '../../shared/config/gameConfig.js';
+import type { IDisposable } from '../../shared/domain/interfaces.js';
+import type {
+  GameEvent,
+  MatchSnapshot,
+  TeamSide,
+} from '../../shared/domain/types.js';
+import { FlowerSystem } from '../../shared/simulation/FlowerSystem.js';
+import type { IAssetProvider } from '../infrastructure/AssetRegistry.js';
+import { ArenaMeshFactory, type ArenaHandle } from './ArenaMeshFactory.js';
+import { BeeMeshFactory, type BeeRig } from './BeeMeshFactory.js';
+import { EffectsPool } from './EffectsPool.js';
+import { GrassFieldFactory, type GrassFieldHandle } from './GrassFieldFactory.js';
+import { RaiderMeshFactory } from './RaiderMeshFactory.js';
+
+export class SceneManager implements IDisposable {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera: THREE.PerspectiveCamera;
+
+  private readonly beeFactory = new BeeMeshFactory();
+  private readonly grassFactory = new GrassFieldFactory();
+  private readonly arenaFactory = new ArenaMeshFactory();
+  private readonly raiderFactory = new RaiderMeshFactory();
+  private readonly effects = new EffectsPool();
+
+  private grassHandle: GrassFieldHandle | null = null;
+  private arenaHandle: ArenaHandle | null = null;
+  private bees: [BeeRig, BeeRig] | null = null;
+  private beeNames: [string, string] = ['', ''];
+
+  private camTarget = new THREE.Vector3(0, 4.5, 0);
+  private shakeStrength = 0;
+  private readonly _desiredCam = new THREE.Vector3();
+  private readonly _desiredTarget = new THREE.Vector3();
+  private readonly onResize: () => void;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    this.camera = new THREE.PerspectiveCamera(
+      52,
+      window.innerWidth / window.innerHeight,
+      0.2,
+      260,
+    );
+    this.camera.position.set(0, 12, 26);
+    this.camera.lookAt(0, 4, 0);
+
+    this.scene.background = new THREE.Color(0xcde3b6);
+    this.scene.fog = new THREE.FogExp2(0xd8e6be, 0.011);
+
+    this.setupLighting();
+    this.scene.add(this.raiderFactory.group);
+    this.scene.add(this.effects.group);
+
+    this.onResize = () => {
+      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    };
+    window.addEventListener('resize', this.onResize);
+  }
+
+  async initWorld(assets: IAssetProvider): Promise<void> {
+    const isMobile =
+      window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+
+    const envMap = await assets.getMeadowEnvMap(this.renderer);
+    if (envMap) {
+      this.scene.environment = envMap;
+      this.scene.environmentIntensity = 0.62;
+    }
+    this.addSkyDome();
+
+    const previewFlowers = new FlowerSystem().createInitialFlowers();
+    const [grass, arena] = await Promise.all([
+      this.grassFactory.create(assets, isMobile),
+      this.arenaFactory.create(assets, previewFlowers),
+      this.raiderFactory.init(assets),
+    ]);
+
+    this.grassHandle = grass;
+    this.arenaHandle = arena;
+    this.scene.add(grass.group);
+    this.scene.add(arena.group);
+  }
+
+  handleEvent(event: GameEvent): void {
+    if (event.type === 'raider_stung') {
+      this.effects.spawnBurst(event.pos, 0xff7718);
+      this.shakeStrength = 0.55;
+    } else if (event.type === 'bee_killed') {
+      this.effects.spawnBurst(event.pos, 0xff3b30);
+      this.shakeStrength = 0.65;
+    } else if (event.type === 'honey_banked') {
+      this.effects.spawnBurst(event.pos, 0xffd60a);
+    } else if (event.type === 'home_boost_activated') {
+      this.effects.spawnBurst(event.pos, 0x34d399);
+    } else if (event.type === 'sting_fired') {
+      this.effects.spawnBurst(event.pos, 0xffa824);
+      this.shakeStrength = Math.max(this.shakeStrength, 0.22);
+    }
+  }
+
+  renderFrame(
+    snapshot: MatchSnapshot | null,
+    localSide: TeamSide,
+    camYaw: number,
+    camPitch: number,
+    camDist: number,
+    dt: number,
+    time: number,
+  ): void {
+    this.grassHandle?.update(time);
+
+    if (snapshot) {
+      this.ensureBees(snapshot.players[0].name, snapshot.players[1].name);
+      this.bees![0].update(snapshot.players[0], dt, time);
+      this.bees![1].update(snapshot.players[1], dt, time);
+
+      this.arenaHandle?.sync(snapshot.flowers, snapshot.hives, time);
+      this.raiderFactory.sync(snapshot.raiders, time);
+      this.effects.sync(snapshot.stingers, dt, time);
+
+      const me = snapshot.players[localSide === 'left' ? 0 : 1];
+      this._desiredTarget.set(me.pos.x, me.pos.y + 0.35, me.pos.z);
+      this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-9 * dt));
+
+      const cp = Math.cos(camPitch);
+      const sp = Math.sin(camPitch);
+      const dirX = Math.sin(camYaw) * cp;
+      const dirY = sp;
+      const dirZ = Math.cos(camYaw) * cp;
+      const safeDist = this.computeSafeCameraDist(
+        this.camTarget.x,
+        this.camTarget.y,
+        this.camTarget.z,
+        dirX,
+        dirY,
+        dirZ,
+        camDist,
+      );
+
+      this._desiredCam.set(
+        this.camTarget.x + dirX * safeDist,
+        Math.max(1.8, this.camTarget.y + dirY * safeDist),
+        this.camTarget.z + dirZ * safeDist,
+      );
+      this.pushCameraOutOfTrees(this._desiredCam);
+      this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-12 * dt));
+
+      if (this.shakeStrength > 0.005) {
+        const s = this.shakeStrength * this.shakeStrength * 0.45;
+        this.camera.position.x += Math.sin(time * 75) * s;
+        this.camera.position.y += Math.cos(time * 88) * s;
+        this.shakeStrength = Math.max(0, this.shakeStrength - dt * 2.1);
+      }
+
+      this.camera.lookAt(this.camTarget);
+    } else {
+      // Lush lobby showcase camera slowly orbiting the meadow arena
+      this.effects.sync([], dt, time);
+      const orbit = Math.sin(time * 0.16) * 14;
+      this.camera.position.set(orbit, 9.5 + Math.sin(time * 0.25) * 1.2, 26.5);
+      this.camera.lookAt(0, 4.2, 0);
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Shortens camera arm when a tree trunk lies directly between the bee and camera. */
+  private computeSafeCameraDist(
+    ox: number,
+    oy: number,
+    oz: number,
+    dx: number,
+    dy: number,
+    dz: number,
+    maxDist: number,
+  ): number {
+    let best = maxDist;
+    const trunkR = 2.85;
+    for (const side of ['left', 'right'] as const) {
+      const tp = TREE_POSITIONS[side];
+      // 2D ray-circle intersection in XZ plane
+      const fx = ox - tp.x;
+      const fz = oz - tp.z;
+      const a = dx * dx + dz * dz;
+      if (a < 1e-5) continue;
+      const b = 2 * (fx * dx + fz * dz);
+      const c = fx * fx + fz * fz - trunkR * trunkR;
+      const disc = b * b - 4 * a * c;
+      if (disc < 0) continue;
+      const t = (-b - Math.sqrt(disc)) / (2 * a);
+      const hitY = oy + dy * t;
+      if (t > 0.5 && t < best && hitY < 13.5) {
+        best = Math.max(2.6, t - 0.6);
+      }
+    }
+    return best;
+  }
+
+  /** Guarantees camera never sits inside either oak trunk or low canopy. */
+  private pushCameraOutOfTrees(cam: THREE.Vector3): void {
+    const padR = 3.1;
+    for (const side of ['left', 'right'] as const) {
+      const tp = TREE_POSITIONS[side];
+      if (cam.y > 14.5) continue;
+      const dx = cam.x - tp.x;
+      const dz = cam.z - tp.z;
+      const d = Math.hypot(dx, dz);
+      if (d < padR) {
+        const nx = d > 0.001 ? dx / d : side === 'left' ? 1 : -1;
+        const nz = d > 0.001 ? dz / d : 0;
+        cam.x = tp.x + nx * padR;
+        cam.z = tp.z + nz * padR;
+      }
+    }
+  }
+
+  private ensureBees(leftName: string, rightName: string): void {
+    if (this.bees && this.beeNames[0] === leftName && this.beeNames[1] === rightName) {
+      return;
+    }
+    if (this.bees) {
+      this.scene.remove(this.bees[0].group);
+      this.scene.remove(this.bees[1].group);
+      this.bees[0].dispose();
+      this.bees[1].dispose();
+    }
+    const leftBee = this.beeFactory.create(leftName, 'left');
+    const rightBee = this.beeFactory.create(rightName, 'right');
+    this.scene.add(leftBee.group);
+    this.scene.add(rightBee.group);
+    this.bees = [leftBee, rightBee];
+    this.beeNames = [leftName, rightName];
+  }
+
+  private setupLighting(): void {
+    const hemi = new THREE.HemisphereLight(0xfff6dd, 0x3b5f24, 0.95);
+    this.scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xfff0d0, 2.3);
+    sun.position.set(-22, 34, 18);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.near = 4;
+    sun.shadow.camera.far = 88;
+    sun.shadow.camera.left = -32;
+    sun.shadow.camera.right = 32;
+    sun.shadow.camera.top = 24;
+    sun.shadow.camera.bottom = -24;
+    sun.shadow.bias = -0.0008;
+    this.scene.add(sun);
+
+    const rim = new THREE.DirectionalLight(0xffd089, 0.85);
+    rim.position.set(24, 18, -22);
+    this.scene.add(rim);
+  }
+
+  private addSkyDome(): void {
+    const skyGeo = new THREE.SphereGeometry(180, 20, 12);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `varying vec3 vPos; void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec3 vPos;
+        void main() {
+          float h = clamp(normalize(vPos).y, 0.0, 1.0);
+          vec3 horizon = vec3(0.95, 0.90, 0.72);
+          vec3 mid = vec3(0.58, 0.78, 0.88);
+          vec3 zenith = vec3(0.32, 0.58, 0.84);
+          vec3 col = mix(horizon, mid, smoothstep(0.0, 0.35, h));
+          col = mix(col, zenith, smoothstep(0.35, 0.95, h));
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    });
+    this.scene.add(new THREE.Mesh(skyGeo, skyMat));
+  }
+
+  dispose(): void {
+    window.removeEventListener('resize', this.onResize);
+    this.grassHandle?.dispose();
+    this.arenaHandle?.dispose();
+    this.raiderFactory.dispose();
+    this.effects.dispose();
+    if (this.bees) {
+      this.bees[0].dispose();
+      this.bees[1].dispose();
+    }
+    this.renderer.dispose();
+  }
+}
