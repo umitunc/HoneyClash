@@ -82,11 +82,19 @@
   }
 }
 
+@media (max-height: 1040px) {
+  .lobby-stack.menu-ready .logo-stage {
+    transform: translateY(6px) scale(0.86);
+    margin-top: -48px;
+    margin-bottom: 0;
+  }
+}
+
 @media (max-height: 920px) {
   .lobby-stack.menu-ready .logo-stage {
-    transform: translateY(12px) scale(1.14);
-    margin-top: -54px;
-    margin-bottom: 0;
+    transform: translateY(6px) scale(0.74);
+    margin-top: -92px;
+    margin-bottom: -4px;
   }
 }
 
