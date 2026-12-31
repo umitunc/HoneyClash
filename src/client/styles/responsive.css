@@ -15,6 +15,73 @@
   .ui-icon { font-size: 21px; }
 }
 
+@media (max-width: 640px) {
+  .hud-bottom-left {
+    left: 10px;
+    bottom: 84px;
+    right: 62px;
+  }
+  .pollen-panel {
+    width: 100%;
+    max-width: 240px;
+    padding: 9px 11px;
+    border-radius: 14px;
+  }
+  .hp-row, .pollen-header {
+    font-size: 12.5px;
+    margin-bottom: 4px;
+  }
+  .hp-track { height: 8px; }
+  .pollen-track { height: 10px; }
+  .inline-ms { font-size: 16px; }
+
+  .hud-bottom-right {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    align-items: stretch;
+  }
+  .action-btn {
+    padding: 9px 6px;
+    border-radius: 14px;
+    gap: 4px;
+    justify-content: center;
+    text-align: center;
+  }
+  .action-key { display: none; }
+  .action-copy {
+    align-items: center;
+    text-align: center;
+  }
+  .action-title {
+    font-size: 12px;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  .action-ms {
+    font-size: 17px;
+    margin-right: 3px;
+  }
+  .action-sub {
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
+  .icon-actions {
+    position: fixed;
+    right: 10px;
+    bottom: 84px;
+    gap: 6px;
+  }
+  .btn-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+}
+
 @media (max-height: 920px) {
   .lobby-stack.menu-ready .logo-stage {
     transform: translateY(12px) scale(1.14);
