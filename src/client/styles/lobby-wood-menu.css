@@ -83,16 +83,26 @@
   pointer-events: none;
 }
 .wood-avatar img { width: 108%; height: 108%; object-fit: cover; transform: translateY(4%); }
-.wood-name-field { margin-left: 27%; margin-right: 12%; width: 61%; display: flex; align-items: center; }
+.wood-name-field {
+  margin-left: 31%;
+  margin-right: 13%;
+  width: 56%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
 .wood-menu #nickname-input {
+  width: 100%;
+  max-width: 100%;
   border: none;
   border-bottom: none;
   box-shadow: none;
-  padding: 0.4cqi 1.2cqi;
-  font-size: clamp(18px, 5.4cqi, 27px);
+  padding: 0.4cqi 0.6cqi;
+  font-size: clamp(22px, 6.8cqi, 33px);
   text-align: left;
+  text-overflow: ellipsis;
   color: #fffaf0;
-  -webkit-text-stroke: 1.6px #4a2002;
+  -webkit-text-stroke: 1.8px #4a2002;
   paint-order: stroke fill;
   text-shadow: 0 2.5px 0 #4a2002;
 }
