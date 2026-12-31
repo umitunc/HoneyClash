@@ -26,7 +26,7 @@ export const en = {
   'lobby.diffEasy': 'Easy',
   'lobby.diffNormal': 'Normal',
   'lobby.diffHard': 'Hard',
-  'lobby.playVsAi': 'VS BOT',
+  'lobby.playVsAi': "LET'S PLAY",
   'lobby.enterCodeError': 'Please enter a 4-character room code.',
 
   // Waiting

@@ -28,7 +28,7 @@ export const tr: Record<TranslationKey, string> = {
   'lobby.diffEasy': 'Kolay',
   'lobby.diffNormal': 'Orta',
   'lobby.diffHard': 'Zor',
-  'lobby.playVsAi': 'BOTLA OYNA',
+  'lobby.playVsAi': 'HAYDİ OYNA',
   'lobby.enterCodeError': 'Lütfen 4 haneli oda kodunu girin.',
 
   // Waiting
