@@ -23,11 +23,17 @@ interface AssetManifest {
   models?: Record<string, { url?: string | null }>;
 }
 
+export interface LoadedAnimatedModel {
+  scene: THREE.Group;
+  animations: THREE.AnimationClip[];
+}
+
 export interface IAssetProvider extends IDisposable {
   init(): Promise<void>;
   getMeadowEnvMap(renderer: THREE.WebGLRenderer): Promise<THREE.Texture | null>;
   getTextureSet(id: string, repeatX: number, repeatY: number): Promise<PbrTextureSet>;
   tryLoadModel(key: string): Promise<THREE.Group | null>;
+  tryLoadAnimatedModel(key: string): Promise<LoadedAnimatedModel | null>;
 }
 
 export class AssetRegistry implements IAssetProvider {
@@ -108,6 +114,11 @@ export class AssetRegistry implements IAssetProvider {
   }
 
   async tryLoadModel(key: string): Promise<THREE.Group | null> {
+    const loaded = await this.tryLoadAnimatedModel(key);
+    return loaded ? loaded.scene : null;
+  }
+
+  async tryLoadAnimatedModel(key: string): Promise<LoadedAnimatedModel | null> {
     await this.init();
     const url = this.manifest?.models?.[key]?.url;
     if (!url) return null;
@@ -117,7 +128,7 @@ export class AssetRegistry implements IAssetProvider {
       const head = await fetch(url, { method: 'HEAD' });
       if (!head.ok) return null;
       const gltf = await this.gltfLoader.loadAsync(url);
-      return gltf.scene;
+      return { scene: gltf.scene, animations: gltf.animations ?? [] };
     } catch {
       return null;
     }

@@ -33,9 +33,9 @@ def make_face_texture() -> bpy.types.Image:
     u = x / (w - 1)
     v = y / (h - 1)
 
-    top_col = _hex("#FFD43B")
-    mid_col = _hex("#FFBC22")
-    bot_col = _hex("#E08A12")
+    top_col = _hex("#FFD638")
+    mid_col = _hex("#FFBD14")
+    bot_col = _hex("#D97A08")
 
     # Vertical golden gradient (v=0 bottom chin, v=1 top crown)
     t_low = np.clip(v / 0.45, 0.0, 1.0)[..., None]
@@ -69,10 +69,10 @@ def make_abdomen_stripes_texture() -> bpy.types.Image:
     )
     vw = v + wave
 
-    yellow_hi = _hex("#FFD438")
-    yellow_lo = _hex("#EAA018")
-    brown_dk = _hex("#341709")
-    brown_hi = _hex("#5A2C12")
+    yellow_hi = _hex("#FFCC18")
+    yellow_lo = _hex("#E59608")
+    brown_dk = _hex("#2A1004")
+    brown_hi = _hex("#4A200C")
 
     # 3 distinct dark brown bands along the abdomen (v=0 tip/stinger, v=1 chest)
     s1 = 1.0 - np.clip((vw - 0.16) / 0.035, 0.0, 1.0)  # dark tail tip

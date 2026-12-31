@@ -53,78 +53,23 @@ def _add_noise_bump(nt, bsdf, scale: float = 18.0, strength: float = 0.08, detai
 def build_all_materials(textures: dict) -> dict:
     mats = {}
 
-    # 1. Bee Head / Face (rich golden yellow with warm amber chin gradient via Generated Z)
+    # 1. Bee Head / Face (Image Texture so both Blender & Three.js GLB render identically!)
     mat, nt, bsdf = _new_mat("Mat_BeeFace")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    tc.location = (-620, 140)
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    sep.location = (-430, 140)
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.location = (-200, 140)
-    cr = ramp.color_ramp
-    cr.elements[0].position = 0.08
-    cr.elements[0].color = _hex_rgba("#D97A08")  # warm amber chin shading
-    cr.elements[1].position = 0.52
-    cr.elements[1].color = _hex_rgba("#FFBD14")  # vibrant golden bee yellow
-    e_top = cr.elements.new(0.90)
-    e_top.color = _hex_rgba("#FFD638")           # bright sunlit forehead
-    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
-    nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.location = (-260, 140)
+    tex.image = textures["face"]
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     _set_input(bsdf, "Roughness", 0.48)
     _set_input(bsdf, "Sheen Weight", 0.30)
     _add_noise_bump(nt, bsdf, scale=50.0, strength=0.025)
     mats["face"] = mat
 
-    # 2. Bee Striped Abdomen (crisp procedural fuzzy horizontal bee bands along local Z!)
+    # 2. Bee Striped Abdomen (Image Texture with fuzzy bee bands for 100% GLB parity!)
     mat, nt, bsdf = _new_mat("Mat_BeeStripes")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    tc.location = (-780, 140)
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.location = (-580, 260)
-    noise.inputs["Scale"].default_value = 26.0
-    noise.inputs["Detail"].default_value = 6.0
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    sep.location = (-580, 60)
-    # Mix subtle fur waviness into Z coordinate
-    mult = nt.nodes.new("ShaderNodeMath")
-    mult.operation = "MULTIPLY"
-    mult.location = (-380, 240)
-    mult.inputs[1].default_value = 0.045
-    add_z = nt.nodes.new("ShaderNodeMath")
-    add_z.operation = "ADD"
-    add_z.location = (-220, 140)
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.location = (-40, 140)
-    cr = ramp.color_ramp
-    # Alternating dark espresso brown & vibrant golden yellow stripes!
-    stops = [
-        (0.00, "#2C1105"),
-        (0.18, "#2C1105"),
-        (0.22, "#FFC214"),
-        (0.39, "#FFC214"),
-        (0.43, "#2C1105"),
-        (0.60, "#2C1105"),
-        (0.64, "#FFC214"),
-        (0.80, "#FFC214"),
-        (0.84, "#2C1105"),
-        (1.00, "#2C1105"),
-    ]
-    cr.elements[0].position = stops[0][0]
-    cr.elements[0].color = _hex_rgba(stops[0][1])
-    cr.elements[1].position = stops[-1][0]
-    cr.elements[1].color = _hex_rgba(stops[-1][1])
-    for pos, col_hex in stops[1:-1]:
-        el = cr.elements.new(pos)
-        el.color = _hex_rgba(col_hex)
-
-    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
-    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
-    nt.links.new(noise.outputs["Fac"], mult.inputs[0])
-    nt.links.new(sep.outputs["Z"], add_z.inputs[0])
-    nt.links.new(mult.outputs["Value"], add_z.inputs[1])
-    nt.links.new(add_z.outputs["Value"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.location = (-260, 140)
+    tex.image = textures["stripes"]
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     _set_input(bsdf, "Roughness", 0.54)
     _set_input(bsdf, "Sheen Weight", 0.42)
     _add_noise_bump(nt, bsdf, scale=60.0, strength=0.055)

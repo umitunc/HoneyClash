@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { IDisposable } from '../../shared/domain/interfaces.js';
 import type { PlayerState, TeamSide } from '../../shared/domain/types.js';
+import type { LoadedAnimatedModel } from '../infrastructure/AssetRegistry.js';
+import { createGlbBeeRig } from './bee/GlbBeeRig.js';
 import { createHairInstancedMesh, createWingMesh } from './bee/beeFurAndWings.js';
 import {
   ABD_LEN,
@@ -27,7 +29,17 @@ export interface BeeRig extends IDisposable {
 }
 
 export class BeeMeshFactory {
+  private leftBeeModel: LoadedAnimatedModel | null = null;
+
+  setLeftBeeModel(model: LoadedAnimatedModel | null): void {
+    this.leftBeeModel = model;
+  }
+
   create(name: string, side: TeamSide): BeeRig {
+    if (side === 'left' && this.leftBeeModel) {
+      return createGlbBeeRig(name, side, this.leftBeeModel);
+    }
+
     const S = getSharedBeeAssets();
     const disposables: Array<{ dispose(): void }> = [];
 

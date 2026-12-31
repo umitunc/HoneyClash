@@ -30,6 +30,13 @@ def add_uv_sphere(name, col, mat, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0),
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=rings, radius=radius, calc_uvs=True)
+    uv_layer = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for loop in f.loops:
+            co = loop.vert.co
+            u = (math.atan2(co.y, co.x) / (2.0 * math.pi)) + 0.5
+            v = max(0.0, min(1.0, (co.z / max(1e-6, radius)) * 0.5 + 0.5))
+            loop[uv_layer].uv = (u, v)
     bm.to_mesh(mesh)
     bm.free()
     obj = bpy.data.objects.new(name, mesh)

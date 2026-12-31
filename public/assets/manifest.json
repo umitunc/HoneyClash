@@ -20,7 +20,11 @@
   },
   "models": {
     "tree": {
-      "url": null,
+      "url": "/assets/models/agac_kovan.glb",
+      "fallback": "procedural"
+    },
+    "leftBee": {
+      "url": "/assets/models/warrior_bee.glb",
       "fallback": "procedural"
     },
     "hive": {
