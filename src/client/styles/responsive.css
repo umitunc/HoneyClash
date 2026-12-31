@@ -1,0 +1,69 @@
+/* Responsive Viewport & Orientation Rules */
+@media (max-width: 860px) {
+  .hud-top.sf-hud { width: calc(100vw - 24px); top: 56px; padding: 6px 10px; gap: 8px; }
+  .sf-emblem { width: 38px; height: 38px; font-size: 19px; }
+  .sf-honey-icon { font-size: 24px; }
+  .sf-score { font-size: 20px; }
+  .sf-track { height: 18px; }
+  .timer-pill { font-size: 20px; padding: 4px 12px; }
+  .pollen-panel { width: 210px; }
+  .flower-legend { display: none; }
+  .action-btn { padding: 10px 12px; }
+  .action-title { font-size: 14px; }
+  .action-ms { font-size: 20px; }
+  .btn-icon { width: 40px; height: 40px; }
+  .ui-icon { font-size: 21px; }
+}
+
+@media (max-height: 920px) {
+  .lobby-stack.menu-ready .logo-stage {
+    transform: translateY(0) scale(0.76);
+    margin-top: -78px;
+    margin-bottom: -6px;
+  }
+}
+
+@media (max-height: 760px) {
+  .lobby-stack.menu-ready .logo-stage {
+    transform: translateY(0) scale(0.62);
+    margin-top: -124px;
+    margin-bottom: -14px;
+  }
+  .glass-card.wood-menu {
+    --menu-w: clamp(288px, min(84vw, 62vh), 456px);
+  }
+}
+
+@media (max-width: 560px) {
+  .lobby-stack.intro-phase .logo-stage {
+    transform: translateY(10vh) scale(0.82);
+  }
+  .lobby-stack.menu-ready {
+    padding: 58px 12px 48px;
+  }
+  .lobby-stack.menu-ready .logo-stage {
+    transform: translateY(0) scale(0.62);
+    margin-top: -126px;
+    margin-bottom: -14px;
+  }
+  .glass-card.wood-menu {
+    --menu-w: clamp(288px, 84vw, 440px);
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .lobby-stack.menu-ready {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 48px 24px 28px;
+  }
+  .lobby-stack.menu-ready .logo-stage {
+    transform: scale(0.62);
+    margin: -80px -80px -60px -60px;
+  }
+  .glass-card.wood-menu {
+    --menu-w: clamp(290px, 78vh, 420px);
+  }
+}
