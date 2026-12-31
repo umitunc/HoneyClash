@@ -6,12 +6,12 @@
 }
 
 .glass-card.wood-menu {
-  --menu-w: clamp(296px, min(84vw, 66vh), 500px);
+  --menu-w: clamp(296px, min(84vw, 66vh), 460px);
   position: relative;
   width: var(--menu-w);
-  max-width: 500px;
+  max-width: 460px;
   container-type: inline-size;
-  padding: 4.2cqi 5.4cqi 5.2cqi;
+  padding: 5.5cqi 4.8cqi 0;
   display: flex;
   flex-direction: column;
   gap: 1.8cqi;
@@ -25,13 +25,13 @@
 }
 .lobby-stack.menu-ready .lobby-card.wood-menu { max-height: none; overflow: visible; }
 
-/* Matches frame-wood.webp transparent honeycomb/drip overhangs proportionally */
+/* Exact tight overhang matching Canva mockup */
 .wood-menu-frame {
   position: absolute;
-  top: -3.2cqi;
-  right: -8.2cqi;
-  bottom: -9.6cqi;
-  left: -5.2cqi;
+  top: -1.8cqi;
+  right: -4.2cqi;
+  bottom: -4.8cqi;
+  left: -3.2cqi;
   background: url('/assets/menu/frame-wood.webp') center / 100% 100% no-repeat;
   pointer-events: none;
   z-index: 0;
@@ -48,15 +48,7 @@
 .menu-deco-daisy-r { width: 8.2cqi; right: -1.8cqi; bottom: 4.8cqi; transform: rotate(12deg); }
 
 .wood-top-ribbon {
-  position: relative;
-  z-index: 2;
-  margin: -3.4cqi auto 0.6cqi;
-  max-width: 72cqi;
-  padding: 1cqi 2.8cqi;
-  border-radius: 2cqi;
-  background: linear-gradient(180deg, #f3dca8 0%, #dfc07d 100%);
-  border: 2px solid #7d4512;
-  box-shadow: 0 3px 0 rgba(74, 32, 2, 0.55);
+  display: none;
 }
 .wood-top-ribbon .brand-sub {
   margin: 0;
@@ -265,8 +257,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 64%;
-  margin: 0.6cqi auto -8.6cqi;
+  width: 68%;
+  margin: -1.4cqi auto -10.5cqi;
   aspect-ratio: 600 / 247;
   padding: 0 0 4%;
   border: none;
