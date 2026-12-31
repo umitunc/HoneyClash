@@ -26,10 +26,14 @@
     </button>
   </div>
 
-  <!-- Connection & FPS Badge -->
-  <div id="net-badge" class="net-badge">
-    <span class="dot"></span>
-    <span id="net-text" data-i18n="net.connecting">Connecting...</span>
+  <!-- Connection 3-Bar Signal Indicator -->
+  <div id="net-badge" class="net-badge" data-bars="0" title="Connecting...">
+    <span class="sig-bars" aria-hidden="true">
+      <span class="sig-bar b1"></span>
+      <span class="sig-bar b2"></span>
+      <span class="sig-bar b3"></span>
+    </span>
+    <span id="net-text" class="sr-only" data-i18n="net.connecting">Connecting...</span>
   </div>
 
   <!-- Lobby Overlay (Animated Intro Logo -> Smooth Menu Reveal Underneath) -->

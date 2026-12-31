@@ -127,12 +127,22 @@ export class UiController {
 
   private renderNetBadge(): void {
     this.el.netBadge.classList.toggle('online', this.lastConnected);
+    const bars = !this.lastConnected
+      ? 0
+      : this.lastPingMs === null || this.lastPingMs <= 80
+        ? 3
+        : this.lastPingMs <= 160
+          ? 2
+          : 1;
+    this.el.netBadge.dataset.bars = String(bars);
     const status = this.lastConnected
       ? this.lastPingMs !== null
         ? `${i18n.t('net.connected')} · ${this.lastPingMs}ms`
         : i18n.t('net.connected')
       : i18n.t('net.reconnecting');
-    this.el.netText.textContent = `${status} · ${this.lastFps} FPS`;
+    const summary = `${status} · ${this.lastFps} FPS`;
+    this.el.netText.textContent = summary;
+    this.el.netBadge.title = summary;
   }
 
   private syncDefaultNickname(): void {

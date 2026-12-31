@@ -142,26 +142,32 @@ html, body {
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
+  justify-content: center;
+  padding: 9px 12px;
   border-radius: 999px;
   background: var(--bg-glass);
   border: 2px solid var(--border-gold);
   backdrop-filter: blur(10px);
-  font-size: 13px;
-  font-weight: 800;
 }
-.net-badge .dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #f59e0b;
-  box-shadow: 0 0 8px #f59e0b;
+.sig-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 16px;
 }
-.net-badge.online .dot {
-  background: #34d399;
-  box-shadow: 0 0 10px #34d399;
+.sig-bar {
+  width: 5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
 }
+.sig-bar.b1 { height: 6px; }
+.sig-bar.b2 { height: 11px; }
+.sig-bar.b3 { height: 16px; }
+.net-badge[data-bars="1"] .sig-bar.b1 { background: #ff5c4d; box-shadow: 0 0 6px #ff5c4d; }
+.net-badge[data-bars="2"] .sig-bar.b1,
+.net-badge[data-bars="2"] .sig-bar.b2 { background: #f5b82e; box-shadow: 0 0 6px #f5b82e; }
+.net-badge[data-bars="3"] .sig-bar { background: #34d399; box-shadow: 0 0 7px #34d399; }
 
 .overlay {
   position: fixed;
