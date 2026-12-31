@@ -229,9 +229,10 @@
 }
 .wood-room-row .wood-input-code::placeholder { color: rgba(255, 244, 214, 0.72); -webkit-text-stroke: 0; }
 
-.wood-diff-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6cqi; align-items: center; }
+.wood-diff-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqi; align-items: center; }
 .wood-diff-row .pill {
-  height: 9.6cqi;
+  aspect-ratio: 253 / 143;
+  height: auto;
   padding: 0 1cqi;
   border: none;
   border-radius: 0;
@@ -244,7 +245,8 @@
   font-size: clamp(11px, 3cqi, 15px);
 }
 .wood-diff-row .pill.active {
-  height: 9.6cqi;
+  aspect-ratio: 290 / 143;
+  height: auto;
   background: url('/assets/menu/diff-active.webp') center / 100% 100% no-repeat;
   box-shadow: none;
   border: none;
