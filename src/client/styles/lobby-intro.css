@@ -41,11 +41,17 @@
   transform: scale(0.35);
   opacity: 0;
   z-index: 1;
-  animation: bgPop 0.62s cubic-bezier(0.34, 1.48, 0.64, 1) 0.08s forwards;
+  animation:
+    bgPop 0.62s cubic-bezier(0.34, 1.48, 0.64, 1) 0.08s forwards,
+    logoBgFloat 5.2s ease-in-out 0.72s infinite;
 }
 @keyframes bgPop {
   0% { opacity: 0; transform: scale(0.35); }
   100% { opacity: 1; transform: scale(1); }
+}
+@keyframes logoBgFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.012); }
 }
 
 .logo-bee-left {
@@ -54,11 +60,17 @@
   width: 174px;
   opacity: 0;
   z-index: 3;
-  animation: beeLeftIn 0.56s cubic-bezier(0.22, 1.24, 0.36, 1) 0.30s forwards;
+  animation:
+    beeLeftIn 0.56s cubic-bezier(0.22, 1.24, 0.36, 1) 0.30s forwards,
+    beeLeftHover 3.4s ease-in-out 0.88s infinite;
 }
 @keyframes beeLeftIn {
   0% { opacity: 0; transform: translate(-150px, -20px) rotate(-18deg) scale(0.65); }
   100% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+@keyframes beeLeftHover {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(-3px, -9px) rotate(-2.4deg); }
 }
 
 .logo-bee-right {
@@ -67,11 +79,17 @@
   width: 170px;
   opacity: 0;
   z-index: 3;
-  animation: beeRightIn 0.56s cubic-bezier(0.22, 1.24, 0.36, 1) 0.34s forwards;
+  animation:
+    beeRightIn 0.56s cubic-bezier(0.22, 1.24, 0.36, 1) 0.34s forwards,
+    beeRightHover 3.0s ease-in-out 0.92s infinite;
 }
 @keyframes beeRightIn {
   0% { opacity: 0; transform: translate(150px, -20px) rotate(18deg) scale(0.65); }
   100% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+@keyframes beeRightHover {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(3px, 8px) rotate(2.6deg); }
 }
 
 .logo-title {
@@ -82,11 +100,17 @@
   z-index: 4;
   transform-origin: 45.7% 50%;
   transform: scale(1.55);
-  animation: titleSlam 0.5s cubic-bezier(0.34, 1.42, 0.64, 1) 0.60s forwards;
+  animation:
+    titleSlam 0.5s cubic-bezier(0.34, 1.42, 0.64, 1) 0.60s forwards,
+    titleFloat 4.4s ease-in-out 1.12s infinite;
 }
 @keyframes titleSlam {
   0% { opacity: 0; transform: scale(1.55) translateY(-16px); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes titleFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.018); }
 }
 
 .logo-online {
@@ -97,11 +121,17 @@
   z-index: 5;
   transform-origin: 49.2% 55%;
   transform: translateY(22px) scale(0.65);
-  animation: onlinePop 0.46s cubic-bezier(0.34, 1.5, 0.64, 1) 0.88s forwards;
+  animation:
+    onlinePop 0.46s cubic-bezier(0.34, 1.5, 0.64, 1) 0.88s forwards,
+    onlineSway 3.8s ease-in-out 1.36s infinite;
 }
 @keyframes onlinePop {
   0% { opacity: 0; transform: translateY(22px) scale(0.65); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes onlineSway {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(3px) rotate(-1.2deg); }
 }
 
 .glass-card {
