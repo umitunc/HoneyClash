@@ -17,9 +17,9 @@
 
 @media (max-height: 920px) {
   .lobby-stack.menu-ready .logo-stage {
-    transform: translateY(0) scale(0.76);
-    margin-top: -78px;
-    margin-bottom: -6px;
+    transform: translateY(12px) scale(1.14);
+    margin-top: -54px;
+    margin-bottom: 0;
   }
 }
 
