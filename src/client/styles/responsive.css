@@ -88,6 +88,9 @@
     margin-top: -48px;
     margin-bottom: 0;
   }
+  .glass-card.wood-menu {
+    --menu-w: clamp(300px, min(84vw, 56vh), 460px);
+  }
 }
 
 @media (max-height: 920px) {
@@ -95,6 +98,9 @@
     transform: translateY(6px) scale(0.74);
     margin-top: -92px;
     margin-bottom: -4px;
+  }
+  .glass-card.wood-menu {
+    --menu-w: clamp(290px, min(84vw, 52vh), 430px);
   }
 }
 
@@ -105,7 +111,18 @@
     margin-bottom: -14px;
   }
   .glass-card.wood-menu {
-    --menu-w: clamp(288px, min(84vw, 62vh), 456px);
+    --menu-w: clamp(276px, min(82vw, 48vh), 380px);
+  }
+}
+
+@media (max-height: 660px) {
+  .lobby-stack.menu-ready .logo-stage {
+    transform: translateY(0) scale(0.5);
+    margin-top: -170px;
+    margin-bottom: -24px;
+  }
+  .glass-card.wood-menu {
+    --menu-w: clamp(260px, min(80vw, 44vh), 330px);
   }
 }
 
