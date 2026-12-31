@@ -72,6 +72,7 @@
   width: 50px;
   height: 50px;
   border-radius: 15px;
+  overflow: hidden;
   display: grid;
   place-items: center;
   font-size: 26px;
@@ -80,12 +81,19 @@
   box-shadow: 0 4px 0 #663400, 0 0 18px rgba(245, 184, 46, 0.45);
 }
 .sf-bee-avatar {
-  width: 112%;
-  height: 112%;
-  object-fit: contain;
-  transform: translateY(-4%);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
   pointer-events: none;
+}
+.sf-emblem.left .sf-bee-avatar {
+  object-position: 46% 24%;
+  transform: scale(2.15) translate(-4%, 14%);
+}
+.sf-emblem.right .sf-bee-avatar {
+  object-position: 56% 26%;
+  transform: scale(2.15) translate(4%, 14%);
 }
 .sf-emblem.right {
   border-color: var(--turquoise);
