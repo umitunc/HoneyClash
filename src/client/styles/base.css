@@ -50,12 +50,12 @@ html, body {
 
 .top-left-bar {
   position: fixed;
-  top: 14px;
-  left: 16px;
+  top: 12px;
+  left: 14px;
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .lang-switcher {
@@ -69,24 +69,46 @@ html, body {
 }
 
 .audio-pill {
-  width: 42px;
-  height: 40px;
-  border-radius: 999px;
-  background: var(--bg-glass);
-  border: 2px solid var(--border-gold);
-  backdrop-filter: blur(10px);
-  color: var(--amber-bright);
-  font-size: 16px;
+  position: relative;
+  width: 44px;
+  height: 51px;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: contain;
+  color: transparent;
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition: transform 0.08s, opacity 0.15s;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.42));
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
 }
-.audio-pill:hover { filter: brightness(1.12); }
-.audio-pill:active { transform: scale(0.94); }
-.audio-pill.muted {
-  opacity: 0.48;
-  border-color: rgba(255, 110, 96, 0.5);
+.audio-pill .ui-icon {
+  display: none;
+}
+.audio-pill:hover {
+  transform: scale(1.07);
+  filter: brightness(1.08) drop-shadow(0 4px 10px rgba(245, 184, 46, 0.35));
+}
+.audio-pill:active {
+  transform: scale(0.93);
+}
+#btn-music-toggle {
+  background-image: url('/assets/ui/btn-music-on.webp');
+}
+#btn-music-toggle.muted {
+  background-image: url('/assets/ui/btn-music-off.webp');
+}
+#btn-sfx-toggle {
+  background-image: url('/assets/ui/btn-sfx-on.webp');
+}
+#btn-sfx-toggle.muted {
+  background-image: url('/assets/ui/btn-sfx-off.webp');
+}
+#btn-settings {
+  background-image: url('/assets/ui/btn-settings.webp');
 }
 
 .material-symbols-rounded {
@@ -137,37 +159,60 @@ html, body {
 
 .net-badge {
   position: fixed;
-  top: 14px;
-  right: 16px;
+  top: 12px;
+  right: 14px;
   z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 12px;
-  border-radius: 999px;
-  background: var(--bg-glass);
-  border: 2px solid var(--border-gold);
-  backdrop-filter: blur(10px);
+  width: 60px;
+  height: 51px;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: contain;
+  background-image: url('/assets/ui/signal-bars-1.webp');
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.42));
+  transition: filter 0.2s ease, opacity 0.2s ease;
 }
-.sig-bars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 16px;
+.net-badge .sig-bars {
+  display: none;
 }
-.sig-bar {
-  width: 5px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.22);
-  transition: background 0.2s ease, box-shadow 0.2s ease;
+.net-badge[data-bars="0"] {
+  background-image: url('/assets/ui/signal-bars-1.webp');
+  filter: grayscale(0.75) brightness(0.85) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.42));
+  animation: net-pulse 1.4s ease-in-out infinite;
 }
-.sig-bar.b1 { height: 6px; }
-.sig-bar.b2 { height: 11px; }
-.sig-bar.b3 { height: 16px; }
-.net-badge[data-bars="1"] .sig-bar.b1 { background: #ff5c4d; box-shadow: 0 0 6px #ff5c4d; }
-.net-badge[data-bars="2"] .sig-bar.b1,
-.net-badge[data-bars="2"] .sig-bar.b2 { background: #f5b82e; box-shadow: 0 0 6px #f5b82e; }
-.net-badge[data-bars="3"] .sig-bar { background: #34d399; box-shadow: 0 0 7px #34d399; }
+.net-badge[data-bars="1"] {
+  background-image: url('/assets/ui/signal-bars-1.webp');
+}
+.net-badge[data-bars="2"] {
+  background-image: url('/assets/ui/signal-bars-2.webp');
+}
+.net-badge[data-bars="3"] {
+  background-image: url('/assets/ui/signal-bars-3.webp');
+}
+@keyframes net-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@media (max-width: 480px) {
+  .top-left-bar {
+    top: 10px;
+    left: 10px;
+    gap: 5px;
+  }
+  .audio-pill {
+    width: 36px;
+    height: 42px;
+  }
+  .net-badge {
+    top: 10px;
+    right: 10px;
+    width: 48px;
+    height: 41px;
+  }
+}
 
 .overlay {
   position: fixed;

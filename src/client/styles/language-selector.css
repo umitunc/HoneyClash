@@ -1,37 +1,30 @@
 /* Language Badge Button & Select Modal */
 .lang-badge-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  height: 40px;
-  padding: 0 9px 0 10px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(22, 36, 22, 0.88) 0%, rgba(11, 20, 10, 0.92) 100%);
-  border: 2px solid var(--border-gold);
-  backdrop-filter: blur(10px);
-  color: var(--amber-bright);
+  width: 156px;
+  height: 47px;
+  padding: 0 38px 5px 40px;
+  border: 0;
+  border-radius: 0;
+  background: url('/assets/ui/lang-pill-full.webp') center / contain no-repeat;
+  color: #fff8db;
   font-family: 'Baloo 2', 'Nunito', 'Segoe UI', system-ui, sans-serif;
   font-weight: 800;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 180, 0.2),
-    0 3px 10px rgba(0, 0, 0, 0.3);
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.42));
   cursor: pointer;
   transition:
-    transform 0.1s ease,
-    border-color 0.16s ease,
-    box-shadow 0.16s ease,
-    background 0.16s ease;
+    transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.16s ease;
 }
 
 .lang-badge-btn:hover {
-  border-color: rgba(255, 222, 118, 0.88);
-  background: linear-gradient(180deg, rgba(34, 52, 28, 0.92) 0%, rgba(15, 26, 13, 0.95) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 245, 200, 0.3),
-    0 4px 14px rgba(245, 184, 46, 0.24);
+  transform: scale(1.04);
+  filter: brightness(1.08) drop-shadow(0 4px 10px rgba(245, 184, 46, 0.35));
 }
 
 .lang-badge-btn:active {
@@ -39,18 +32,12 @@
 }
 
 .lang-badge-btn[aria-expanded="true"] {
-  border-color: var(--amber-bright);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 245, 200, 0.35),
-    0 0 0 2px rgba(245, 184, 46, 0.28),
-    0 4px 14px rgba(0, 0, 0, 0.36);
+  filter: brightness(1.1) drop-shadow(0 0 10px rgba(255, 224, 102, 0.55));
 }
 
-.lang-badge-globe {
-  font-size: 19px;
-  color: var(--amber);
-  line-height: 1;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+.lang-badge-globe,
+.lang-badge-chevron {
+  display: none;
 }
 
 .lang-badge-code {
@@ -59,29 +46,25 @@
   justify-content: center;
   font-family: 'Baloo 2', 'Nunito', 'Segoe UI', system-ui, sans-serif;
   font-weight: 800;
-  font-size: 14px;
-  line-height: 1;
-  letter-spacing: 0.9px;
-  color: #fff6d6;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-  padding-top: 1px;
-}
-
-.lang-badge-chevron {
   font-size: 18px;
   line-height: 1;
-  color: rgba(255, 230, 148, 0.72);
-  margin-left: -2px;
-  transition: transform 0.18s ease, color 0.16s ease;
+  letter-spacing: 1.2px;
+  color: #fff9de;
+  -webkit-text-stroke: 2.2px #4a2002;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #4a2002;
 }
 
-.lang-badge-btn:hover .lang-badge-chevron,
-.lang-badge-btn[aria-expanded="true"] .lang-badge-chevron {
-  color: var(--amber-bright);
-}
-
-.lang-badge-btn[aria-expanded="true"] .lang-badge-chevron {
-  transform: rotate(180deg);
+@media (max-width: 480px) {
+  .lang-badge-btn {
+    width: 120px;
+    height: 36px;
+    padding: 0 29px 4px 31px;
+  }
+  .lang-badge-code {
+    font-size: 14px;
+    -webkit-text-stroke: 1.8px #4a2002;
+  }
 }
 
 .lang-modal-card {
