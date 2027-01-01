@@ -11,7 +11,7 @@
   .action-btn {
     width: 178px;
     height: 68px;
-    padding: 0 10px 5px 36%;
+    padding: 0;
   }
   .action-key {
     width: 24px;
@@ -20,8 +20,8 @@
     top: -6px;
     left: 6px;
   }
-  .action-title { font-size: 14px; -webkit-text-stroke: 1.8px #2b1200; }
-  .action-sub { font-size: 9.5px; }
+  .action-title { font-size: 13px; -webkit-text-stroke: 1.6px #2b1200; }
+  .action-sub { font-size: 9px; }
   .btn-icon { width: 40px; height: 40px; }
   .ui-icon { font-size: 21px; }
 }
@@ -63,23 +63,27 @@
   .action-btn {
     width: 100%;
     height: 50px;
-    padding: 0 6px 4px 34%;
+    padding: 0;
     justify-content: center;
     text-align: center;
   }
   .action-key { display: none; }
   .action-copy {
+    left: 34%;
+    right: 5%;
+    top: 6%;
+    bottom: 14%;
     align-items: center;
     text-align: center;
   }
   .action-title {
-    font-size: 11px;
-    letter-spacing: 0.2px;
+    font-size: 10.5px;
+    letter-spacing: 0.1px;
     white-space: nowrap;
-    -webkit-text-stroke: 1.5px #2b1200;
+    -webkit-text-stroke: 1.4px #2b1200;
   }
   .action-sub {
-    font-size: 8.5px;
+    font-size: 8px;
     white-space: nowrap;
   }
   .icon-actions {

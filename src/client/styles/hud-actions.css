@@ -18,7 +18,7 @@
   justify-content: center;
   width: 236px;
   height: 90px;
-  padding: 0 14px 7px 36%;
+  padding: 0;
   border-radius: 18px;
   border: none;
   background-color: transparent;
@@ -90,14 +90,18 @@
 }
 
 .action-copy {
-  position: relative;
+  position: absolute;
+  top: 8%;
+  right: 6%;
+  bottom: 13%;
+  left: 35%;
   z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100%;
   min-width: 0;
+  overflow: hidden;
   line-height: 1.05;
   text-align: center;
   pointer-events: none;
@@ -106,25 +110,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  max-width: 100%;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 19px;
+  font-size: 17.5px;
   line-height: 1.05;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.2px;
   color: #ffffff;
   white-space: nowrap;
-  -webkit-text-stroke: 2.2px #2b1200;
+  -webkit-text-stroke: 2px #2b1200;
   paint-order: stroke fill;
   text-shadow: 0 2.5px 0 rgba(32, 12, 0, 0.92);
 }
 .action-sub {
   margin-top: 2px;
-  font-size: 11px;
+  max-width: 100%;
+  font-size: 10.5px;
   font-weight: 900;
-  letter-spacing: 0.45px;
+  letter-spacing: 0.35px;
   color: #fff8cf;
   white-space: nowrap;
-  -webkit-text-stroke: 1.4px rgba(32, 12, 0, 0.85);
+  -webkit-text-stroke: 1.3px rgba(32, 12, 0, 0.85);
   paint-order: stroke fill;
   text-shadow: 0 1.5px 0 rgba(25, 10, 0, 0.85);
 }
