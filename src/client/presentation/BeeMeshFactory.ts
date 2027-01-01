@@ -3,6 +3,7 @@ import type { IDisposable } from '../../shared/domain/interfaces.js';
 import type { PlayerState, TeamSide } from '../../shared/domain/types.js';
 import type { LoadedAnimatedModel } from '../infrastructure/AssetRegistry.js';
 import { createGlbBeeRig } from './bee/GlbBeeRig.js';
+import { createBeeOverheadHud } from './bee/BeeOverheadHud.js';
 import { createHairInstancedMesh, createWingMesh } from './bee/beeFurAndWings.js';
 import {
   ABD_LEN,
@@ -17,7 +18,6 @@ import {
   BEE_DARK,
   BEE_GOLD,
   BEE_PALE,
-  createBeeNameSprite,
   getSharedBeeAssets,
   pickColor,
   smoothStep,
@@ -196,9 +196,9 @@ export class BeeMeshFactory {
       }
     }
 
-    const sprite = createBeeNameSprite(name, side);
-    group.add(sprite);
-    disposables.push(sprite.material.map!, sprite.material);
+    const overheadHud = createBeeOverheadHud(name, side, 1.48);
+    group.add(overheadHud.sprite);
+    disposables.push(overheadHud);
 
     let wingPhase = Math.random() * Math.PI * 2;
     let basketScale = 0.55;
@@ -246,6 +246,7 @@ export class BeeMeshFactory {
           wingPhase += dt * (34 + Math.min(18, speed * 1.4) + whipPeak * 28);
         }
         for (const w of wings) w.uniforms.uPh.value = wingPhase - (w.hind ? 0.18 : 0);
+        overheadHud.update(state, dt, time);
       },
       dispose(): void {
         for (const d of disposables) d.dispose();

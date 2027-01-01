@@ -3,7 +3,8 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { PlayerState, TeamSide } from '../../../shared/domain/types.js';
 import type { LoadedAnimatedModel } from '../../infrastructure/AssetRegistry.js';
 import type { BeeRig } from '../BeeMeshFactory.js';
-import { createBeeNameSprite } from './beeSharedAssets.js';
+import { createBeeOverheadHud } from './BeeOverheadHud.js';
+import { createWandPollenSweller } from './WandPollenSweller.js';
 
 const BASE_SCALE = 0.88;
 
@@ -53,9 +54,10 @@ export function createGlbBeeRig(
     actions.push(action);
   }
 
-  const sprite = createBeeNameSprite(name, side);
-  sprite.position.y = 1.65;
-  group.add(sprite);
+  const overheadHud = createBeeOverheadHud(name, side, 1.72);
+  group.add(overheadHud.sprite);
+
+  const wandSweller = createWandPollenSweller(cloned, side);
 
   let landedBlend = 0;
 
@@ -97,12 +99,16 @@ export function createGlbBeeRig(
           : 1.15 + Math.min(1.35, speed * 0.09) + whipPeak * 1.1;
       mixer.timeScale = animSpeed;
       mixer.update(dt);
+
+      const pollenRatio = state.carriedPollen / Math.max(1, state.maxCarry);
+      wandSweller.update(pollenRatio, dt, time);
+      overheadHud.update(state, dt, time);
     },
     dispose(): void {
       mixer.stopAllAction();
       mixer.uncacheRoot(cloned);
-      sprite.material.map?.dispose();
-      sprite.material.dispose();
+      wandSweller.dispose();
+      overheadHud.dispose();
     },
   };
 }
