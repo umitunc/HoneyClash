@@ -72,7 +72,9 @@ export class LanguageSelector {
 
   private syncBadge(): void {
     if (this.badgeCode) {
-      this.badgeCode.textContent = i18n.getLocaleMeta().shortLabel;
+      const meta = i18n.getLocaleMeta();
+      this.badgeCode.textContent = meta.nativeName;
+      this.badgeCode.dir = meta.dir;
     }
   }
 

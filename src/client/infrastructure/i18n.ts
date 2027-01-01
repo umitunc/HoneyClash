@@ -146,7 +146,10 @@ export class I18nService {
     });
 
     const badgeCode = document.getElementById('lang-badge-code');
-    if (badgeCode) badgeCode.textContent = meta.shortLabel;
+    if (badgeCode) {
+      badgeCode.textContent = meta.nativeName;
+      badgeCode.dir = meta.dir;
+    }
   }
 }
 
