@@ -66,7 +66,7 @@ export const ru: Record<TranslationKey, string> = {
   'hud.flowerSunflower': 'Подсолнух 3x',
   'hud.controls1': 'WASD Полёт · Shift Турбо',
   'hud.controls2': 'Стрелки / Мышь: Камера',
-  'hud.controls3': 'Space/E Вверх · C/Q Вниз · F Сесть · G Домой',
+  'hud.controls3': 'Space/E Вверх · C/Q Вниз · F Сесть · R Домой',
   'hud.controls4': 'X / ПКМ: Ужалить · Колесо: Зум',
 
   // Action Buttons
@@ -80,7 +80,7 @@ export const ru: Record<TranslationKey, string> = {
   'action.stingReady': 'ГОТОВО',
   'action.musicTitle': 'Музыка вкл / выкл',
   'action.muteTitle': 'Звуки вкл / выкл',
-  'action.helpTitle': 'Управление (H)',
+  'action.helpTitle': 'Управление (I)',
   'action.touchTitle': 'Сенсорное управление',
   'action.settingsTitle': 'Настройки',
   'action.languageTitle': 'Выбрать язык',
@@ -103,7 +103,7 @@ export const ru: Record<TranslationKey, string> = {
   'howto.altTitle': 'Высота',
   'howto.altDesc': 'Space / E Вверх · C / Q Вниз',
   'howto.homeTitle': 'Вернуться в улей',
-  'howto.homeDesc': 'G · Турбо возврат при полном заряде',
+  'howto.homeDesc': 'R · Турбо возврат при полном заряде',
   'howto.landTitle': 'Сесть и собрать',
   'howto.landDesc': 'F · Собирай нектар с цветов',
   'howto.stingTitle': 'Ужалить',

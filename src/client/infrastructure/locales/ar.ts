@@ -66,7 +66,7 @@ export const ar: Record<TranslationKey, string> = {
   'hud.flowerSunflower': 'دوار الشمس 3x',
   'hud.controls1': 'WASD طيران · Shift تيربو',
   'hud.controls2': 'الأسهم / سحب الفأرة: زاوية الكاميرا',
-  'hud.controls3': 'Space/E صعود · C/Q نزول · F هبوط · G عودة',
+  'hud.controls3': 'Space/E صعود · C/Q نزول · F هبوط · R عودة',
   'hud.controls4': 'X / نقر يمين: لسع · العجلة: تقريب',
 
   // Action Buttons
@@ -80,7 +80,7 @@ export const ar: Record<TranslationKey, string> = {
   'action.stingReady': 'جاهز',
   'action.musicTitle': 'الموسيقى تشغيل / إيقاف',
   'action.muteTitle': 'المؤثرات الصوتية تشغيل / إيقاف',
-  'action.helpTitle': 'التحكم (H)',
+  'action.helpTitle': 'التحكم (I)',
   'action.touchTitle': 'التحكم باللمس',
   'action.settingsTitle': 'الإعدادات',
   'action.languageTitle': 'تغيير اللغة',
@@ -103,7 +103,7 @@ export const ar: Record<TranslationKey, string> = {
   'howto.altTitle': 'الارتفاع',
   'howto.altDesc': 'Space / E صعود · C / Q نزول',
   'howto.homeTitle': 'العودة للخلية',
-  'howto.homeDesc': 'G · عودة سريعة عند امتلاء الشحن',
+  'howto.homeDesc': 'R · عودة سريعة عند امتلاء الشحن',
   'howto.landTitle': 'الهبوط والجمع',
   'howto.landDesc': 'F · اجمع الرحيق من الزهور',
   'howto.stingTitle': 'اللسع',

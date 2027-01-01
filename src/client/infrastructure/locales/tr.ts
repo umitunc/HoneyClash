@@ -66,7 +66,7 @@ export const tr: Record<TranslationKey, string> = {
   'hud.flowerSunflower': 'Ayçiçeği 3x',
   'hud.controls1': 'WASD Uçuş · Shift Turbo',
   'hud.controls2': 'Yön Tuşları / Fare Sürükle: Kamera Açısı',
-  'hud.controls3': 'Space/E Yukarı · C/Q Aşağı · F Kon · G Kovana Dön',
+  'hud.controls3': 'Space/E Yukarı · C/Q Aşağı · F Kon · R Kovana Dön',
   'hud.controls4': 'X / Sağ Tık: İğne Sok · Tekerlek: Yakınlaş',
 
   // Action Buttons
@@ -80,7 +80,7 @@ export const tr: Record<TranslationKey, string> = {
   'action.stingReady': 'HAZIR',
   'action.musicTitle': 'Müzik Aç / Kapat',
   'action.muteTitle': 'Oyun Sesleri Aç / Kapat',
-  'action.helpTitle': 'Kontroller (H)',
+  'action.helpTitle': 'Kontroller (I)',
   'action.touchTitle': 'Dokunmatik Kontroller',
   'action.settingsTitle': 'Ayarlar',
   'action.languageTitle': 'Dili Değiştir',
@@ -103,7 +103,7 @@ export const tr: Record<TranslationKey, string> = {
   'howto.altTitle': 'Yükseklik',
   'howto.altDesc': 'Space / E Yukarı · C / Q Aşağı',
   'howto.homeTitle': 'Kovana Dön',
-  'howto.homeDesc': 'G · Şarj dolunca turbo dönüş',
+  'howto.homeDesc': 'R · Şarj dolunca turbo dönüş',
   'howto.landTitle': 'Çiçeğe Kon',
   'howto.landDesc': 'F · Çiçeklerden nektar topla',
   'howto.stingTitle': 'İğne Sok',

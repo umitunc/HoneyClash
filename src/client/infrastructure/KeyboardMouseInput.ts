@@ -5,7 +5,7 @@ import type { PlayerInput } from '../../shared/domain/types.js';
 const PREVENT_KEYS = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-  'Space', 'KeyE', 'KeyQ', 'KeyC', 'KeyF', 'KeyG', 'KeyX',
+  'Space', 'KeyE', 'KeyQ', 'KeyC', 'KeyF', 'KeyR', 'KeyX',
 ]);
 
 export class KeyboardMouseInput implements IInputSource {
@@ -43,9 +43,9 @@ export class KeyboardMouseInput implements IInputSource {
       const first = !this.keys.has(e.code);
       this.keys.add(e.code);
       if (first && e.code === 'KeyF') this.landQueued = true;
-      if (first && e.code === 'KeyG') this.returnHomeQueued = true;
+      if (first && e.code === 'KeyR') this.returnHomeQueued = true;
       if (first && e.code === 'KeyX') this.stingQueued = true;
-      if (first && e.code === 'KeyH') this.onHelpToggle?.();
+      if (first && e.code === 'KeyI') this.onHelpToggle?.();
     };
 
     this.onKeyUp = (e) => this.keys.delete(e.code);
@@ -100,12 +100,15 @@ export class KeyboardMouseInput implements IInputSource {
     this.cameraDist = 8.2;
   }
 
-  /** Arrow keys smoothly rotate the camera angle; WASD flies the bee relative to camera. */
+  /** Arrow keys and A/D smoothly rotate the camera angle so WASD steers both bee and camera. */
   updateCamera(dt: number): void {
     const yawRate = 2.1;
+    const strafeYawRate = 1.45;
     const pitchRate = 1.4;
     if (this.keys.has('ArrowLeft')) this.cameraYaw += yawRate * dt;
     if (this.keys.has('ArrowRight')) this.cameraYaw -= yawRate * dt;
+    if (this.keys.has('KeyA')) this.cameraYaw += strafeYawRate * dt;
+    if (this.keys.has('KeyD')) this.cameraYaw -= strafeYawRate * dt;
     if (this.keys.has('ArrowUp')) {
       this.cameraPitch = clamp(this.cameraPitch - pitchRate * dt, -0.25, 0.95);
     }

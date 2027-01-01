@@ -66,7 +66,7 @@ export const de: Record<TranslationKey, string> = {
   'hud.flowerSunflower': 'Sonnenblume 3x',
   'hud.controls1': 'WASD Fliegen · Shift Turbo',
   'hud.controls2': 'Pfeiltasten / Maus ziehen: Kamera',
-  'hud.controls3': 'Space/E Hoch · C/Q Runter · F Landen · G Heim',
+  'hud.controls3': 'Space/E Hoch · C/Q Runter · F Landen · R Heim',
   'hud.controls4': 'X / Rechtsklick: Stechen · Rad: Zoom',
 
   // Action Buttons
@@ -80,7 +80,7 @@ export const de: Record<TranslationKey, string> = {
   'action.stingReady': 'BEREIT',
   'action.musicTitle': 'Musik An / Aus',
   'action.muteTitle': 'Soundeffekte An / Aus',
-  'action.helpTitle': 'Steuerung (H)',
+  'action.helpTitle': 'Steuerung (I)',
   'action.touchTitle': 'Touch-Steuerung',
   'action.settingsTitle': 'Einstellungen',
   'action.languageTitle': 'Sprache ändern',
@@ -103,7 +103,7 @@ export const de: Record<TranslationKey, string> = {
   'howto.altTitle': 'Flughöhe',
   'howto.altDesc': 'Space / E Hoch · C / Q Runter',
   'howto.homeTitle': 'Zum Stock zurück',
-  'howto.homeDesc': 'G · Turbo-Rückkehr bei voller Ladung',
+  'howto.homeDesc': 'R · Turbo-Rückkehr bei voller Ladung',
   'howto.landTitle': 'Landen & Sammeln',
   'howto.landDesc': 'F · Nektar von Blumen sammeln',
   'howto.stingTitle': 'Stechen',

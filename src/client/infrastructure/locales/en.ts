@@ -64,7 +64,7 @@ export const en = {
   'hud.flowerSunflower': 'Sunflower 3x',
   'hud.controls1': 'WASD Fly · Shift Turbo',
   'hud.controls2': 'Arrow Keys / Drag Mouse: Camera Angle',
-  'hud.controls3': 'Space/E Up · C/Q Down · F Land · G Return Home',
+  'hud.controls3': 'Space/E Up · C/Q Down · F Land · R Return Home',
   'hud.controls4': 'X / Right Click: Sting · Wheel: Zoom',
 
   // Action Buttons
@@ -78,7 +78,7 @@ export const en = {
   'action.stingReady': 'READY',
   'action.musicTitle': 'Music On / Off',
   'action.muteTitle': 'Sound Effects On / Off',
-  'action.helpTitle': 'Controls (H)',
+  'action.helpTitle': 'Controls (I)',
   'action.touchTitle': 'Touch Controls',
   'action.settingsTitle': 'Settings',
   'action.languageTitle': 'Change Language',
@@ -101,7 +101,7 @@ export const en = {
   'howto.altTitle': 'Altitude',
   'howto.altDesc': 'Space / E Up · C / Q Down',
   'howto.homeTitle': 'Return to Hive',
-  'howto.homeDesc': 'G · Turbo return when full',
+  'howto.homeDesc': 'R · Turbo return when full',
   'howto.landTitle': 'Land & Harvest',
   'howto.landDesc': 'F · Gather nectar from flowers',
   'howto.stingTitle': 'Sting',
