@@ -4,8 +4,9 @@ import type {
   TeamSide,
 } from '../../shared/domain/types.js';
 import type { BotDifficulty } from '../../shared/protocol/messages.js';
-import { i18n, type Locale } from '../infrastructure/i18n.js';
+import { i18n } from '../infrastructure/i18n.js';
 import { renderMatchHud } from './HudRenderer.js';
+import { LanguageSelector } from './LanguageSelector.js';
 import { PlayerSelectModal, type BeeAvatarId } from './PlayerSelectModal.js';
 import { ResultScreen } from './ResultScreen.js';
 
@@ -106,11 +107,13 @@ export class UiController {
   })();
   private readonly resultScreen = new ResultScreen();
   private readonly playerSelectModal: PlayerSelectModal;
+  private readonly languageSelector: LanguageSelector;
   private introPlayed = false;
   private introTimer: number | null = null;
 
   constructor(private readonly actions: UiActions) {
     this.playerSelectModal = new PlayerSelectModal();
+    this.languageSelector = new LanguageSelector();
     this.bind();
     i18n.applyToDom();
     this.syncDefaultNickname();
@@ -176,7 +179,7 @@ export class UiController {
 
   private syncDefaultNickname(): void {
     const val = this.el.nickname.value.trim();
-    if (val === '' || val === 'HoneyBee' || val === 'BalArısı') {
+    if (val === '' || i18n.getDefaultNames().includes(val)) {
       this.el.nickname.value = i18n.t('lobby.defaultName');
     }
   }
@@ -321,12 +324,14 @@ export class UiController {
   toggleControlsHelp(): void {
     const shouldShow = this.el.howToPlayModal.classList.contains('hidden');
     this.el.settingsModal.classList.add('hidden');
+    this.languageSelector.close();
     this.el.howToPlayModal.classList.toggle('hidden', !shouldShow);
   }
 
   private toggleSettings(): void {
     const shouldShow = this.el.settingsModal.classList.contains('hidden');
     this.el.howToPlayModal.classList.add('hidden');
+    this.languageSelector.close();
     this.el.settingsModal.classList.toggle('hidden', !shouldShow);
   }
 
@@ -354,7 +359,7 @@ export class UiController {
   private bind(): void {
     document.addEventListener('click', (e) => {
       const target = e.target as HTMLElement | null;
-      if (target?.closest('button, .btn, .pill, .lang-btn, .audio-pill, .btn-icon, .btn-chip, .action-btn, .touch-btn')) {
+      if (target?.closest('button, .btn, .pill, .lang-badge-btn, .lang-option-btn, .audio-pill, .btn-icon, .btn-chip, .action-btn, .touch-btn')) {
         this.actions.onUiClick();
       }
     }, true);
@@ -373,13 +378,6 @@ export class UiController {
       const d = pill.dataset.diff;
       if (d === 'easy' || d === 'normal' || d === 'hard') this.selectedDifficulty = d;
     }));
-
-    document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) =>
-      btn.addEventListener('click', () => {
-        const lang = btn.dataset.lang as Locale | undefined;
-        if (lang === 'en' || lang === 'tr') i18n.setLocale(lang);
-      }),
-    );
 
     const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
     modeBtns.forEach((btn) => btn.addEventListener('click', () => {

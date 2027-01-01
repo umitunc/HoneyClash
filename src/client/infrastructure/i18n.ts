@@ -1,10 +1,30 @@
 import { en, type TranslationKey } from './locales/en.js';
 import { tr } from './locales/tr.js';
+import { ru } from './locales/ru.js';
+import { ar } from './locales/ar.js';
 
-export type Locale = 'en' | 'tr';
+export type Locale = 'en' | 'tr' | 'ru' | 'ar';
+
+export interface LocaleOption {
+  code: Locale;
+  shortLabel: string;
+  nativeName: string;
+  dir: 'ltr' | 'rtl';
+}
+
+export const SUPPORTED_LOCALES: readonly LocaleOption[] = [
+  { code: 'en', shortLabel: 'EN', nativeName: 'English', dir: 'ltr' },
+  { code: 'tr', shortLabel: 'TR', nativeName: 'Türkçe', dir: 'ltr' },
+  { code: 'ru', shortLabel: 'RU', nativeName: 'Русский', dir: 'ltr' },
+  { code: 'ar', shortLabel: 'AR', nativeName: 'العربية', dir: 'rtl' },
+];
 
 const STORAGE_KEY = 'honeyclash_locale';
-const DICTIONARIES: Record<Locale, Record<TranslationKey, string>> = { en, tr };
+const DICTIONARIES: Record<Locale, Record<TranslationKey, string>> = { en, tr, ru, ar };
+
+export function isLocale(value: unknown): value is Locale {
+  return value === 'en' || value === 'tr' || value === 'ru' || value === 'ar';
+}
 
 export class I18nService {
   private locale: Locale = 'en';
@@ -13,7 +33,7 @@ export class I18nService {
   constructor() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === 'en' || saved === 'tr') {
+      if (isLocale(saved)) {
         this.locale = saved;
       }
     } catch {
@@ -23,6 +43,14 @@ export class I18nService {
 
   getLocale(): Locale {
     return this.locale;
+  }
+
+  getLocaleMeta(code: Locale = this.locale): LocaleOption {
+    return SUPPORTED_LOCALES.find((item) => item.code === code) ?? SUPPORTED_LOCALES[0];
+  }
+
+  getDefaultNames(): readonly string[] {
+    return SUPPORTED_LOCALES.map((item) => DICTIONARIES[item.code]['lobby.defaultName']);
   }
 
   setLocale(next: Locale): void {
@@ -50,7 +78,9 @@ export class I18nService {
   }
 
   applyToDom(): void {
+    const meta = this.getLocaleMeta();
     document.documentElement.lang = this.locale;
+    document.documentElement.dir = meta.dir;
     document.title = this.t('page.title');
 
     document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
@@ -68,10 +98,14 @@ export class I18nService {
       if (key) el.title = this.t(key);
     });
 
-    // Update active state on language buttons
-    document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.lang === this.locale);
+    document.querySelectorAll<HTMLElement>('[data-lang]').forEach((btn) => {
+      const isActive = btn.dataset.lang === this.locale;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
     });
+
+    const badgeCode = document.getElementById('lang-badge-code');
+    if (badgeCode) badgeCode.textContent = meta.shortLabel;
   }
 }
 

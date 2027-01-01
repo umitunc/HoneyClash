@@ -81,6 +81,8 @@ export const en = {
   'action.helpTitle': 'Controls (H)',
   'action.touchTitle': 'Touch Controls',
   'action.settingsTitle': 'Settings',
+  'action.languageTitle': 'Change Language',
+  'lang.modalTitle': 'CHOOSE LANGUAGE',
   'touch.home': 'HIVE',
   'touch.land': 'LAND',
   'touch.sting': 'STING',

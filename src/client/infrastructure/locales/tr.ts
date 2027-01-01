@@ -83,6 +83,8 @@ export const tr: Record<TranslationKey, string> = {
   'action.helpTitle': 'Kontroller (H)',
   'action.touchTitle': 'Dokunmatik Kontroller',
   'action.settingsTitle': 'Ayarlar',
+  'action.languageTitle': 'Dili Değiştir',
+  'lang.modalTitle': 'DİL SEÇİN',
   'touch.home': 'KOVAN',
   'touch.land': 'KON',
   'touch.sting': 'SOK',

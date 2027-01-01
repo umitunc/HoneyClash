@@ -6,7 +6,7 @@
   <title>HoneyClash Online — 3D 1v1 Hive Duel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@700;800;900&display=swap&subset=latin,latin-ext" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Cairo:wght@700;800;900&family=Nunito:wght@700;800;900&display=swap&subset=latin,latin-ext,cyrillic" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24..48,600,1,0" rel="stylesheet" />
 </head>
 <body>
@@ -14,10 +14,11 @@
 
   <!-- Top-Left Controls: Language Switcher + Music & SFX Toggles -->
   <div class="top-left-bar">
-    <div id="lang-switcher" class="lang-switcher" role="group" aria-label="Language">
-      <button type="button" class="lang-btn active" data-lang="en">EN</button>
-      <button type="button" class="lang-btn" data-lang="tr">TR</button>
-    </div>
+    <button id="btn-lang-select" type="button" class="lang-badge-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lang-modal" data-i18n-title="action.languageTitle" title="Change Language">
+      <span class="material-symbols-rounded lang-badge-globe" aria-hidden="true">language</span>
+      <span id="lang-badge-code" class="lang-badge-code">EN</span>
+      <span class="material-symbols-rounded lang-badge-chevron" aria-hidden="true">expand_more</span>
+    </button>
     <button id="btn-music-toggle" type="button" class="audio-pill" data-i18n-title="action.musicTitle" title="Music On / Off">
       <span class="material-symbols-rounded ui-icon">music_note</span>
     </button>
@@ -353,6 +354,22 @@
       </div>
 
       <button id="btn-player-select-confirm" type="button" class="player-modal-confirm" data-i18n="avatar.selectBtn">SELECT</button>
+    </div>
+  </section>
+
+  <!-- Language Selection Modal -->
+  <section id="lang-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lang-modal-title">
+    <div class="lang-modal-card">
+      <div class="modal-header">
+        <h2 id="lang-modal-title" class="studio-h2 lang-modal-title">
+          <span class="material-symbols-rounded" aria-hidden="true">language</span>
+          <span data-i18n="lang.modalTitle">CHOOSE LANGUAGE</span>
+        </h2>
+        <button id="btn-lang-close" type="button" class="modal-close-btn" aria-label="Close">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <div id="lang-option-list" class="lang-option-list" role="listbox" aria-labelledby="lang-modal-title"></div>
     </div>
   </section>
 

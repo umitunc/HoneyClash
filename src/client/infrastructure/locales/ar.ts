@@ -1,0 +1,143 @@
+import type { TranslationKey } from './en.js';
+
+export const ar: Record<TranslationKey, string> = {
+  // Page & Brand
+  'page.title': 'HoneyClash Online — مبارزة الخلية ثلاثية الأبعاد 1v1',
+  'brand.tag': 'مبارزة خلية مباشرة 1v1',
+  'brand.titleMain': 'HONEYCLASH',
+  'brand.titleAccent': 'ONLINE',
+  'brand.sub': 'اجمع الرحيق، عد إلى الخلية، ولسِع سارقي العسل!',
+
+  // Connection & FPS
+  'net.connecting': 'جارٍ الاتصال...',
+  'net.connected': 'WS متصل',
+  'net.reconnecting': 'إعادة الاتصال...',
+
+  // Lobby
+  'lobby.nicknameLabel': 'اسم النحلة',
+  'lobby.nicknamePlaceholder': 'اسم اللاعب',
+  'lobby.defaultName': 'نحلة العسل',
+  'lobby.durationLabel': 'مدة المباراة',
+  'lobby.secShort': '{sec} ث',
+  'lobby.quickMatch': 'أونلاين',
+  'lobby.privateRoomDivider': 'غرفة خاصة',
+  'lobby.createRoom': 'إنشاء غرفة',
+  'lobby.roomCodePlaceholder': 'الرمز',
+  'lobby.joinRoom': 'انضمام',
+  'lobby.soloDivider': 'لعب فردي',
+  'lobby.diffEasy': 'سهل',
+  'lobby.diffNormal': 'متوسط',
+  'lobby.diffHard': 'صعب',
+  'lobby.playVsAi': 'هيا نلعب',
+  'lobby.enterCodeError': 'يرجى إدخال رمز غرفة مكوّن من 4 أحرف.',
+
+  // Player / Avatar Selection
+  'avatar.changeTitle': 'تغيير اللاعب',
+  'avatar.modalTitle': 'اختر نحلتك',
+  'avatar.goldBee': 'النحلة الذهبية',
+  'avatar.blueBee': 'النحلة الزرقاء',
+  'avatar.selectBtn': 'اختيار',
+
+  // Waiting
+  'wait.searchingTitle': 'جارٍ البحث عن خصم...',
+  'wait.searchingSub': 'تبدأ المبارزة 3-2-1 تلقائياً عند اتصال لاعبين.',
+  'wait.roomTitle': 'بانتظار صديقك...',
+  'wait.roomSub': 'شارك رمز الغرفة هذا مع خصمك:',
+  'wait.roomCodeLabel': 'رمز الغرفة:',
+  'wait.copy': 'نسخ',
+  'wait.copied': 'تم نسخ الرمز: {code}',
+  'wait.cancel': 'إلغاء',
+
+  // Countdown & Teams
+  'team.left': 'الخلية اليسرى (ذهبي)',
+  'team.right': 'الخلية اليمنى (فيروزي)',
+  'countdown.go': 'انطلق!',
+
+  // HUD
+  'hud.leftHive': 'الخلية اليسرى',
+  'hud.rightHive': 'الخلية اليمنى',
+  'hud.raiderAlert': 'هجوم على الخلية! السِع اليد! (+15)',
+  'hud.hpLabel': 'الصحة',
+  'hud.respawning': 'مدوخة ({sec}ث)',
+  'hud.pollenLabel': 'سلة حبوب اللقاح',
+  'hud.flowerDaisy': 'أقحوان 1x',
+  'hud.flowerLavender': 'خزامى 1.5x',
+  'hud.flowerPoppy': 'شقائق 2x',
+  'hud.flowerSunflower': 'دوار الشمس 3x',
+  'hud.controls1': 'WASD طيران · Shift تيربو',
+  'hud.controls2': 'الأسهم / سحب الفأرة: زاوية الكاميرا',
+  'hud.controls3': 'Space/E صعود · C/Q نزول · F هبوط · G عودة',
+  'hud.controls4': 'X / نقر يمين: لسع · العجلة: تقريب',
+
+  // Action Buttons
+  'action.homeTitle': 'العودة للخلية',
+  'action.homeReady': 'التيربو جاهز!',
+  'action.homeFlying': 'طيران تيربو!',
+  'action.homeCharging': 'شحن {pct}%',
+  'action.landTitle': 'هبوط',
+  'action.landSub': 'زهرة',
+  'action.stingTitle': 'لسع',
+  'action.stingReady': 'جاهز',
+  'action.musicTitle': 'الموسيقى تشغيل / إيقاف',
+  'action.muteTitle': 'المؤثرات الصوتية تشغيل / إيقاف',
+  'action.helpTitle': 'التحكم (H)',
+  'action.touchTitle': 'التحكم باللمس',
+  'action.settingsTitle': 'الإعدادات',
+  'action.languageTitle': 'تغيير اللغة',
+  'lang.modalTitle': 'اختر اللغة',
+  'touch.home': 'الخلية',
+  'touch.land': 'هبوط',
+  'touch.sting': 'لسع',
+
+  // Settings & How to Play
+  'settings.title': 'الإعدادات',
+  'settings.touchLabel': 'التحكم باللمس',
+  'settings.touchHint': 'إظهار عصا التحكم وأسهم الصعود والهبوط',
+  'settings.howToPlay': 'طريقة اللعب',
+  'settings.close': 'إغلاق',
+  'settings.on': 'مفعّل',
+  'settings.off': 'متوقف',
+  'howto.title': 'طريقة اللعب',
+  'howto.moveTitle': 'الطيران والتيربو',
+  'howto.moveDesc': 'WASD / عصا التحكم · Shift تيربو',
+  'howto.altTitle': 'الارتفاع',
+  'howto.altDesc': 'Space / E صعود · C / Q نزول',
+  'howto.homeTitle': 'العودة للخلية',
+  'howto.homeDesc': 'G · عودة سريعة عند امتلاء الشحن',
+  'howto.landTitle': 'الهبوط والجمع',
+  'howto.landDesc': 'F · اجمع الرحيق من الزهور',
+  'howto.stingTitle': 'اللسع',
+  'howto.stingDesc': 'X / نقر يمين · أوقف السارقين والخصم',
+  'howto.back': 'رجوع',
+
+  // Toasts
+  'toast.honeyBanked': 'تمت إضافة +{amount} عسل إلى خليتك!',
+  'toast.raiderSpawn': 'سارق عسل يتسلق شجرتك! السِع اليد!',
+  'toast.raiderStung': 'تم لسع اليد! +{bonus} عسل إضافي!',
+  'toast.beeStungByMe': 'تم لسع الخصم! (-{damage} صحة، المتبقي {hp})',
+  'toast.beeStungMe': 'لقد تعرضت للسع! (-{damage} صحة)',
+  'toast.beeKilledByMe': 'تم إسقاط الخصم! (-{hp} صحة)',
+  'toast.beeKilledMe': 'أصبت بدوار! ستستعيد توازنك خلال ثوانٍ...',
+  'toast.homeBoost': 'عودة تيربو إلى الخلية!',
+
+  // Results
+  'result.kicker': 'انتهت المبارزة',
+  'result.draw': 'تعادل!',
+  'result.leftWinYou': 'فازت الخلية اليسرى!',
+  'result.rightWinYou': 'فازت الخلية اليمنى!',
+  'result.leftWin': 'فازت الخلية اليسرى',
+  'result.rightWin': 'فازت الخلية اليمنى',
+  'result.honeyUnit': '{score} عسل',
+  'result.unitLabel': 'عسل',
+  'result.winnerBadge': 'الفائز',
+  'result.statFlowers': 'الزهور المجمّعة',
+  'result.statHands': 'الأيدي الملسوعة',
+  'result.statDuration': 'مدة المباراة',
+  'result.rematch': 'العب مجدداً',
+  'result.backLobby': 'العودة للوبي',
+
+  // Bot display labels
+  'bot.easy': 'بوت سهل',
+  'bot.normal': 'بوت',
+  'bot.hard': 'بوت محترف',
+};

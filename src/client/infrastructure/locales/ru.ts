@@ -1,0 +1,143 @@
+import type { TranslationKey } from './en.js';
+
+export const ru: Record<TranslationKey, string> = {
+  // Page & Brand
+  'page.title': 'HoneyClash Online — 3D Дуэль Ульев 1v1',
+  'brand.tag': 'ДУЭЛЬ УЛЬЕВ 1v1 В РЕАЛЬНОМ ВРЕМЕНИ',
+  'brand.titleMain': 'HONEYCLASH',
+  'brand.titleAccent': 'ONLINE',
+  'brand.sub': 'Собирай нектар, возвращайся в улей и жаль похитителей мёда!',
+
+  // Connection & FPS
+  'net.connecting': 'Подключение...',
+  'net.connected': 'WS Онлайн',
+  'net.reconnecting': 'Переподключение...',
+
+  // Lobby
+  'lobby.nicknameLabel': 'Имя пчелы',
+  'lobby.nicknamePlaceholder': 'Имя игрока',
+  'lobby.defaultName': 'Пчёлка',
+  'lobby.durationLabel': 'Длительность матча',
+  'lobby.secShort': '{sec} с',
+  'lobby.quickMatch': 'ОНЛАЙН',
+  'lobby.privateRoomDivider': 'Приватная комната',
+  'lobby.createRoom': 'Создать',
+  'lobby.roomCodePlaceholder': 'КОД',
+  'lobby.joinRoom': 'Войти',
+  'lobby.soloDivider': 'Одиночная игра',
+  'lobby.diffEasy': 'Легко',
+  'lobby.diffNormal': 'Средне',
+  'lobby.diffHard': 'Сложно',
+  'lobby.playVsAi': 'ИГРАТЬ',
+  'lobby.enterCodeError': 'Введите 4-значный код комнаты.',
+
+  // Player / Avatar Selection
+  'avatar.changeTitle': 'Сменить игрока',
+  'avatar.modalTitle': 'ВЫБЕРИ ПЧЕЛУ',
+  'avatar.goldBee': 'Золотая пчела',
+  'avatar.blueBee': 'Синяя пчела',
+  'avatar.selectBtn': 'ВЫБРАТЬ',
+
+  // Waiting
+  'wait.searchingTitle': 'ПОИСК СОПЕРНИКА...',
+  'wait.searchingSub': 'Дуэль 3-2-1 начнётся автоматически, когда подключатся два игрока.',
+  'wait.roomTitle': 'ОЖИДАНИЕ ДРУГА...',
+  'wait.roomSub': 'Поделись этим кодом комнаты с соперником:',
+  'wait.roomCodeLabel': 'КОД КОМНАТЫ:',
+  'wait.copy': 'Копировать',
+  'wait.copied': 'Код скопирован: {code}',
+  'wait.cancel': 'ОТМЕНА',
+
+  // Countdown & Teams
+  'team.left': 'ЛЕВЫЙ УЛЕЙ (ЗОЛОТО)',
+  'team.right': 'ПРАВЫЙ УЛЕЙ (БИРЮЗА)',
+  'countdown.go': 'ВПЕРЁД!',
+
+  // HUD
+  'hud.leftHive': 'ЛЕВЫЙ УЛЕЙ',
+  'hud.rightHive': 'ПРАВЫЙ УЛЕЙ',
+  'hud.raiderAlert': 'НАПАДЕНИЕ! УЖАЛЬ РУКУ! (+15)',
+  'hud.hpLabel': 'ЗДОРОВЬЕ',
+  'hud.respawning': 'ОГЛУШЕНА ({sec}s)',
+  'hud.pollenLabel': 'КОРЗИНА ПЫЛЬЦЫ',
+  'hud.flowerDaisy': 'Ромашка 1x',
+  'hud.flowerLavender': 'Лаванда 1.5x',
+  'hud.flowerPoppy': 'Мак 2x',
+  'hud.flowerSunflower': 'Подсолнух 3x',
+  'hud.controls1': 'WASD Полёт · Shift Турбо',
+  'hud.controls2': 'Стрелки / Мышь: Камера',
+  'hud.controls3': 'Space/E Вверх · C/Q Вниз · F Сесть · G Домой',
+  'hud.controls4': 'X / ПКМ: Ужалить · Колесо: Зум',
+
+  // Action Buttons
+  'action.homeTitle': 'В УЛЕЙ',
+  'action.homeReady': 'ТУРБО ГОТОВО!',
+  'action.homeFlying': 'ТУРБО ПОЛЁТ!',
+  'action.homeCharging': '{pct}% ЗАРЯД',
+  'action.landTitle': 'СЕСТЬ',
+  'action.landSub': 'ЦВЕТОК',
+  'action.stingTitle': 'ЖАЛО',
+  'action.stingReady': 'ГОТОВО',
+  'action.musicTitle': 'Музыка вкл / выкл',
+  'action.muteTitle': 'Звуки вкл / выкл',
+  'action.helpTitle': 'Управление (H)',
+  'action.touchTitle': 'Сенсорное управление',
+  'action.settingsTitle': 'Настройки',
+  'action.languageTitle': 'Выбрать язык',
+  'lang.modalTitle': 'ВЫБЕРИТЕ ЯЗЫК',
+  'touch.home': 'УЛЕЙ',
+  'touch.land': 'СЕСТЬ',
+  'touch.sting': 'ЖАЛО',
+
+  // Settings & How to Play
+  'settings.title': 'НАСТРОЙКИ',
+  'settings.touchLabel': 'Сенсорное управление',
+  'settings.touchHint': 'Показывать джойстик и стрелки вверх/вниз',
+  'settings.howToPlay': 'Как играть',
+  'settings.close': 'ЗАКРЫТЬ',
+  'settings.on': 'ВКЛ',
+  'settings.off': 'ВЫКЛ',
+  'howto.title': 'КАК ИГРАТЬ',
+  'howto.moveTitle': 'Полёт и турбо',
+  'howto.moveDesc': 'WASD / Джойстик · Shift Турбо',
+  'howto.altTitle': 'Высота',
+  'howto.altDesc': 'Space / E Вверх · C / Q Вниз',
+  'howto.homeTitle': 'Вернуться в улей',
+  'howto.homeDesc': 'G · Турбо возврат при полном заряде',
+  'howto.landTitle': 'Сесть и собрать',
+  'howto.landDesc': 'F · Собирай нектар с цветов',
+  'howto.stingTitle': 'Ужалить',
+  'howto.stingDesc': 'X / ПКМ · Останови воров и соперника',
+  'howto.back': 'НАЗАД',
+
+  // Toasts
+  'toast.honeyBanked': '+{amount} Мёда добавлено в твой улей!',
+  'toast.raiderSpawn': 'Похититель мёда лезет на дерево! Ужаль руку!',
+  'toast.raiderStung': 'Рука ужалена! +{bonus} Мёда бонус!',
+  'toast.beeStungByMe': 'Соперник ужален! (-{damage} ОЗ, осталось {hp})',
+  'toast.beeStungMe': 'Тебя ужалили! (-{damage} ОЗ)',
+  'toast.beeKilledByMe': 'Соперник сбит! (-{hp} ОЗ)',
+  'toast.beeKilledMe': 'Головокружение! Восстановление через пару секунд...',
+  'toast.homeBoost': 'ТУРБО ВОЗВРАТ В УЛЕЙ!',
+
+  // Results
+  'result.kicker': 'ДУЭЛЬ ЗАВЕРШЕНА',
+  'result.draw': 'НИЧЬЯ!',
+  'result.leftWinYou': 'ПОБЕДИЛ ЛЕВЫЙ УЛЕЙ!',
+  'result.rightWinYou': 'ПОБЕДИЛ ПРАВЫЙ УЛЕЙ!',
+  'result.leftWin': 'ПОБЕДИЛ ЛЕВЫЙ УЛЕЙ',
+  'result.rightWin': 'ПОБЕДИЛ ПРАВЫЙ УЛЕЙ',
+  'result.honeyUnit': '{score} МЁДА',
+  'result.unitLabel': 'МЁДА',
+  'result.winnerBadge': 'ПОБЕДИТЕЛЬ',
+  'result.statFlowers': 'Собрано цветов',
+  'result.statHands': 'Ужалено рук',
+  'result.statDuration': 'Длительность матча',
+  'result.rematch': 'ИГРАТЬ СНОВА',
+  'result.backLobby': 'В ЛОББИ',
+
+  // Bot display labels
+  'bot.easy': 'Лёгкий бот',
+  'bot.normal': 'Бот',
+  'bot.hard': 'Про бот',
+};
