@@ -13,6 +13,7 @@ import { BeeMeshFactory, type BeeRig } from './BeeMeshFactory.js';
 import { EffectsPool } from './EffectsPool.js';
 import { FlowerPollenGauge } from './FlowerPollenGauge.js';
 import { GrassFieldFactory, type GrassFieldHandle } from './GrassFieldFactory.js';
+import { HiveBankFx } from './HiveBankFx.js';
 import { PollenHarvestFx } from './PollenHarvestFx.js';
 import { RaiderMeshFactory } from './RaiderMeshFactory.js';
 
@@ -26,8 +27,10 @@ export class SceneManager implements IDisposable {
   private readonly arenaFactory = new ArenaMeshFactory();
   private readonly raiderFactory = new RaiderMeshFactory();
   private readonly effects = new EffectsPool();
+  private readonly hiveBankFx = new HiveBankFx();
   private readonly flowerGauge = new FlowerPollenGauge();
   private readonly pollenHarvestFx = new PollenHarvestFx();
+  private lastSnapshot: MatchSnapshot | null = null;
 
   private grassHandle: GrassFieldHandle | null = null;
   private arenaHandle: ArenaHandle | null = null;
@@ -69,6 +72,7 @@ export class SceneManager implements IDisposable {
     this.setupLighting();
     this.scene.add(this.raiderFactory.group);
     this.scene.add(this.effects.group);
+    this.scene.add(this.hiveBankFx.group);
     this.scene.add(this.flowerGauge.group);
     this.scene.add(this.pollenHarvestFx.group);
 
@@ -119,6 +123,9 @@ export class SceneManager implements IDisposable {
       this.effects.spawnBurst(event.pos, 0xff3b30);
       this.shakeStrength = 0.65;
     } else if (event.type === 'honey_banked') {
+      const beeIdx = event.side === 'left' ? 0 : 1;
+      const beePos = this.lastSnapshot?.players[beeIdx].pos;
+      this.hiveBankFx.trigger(event.side, event.amount, beePos);
       this.effects.spawnBurst(event.pos, 0xffd60a);
     } else if (event.type === 'home_boost_activated') {
       this.effects.spawnBurst(event.pos, 0x34d399);
@@ -166,6 +173,7 @@ export class SceneManager implements IDisposable {
     this.grassHandle?.update(time);
 
     if (snapshot) {
+      this.lastSnapshot = snapshot;
       this.ensureBees(snapshot.players[0].name, snapshot.players[1].name);
       this.bees![0].update(snapshot.players[0], dt, time);
       this.bees![1].update(snapshot.players[1], dt, time);
@@ -173,6 +181,7 @@ export class SceneManager implements IDisposable {
       this.arenaHandle?.sync(snapshot.flowers, snapshot.hives, time);
       this.raiderFactory.sync(snapshot.raiders, time);
       this.effects.sync(snapshot.stingers, dt, time);
+      this.hiveBankFx.update(dt, time, snapshot.players);
       this.flowerGauge.group.visible = true;
       this.pollenHarvestFx.group.visible = true;
       this.pollenHarvestFx.sync(
@@ -269,6 +278,7 @@ export class SceneManager implements IDisposable {
     } else {
       // Wide lobby showcase framing both players' trees (left & right)
       this.effects.sync([], dt, time);
+      this.hiveBankFx.update(dt, time);
       this.flowerGauge.group.visible = false;
       this.pollenHarvestFx.group.visible = false;
       this.pollenHarvestFx.reset();
@@ -396,6 +406,7 @@ export class SceneManager implements IDisposable {
     this.arenaHandle?.dispose();
     this.raiderFactory.dispose();
     this.effects.dispose();
+    this.hiveBankFx.dispose();
     this.flowerGauge.dispose();
     this.pollenHarvestFx.dispose();
     if (this.bees) {
