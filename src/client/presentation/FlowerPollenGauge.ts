@@ -55,6 +55,37 @@ function createPillFrameTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createPillGlowTexture(): THREE.CanvasTexture {
+  const w = 256;
+  const h = 96;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Soft layered pill halo that fades to alpha 0 well before the canvas edges
+  const padX = 28;
+  const padY = 26;
+  const pillW = w - padX * 2;
+  const pillH = h - padY * 2;
+  const r = pillH / 2;
+
+  ctx.save();
+  ctx.filter = 'blur(12px)';
+  ctx.beginPath();
+  ctx.roundRect(padX, padY, pillW, pillH, r);
+  ctx.fillStyle = 'rgba(255, 224, 102, 0.9)';
+  ctx.fill();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export class FlowerPollenGauge implements IDisposable {
   readonly group = new THREE.Group();
   private readonly nodes = new Map<string, GaugeNode>();
@@ -62,6 +93,7 @@ export class FlowerPollenGauge implements IDisposable {
   private readonly fillGeo: THREE.PlaneGeometry;
   private readonly glowGeo: THREE.PlaneGeometry;
   private readonly frameTex: THREE.CanvasTexture;
+  private readonly glowTex: THREE.CanvasTexture;
   private readonly disposables: Array<{ dispose(): void }> = [];
 
   constructor() {
@@ -69,9 +101,16 @@ export class FlowerPollenGauge implements IDisposable {
     this.fillGeo = new THREE.PlaneGeometry(INNER_WIDTH, INNER_HEIGHT);
     // Anchor fill geometry on its left edge so scale.x shrinks cleanly to the left
     this.fillGeo.translate(INNER_WIDTH * 0.5, 0, 0);
-    this.glowGeo = new THREE.PlaneGeometry(BAR_WIDTH * 1.16, BAR_HEIGHT * 1.55);
+    this.glowGeo = new THREE.PlaneGeometry(BAR_WIDTH * 1.28, BAR_HEIGHT * 2.1);
     this.frameTex = createPillFrameTexture();
-    this.disposables.push(this.frameGeo, this.fillGeo, this.glowGeo, this.frameTex);
+    this.glowTex = createPillGlowTexture();
+    this.disposables.push(
+      this.frameGeo,
+      this.fillGeo,
+      this.glowGeo,
+      this.frameTex,
+      this.glowTex,
+    );
   }
 
   sync(
@@ -179,6 +218,7 @@ export class FlowerPollenGauge implements IDisposable {
     root.visible = false;
 
     const glowMat = new THREE.MeshBasicMaterial({
+      map: this.glowTex,
       color: 0xffe066,
       transparent: true,
       opacity: 0,
