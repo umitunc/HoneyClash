@@ -112,23 +112,24 @@
 }
 .wood-avatar-swap {
   position: absolute;
-  right: -4%;
-  top: -4%;
+  right: -28%;
+  top: -8%;
   z-index: 3;
   width: 34%;
   height: 34%;
   border-radius: 50%;
-  background: linear-gradient(180deg, #ffe35c 0%, #f59e0b 100%);
-  border: 2px solid #4a2002;
-  color: #4a2002;
+  background: linear-gradient(180deg, #43d3ff 0%, #0ea5e9 58%, #0369a1 100%);
+  border: 2.5px solid #fffaf0;
+  color: #ffffff;
   display: grid;
   place-items: center;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 3px 0 #07385c, 0 4px 10px rgba(0, 0, 0, 0.48);
   pointer-events: none;
 }
 .wood-avatar-swap .material-symbols-rounded {
-  font-size: clamp(11px, 3.1cqi, 16px);
+  font-size: clamp(12px, 3.4cqi, 17px);
   font-weight: 900;
+  text-shadow: 0 1px 0 #07385c;
 }
 .wood-name-field {
   margin-left: 31%;
