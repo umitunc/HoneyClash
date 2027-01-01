@@ -132,6 +132,7 @@
 
 /* Fighter Cards */
 .vs-fighter {
+  --frame-size: clamp(130px, min(28vw, 44vh), 380px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -151,8 +152,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: clamp(130px, min(28vw, 44vh), 380px);
-  height: clamp(130px, min(28vw, 44vh), 380px);
+  width: var(--frame-size);
+  height: var(--frame-size);
 }
 .vs-aura {
   position: absolute;
@@ -198,7 +199,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin-top: clamp(-12px, -1.2vh, -4px);
+  margin-top: calc(var(--frame-size) * -0.195);
   width: clamp(190px, 28vw, 320px);
   aspect-ratio: 720 / 213;
   padding: clamp(6px, 0.9vh, 10px) clamp(28px, 4.2vw, 48px) clamp(7px, 1vh, 11px);
@@ -209,6 +210,7 @@
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.58));
 }
 .vs-fighter.right .vs-nameplate {
+  margin-top: calc(var(--frame-size) * -0.145);
   background-image: url('/assets/badges/badge-medium-blue.webp');
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.58)) drop-shadow(0 0 16px rgba(56, 189, 248, 0.35));
 }
@@ -389,6 +391,9 @@
 
 .versus-overlay.vs-searching .vs-real-right-bee { display: none; }
 .versus-overlay.vs-searching .vs-search-slot { display: grid; }
+.versus-overlay.vs-searching .vs-fighter.right .vs-nameplate {
+  margin-top: clamp(-12px, -1.2vh, -4px);
+}
 .versus-overlay.vs-searching .vs-bottom { display: none; }
 .versus-overlay.vs-searching .vs-top-banner,
 .versus-overlay.vs-searching .vs-fighter.left,
