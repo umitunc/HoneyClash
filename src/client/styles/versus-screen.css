@@ -92,29 +92,55 @@
   position: relative;
   z-index: 5;
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
   opacity: 0;
   transform: translateY(-48px);
 }
 .vs-kicker-plate {
-  display: inline-block;
-  padding: clamp(4px, 0.8vh, 6px) clamp(18px, 3vw, 28px);
-  border-radius: 999px;
-  background: linear-gradient(180deg, #3b260b, #1d1205);
-  border: 2.5px solid #ffd166;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 235, 160, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: clamp(290px, 44vw, 480px);
+  padding: clamp(26px, 4vh, 38px) clamp(38px, 5vw, 62px) clamp(14px, 2.2vh, 22px);
+  border: none;
+  border-radius: 0;
+  background: url('/assets/badges/badge-thin-gold.webp') center / 100% 100% no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
   font-family: var(--font-display);
-  font-size: clamp(14px, min(2.6vw, 3vh), 26px);
+  font-size: clamp(14px, min(2.4vw, 2.8vh), 24px);
+  line-height: 1.05;
   letter-spacing: 2px;
-  color: #fff4c2;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  color: #fff9df;
+  text-shadow: 0 2.5px 0 rgba(74, 32, 0, 0.95), 0 0 8px rgba(58, 24, 0, 0.78);
 }
 .vs-top-banner .team-badge {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: fit-content;
-  margin: clamp(4px, 0.9vh, 8px) auto 0;
-  font-size: clamp(11px, 1.6vh, 13px);
-  padding: 4px 16px;
+  min-width: clamp(188px, 24vw, 260px);
+  margin: clamp(-4px, -0.5vh, 0px) auto 0;
+  padding: clamp(10px, 1.5vh, 14px) clamp(26px, 3.2vw, 38px);
+  border: none;
+  border-radius: 0;
+  background: url('/assets/badges/badge-medium-gold.webp') center / 100% 100% no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
+  font-size: clamp(11px, 1.6vh, 13.5px);
+  line-height: 1.05;
+  letter-spacing: 1.2px;
+  color: #fff8dc;
+  text-shadow: 0 2px 0 rgba(74, 32, 0, 0.95), 0 0 6px rgba(58, 24, 0, 0.8);
+}
+.vs-top-banner .team-badge.right {
+  background-image: url('/assets/badges/badge-medium-blue.webp');
+  color: #e8f9ff;
+  text-shadow: 0 2px 0 rgba(6, 36, 72, 0.95), 0 0 6px rgba(4, 24, 48, 0.8);
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.35));
 }
 
 /* Main Stage */
@@ -280,14 +306,19 @@
 .vs-bottom .countdown-number {
   display: inline-grid;
   place-items: center;
-  min-width: clamp(78px, 12vh, 112px);
-  padding: 2px clamp(18px, 3vh, 26px);
-  border-radius: 18px;
-  background: linear-gradient(180deg, rgba(28, 18, 6, 0.88), rgba(14, 9, 3, 0.92));
-  border: 3px solid #ffd166;
-  font-size: clamp(34px, min(6.5vw, 8vh), 68px);
-  line-height: 1.08;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 200, 50, 0.45);
+  width: clamp(92px, 14vh, 134px);
+  min-width: clamp(92px, 14vh, 134px);
+  aspect-ratio: 360 / 384;
+  padding: 20% 0 4%;
+  border: none;
+  border-radius: 0;
+  background: url('/assets/badges/badge-mini-gold.webp') center / 100% 100% no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.65));
+  font-size: clamp(36px, min(6.6vw, 7.6vh), 64px);
+  line-height: 1;
+  color: #fff9df;
+  text-shadow: 0 4px 0 #5f2d00, 0 8px 18px rgba(0, 0, 0, 0.6);
 }
 .vs-bottom .countdown-number.pop {
   animation: vsCountPop 0.36s cubic-bezier(0.22, 1.4, 0.36, 1);
