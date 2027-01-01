@@ -1,11 +1,14 @@
 /* Responsive Viewport & Orientation Rules */
+@media (max-width: 1160px) {
+  .hud-top.sf-hud { width: min(860px, calc(100vw - 24px)); top: 52px; }
+  .raider-alert { top: 186px; }
+  .toast-container { top: 226px; }
+}
+
 @media (max-width: 860px) {
-  .hud-top.sf-hud { width: calc(100vw - 24px); top: 56px; padding: 6px 10px; gap: 8px; }
-  .sf-emblem { width: 38px; height: 38px; font-size: 19px; }
-  .sf-honey-icon { font-size: 24px; }
-  .sf-score { font-size: 20px; }
-  .sf-track { height: 18px; }
-  .timer-pill { font-size: 20px; padding: 4px 12px; }
+  .hud-top.sf-hud { width: calc(100vw - 12px); top: 50px; }
+  .raider-alert { top: 142px; font-size: 13px; padding: 7px 16px; }
+  .toast-container { top: 178px; }
   .honey-frame-center { width: 196px; height: 196px; }
   .v-track { width: 12px; min-height: 48px; }
   .joystick-zone {
