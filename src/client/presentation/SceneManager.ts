@@ -46,7 +46,7 @@ export class SceneManager implements IDisposable {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 0.94;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -56,11 +56,11 @@ export class SceneManager implements IDisposable {
       0.2,
       260,
     );
-    this.camera.position.set(0, 14, 44);
+    this.camera.position.set(0, 11.5, 30);
     this.camera.lookAt(0, 6.2, 0);
 
-    this.scene.background = new THREE.Color(0xcde3b6);
-    this.scene.fog = new THREE.FogExp2(0xd8e6be, 0.011);
+    this.scene.background = new THREE.Color(0x52b2ff);
+    this.scene.fog = null;
 
     this.setupLighting();
     this.scene.add(this.raiderFactory.group);
@@ -81,7 +81,7 @@ export class SceneManager implements IDisposable {
     const envMap = await assets.getMeadowEnvMap(this.renderer);
     if (envMap) {
       this.scene.environment = envMap;
-      this.scene.environmentIntensity = 0.62;
+      this.scene.environmentIntensity = 0.42;
     }
     this.addSkyDome();
 
@@ -120,6 +120,9 @@ export class SceneManager implements IDisposable {
   }
 
   private cameraMode: 'wide' | 'follow' = 'wide';
+  private aimTimer = 0;
+  private aimYaw = 0;
+  private readonly seenStingerIds = new Set<string>();
   private keyBound = false;
 
   getCameraMode(): 'wide' | 'follow' {
@@ -164,21 +167,51 @@ export class SceneManager implements IDisposable {
 
       if (snapshot.phase === 'countdown' || this.cameraMode === 'wide') {
         const orbit = snapshot.phase === 'countdown' ? Math.sin(time * 0.16) * 4 : 0;
-        this._desiredCam.set(orbit, 11.8, 44);
+        this._desiredCam.set(orbit, 9.8, 30);
         this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-8 * dt));
         this._desiredTarget.set(0, 5.2, 0);
         this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-8 * dt));
         this.camera.lookAt(this.camTarget);
       } else {
         const me = snapshot.players[localSide === 'left' ? 0 : 1];
-        this._desiredTarget.set(me.pos.x, me.pos.y + 0.35, me.pos.z);
+
+        for (const s of snapshot.stingers) {
+          if (s.ownerSide === localSide && !this.seenStingerIds.has(s.id)) {
+            this.seenStingerIds.add(s.id);
+            this.aimTimer = 0.65;
+            this.aimYaw = Math.atan2(-s.vel.x, -s.vel.z);
+          }
+        }
+        if (this.seenStingerIds.size > 64) {
+          this.seenStingerIds.clear();
+          for (const s of snapshot.stingers) this.seenStingerIds.add(s.id);
+        }
+
+        if (this.aimTimer > 0) {
+          this.aimTimer = Math.max(0, this.aimTimer - dt);
+        }
+        const aimBlend = this.aimTimer > 0 ? Math.min(1, this.aimTimer * 3.5) : 0;
+
+        // Shortest-angle blend between current camYaw and aimYaw
+        let yawDiff = this.aimYaw - camYaw;
+        while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+        while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+        const effectiveYaw = camYaw + yawDiff * aimBlend * 0.85;
+
+        const aimFwdX = -Math.sin(this.aimYaw);
+        const aimFwdZ = -Math.cos(this.aimYaw);
+        this._desiredTarget.set(
+          me.pos.x + aimFwdX * 2.0 * aimBlend,
+          me.pos.y + 0.35,
+          me.pos.z + aimFwdZ * 2.0 * aimBlend,
+        );
         this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-9 * dt));
 
         const cp = Math.cos(camPitch);
         const sp = Math.sin(camPitch);
-        const dirX = Math.sin(camYaw) * cp;
+        const dirX = Math.sin(effectiveYaw) * cp;
         const dirY = sp;
-        const dirZ = Math.cos(camYaw) * cp;
+        const dirZ = Math.cos(effectiveYaw) * cp;
         const safeDist = this.computeSafeCameraDist(
           this.camTarget.x,
           this.camTarget.y,
@@ -186,7 +219,7 @@ export class SceneManager implements IDisposable {
           dirX,
           dirY,
           dirZ,
-          camDist,
+          camDist * (1 - 0.28 * aimBlend),
         );
 
         this._desiredCam.set(
@@ -210,7 +243,7 @@ export class SceneManager implements IDisposable {
       // Wide lobby showcase framing both players' trees (left & right)
       this.effects.sync([], dt, time);
       const orbit = Math.sin(time * 0.16) * 5;
-      this.camera.position.set(orbit, 13.5 + Math.sin(time * 0.25) * 0.9, 44);
+      this.camera.position.set(orbit, 11.2 + Math.sin(time * 0.25) * 0.9, 30);
       this.camera.lookAt(0, 6.2, 0);
     }
 
@@ -286,10 +319,10 @@ export class SceneManager implements IDisposable {
   }
 
   private setupLighting(): void {
-    const hemi = new THREE.HemisphereLight(0xfff6dd, 0x3b5f24, 0.95);
+    const hemi = new THREE.HemisphereLight(0xe6f4ff, 0x2f5e1c, 0.68);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff0d0, 2.3);
+    const sun = new THREE.DirectionalLight(0xfff2d6, 1.65);
     sun.position.set(-22, 34, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -302,7 +335,7 @@ export class SceneManager implements IDisposable {
     sun.shadow.bias = -0.0008;
     this.scene.add(sun);
 
-    const rim = new THREE.DirectionalLight(0xffd089, 0.85);
+    const rim = new THREE.DirectionalLight(0xffd089, 0.45);
     rim.position.set(24, 18, -22);
     this.scene.add(rim);
   }
@@ -316,9 +349,9 @@ export class SceneManager implements IDisposable {
       fragmentShader: `varying vec3 vPos;
         void main() {
           float h = clamp(normalize(vPos).y, 0.0, 1.0);
-          vec3 horizon = vec3(0.95, 0.90, 0.72);
-          vec3 mid = vec3(0.58, 0.78, 0.88);
-          vec3 zenith = vec3(0.32, 0.58, 0.84);
+          vec3 horizon = vec3(0.62, 0.87, 1.00);
+          vec3 mid = vec3(0.24, 0.66, 0.98);
+          vec3 zenith = vec3(0.08, 0.42, 0.92);
           vec3 col = mix(horizon, mid, smoothstep(0.0, 0.35, h));
           col = mix(col, zenith, smoothstep(0.35, 0.95, h));
           gl_FragColor = vec4(col, 1.0);
