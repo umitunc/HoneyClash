@@ -6,67 +6,80 @@
   .sf-score { font-size: 20px; }
   .sf-track { height: 18px; }
   .timer-pill { font-size: 20px; padding: 4px 12px; }
-  .pollen-panel { width: 210px; }
-  .flower-legend { display: none; }
-  .action-btn { padding: 10px 12px; }
-  .action-title { font-size: 14px; }
-  .action-ms { font-size: 20px; }
+  .honey-frame-center { width: 196px; height: 196px; }
+  .v-track { width: 12px; min-height: 48px; }
+  .action-btn {
+    width: 172px;
+    height: 66px;
+    padding: 0 12px 3px 35%;
+  }
+  .action-key {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+    top: -6px;
+    left: 6px;
+  }
+  .action-title { font-size: 14px; -webkit-text-stroke: 1.8px #2b1200; }
+  .action-sub { font-size: 9.5px; }
   .btn-icon { width: 40px; height: 40px; }
   .ui-icon { font-size: 21px; }
 }
 
 @media (max-width: 640px) {
   .hud-bottom-left {
-    left: 10px;
-    bottom: 84px;
-    right: 62px;
+    left: 0;
+    bottom: 70px;
+    right: auto;
   }
-  .pollen-panel {
-    width: 100%;
-    max-width: 240px;
-    padding: 9px 11px;
-    border-radius: 14px;
+  .pollen-panel.honey-hud-shell {
+    margin: 0 0 0 -6px;
   }
-  .hp-row, .pollen-header {
-    font-size: 12.5px;
-    margin-bottom: 4px;
+  .honey-frame-center {
+    width: 162px;
+    height: 162px;
   }
-  .hp-track { height: 8px; }
-  .pollen-track { height: 10px; }
+  .honey-frame-inner {
+    padding: 25% 18% 20%;
+  }
+  .v-bar-col {
+    flex: 0 0 18px;
+    gap: 2px;
+  }
+  .v-bar-icon .material-symbols-rounded { font-size: 13px; }
+  .v-track { width: 10px; min-height: 40px; }
+  .v-bar-val { font-size: 10px; -webkit-text-stroke: 2px #381800; }
   .inline-ms { font-size: 16px; }
 
   .hud-bottom-right {
-    left: 10px;
-    right: 10px;
+    left: 8px;
+    right: 8px;
     bottom: 10px;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    gap: 6px;
     align-items: stretch;
   }
   .action-btn {
-    padding: 9px 6px;
-    border-radius: 14px;
-    gap: 4px;
-    justify-content: center;
-    text-align: center;
+    width: 100%;
+    height: 50px;
+    padding: 0 6px 2px 33%;
+    justify-content: flex-start;
+    text-align: left;
   }
   .action-key { display: none; }
   .action-copy {
-    align-items: center;
-    text-align: center;
+    align-items: flex-start;
+    text-align: left;
   }
   .action-title {
-    font-size: 12px;
-    letter-spacing: 0.3px;
+    font-size: 11px;
+    letter-spacing: 0.2px;
     white-space: nowrap;
-  }
-  .action-ms {
-    font-size: 17px;
-    margin-right: 3px;
+    -webkit-text-stroke: 1.5px #2b1200;
   }
   .action-sub {
-    font-size: 9.5px;
+    font-size: 8.5px;
     white-space: nowrap;
   }
   .icon-actions {

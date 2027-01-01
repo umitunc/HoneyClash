@@ -134,16 +134,55 @@
     </div>
   </section>
 
-  <!-- 3-2-1 Countdown Overlay -->
-  <section id="countdown-overlay" class="overlay overlay-clear hidden">
-    <div class="countdown-box">
+  <!-- Dramatic Animated Versus & 3-2-1 Countdown Overlay -->
+  <section id="countdown-overlay" class="overlay versus-overlay hidden">
+    <div class="vs-bg" aria-hidden="true">
+      <div class="vs-half left"><div class="vs-hex"></div></div>
+      <div class="vs-half right"><div class="vs-hex"></div></div>
+      <div class="vs-rays"></div>
+      <div class="vs-slash"></div>
+    </div>
+
+    <div class="vs-top-banner">
+      <div class="vs-kicker-plate">HIVE ARENA · VERSUS</div>
       <div id="team-assign-badge" class="team-badge" data-i18n="team.left">LEFT HIVE (GOLD)</div>
-      <div class="countdown-versus">
-        <img class="cv-bee left" src="/assets/logo/left-bee.webp" alt="" />
-        <div id="countdown-number" class="countdown-number">3</div>
-        <img class="cv-bee right" src="/assets/logo/right-bee.webp" alt="" />
+    </div>
+
+    <div class="vs-stage">
+      <div class="vs-fighter left">
+        <div class="vs-emblem-frame">
+          <div class="vs-aura"></div>
+          <img class="cv-bee left" src="/assets/logo/left-bee.webp" alt="Yellow Bee" />
+        </div>
+        <div class="vs-nameplate">
+          <span class="vs-role">PLAYER 1 · GOLD</span>
+          <strong id="vs-left-name" class="vs-name">HoneyBee</strong>
+        </div>
       </div>
-      <div id="countdown-names" class="countdown-names"></div>
+
+      <div class="vs-center">
+        <img class="vs-emblem-img" src="/assets/logo/versus.webp" alt="VS" />
+      </div>
+
+      <div class="vs-fighter right">
+        <div class="vs-emblem-frame">
+          <div class="vs-aura"></div>
+          <img class="cv-bee right vs-real-right-bee" src="/assets/logo/right-bee.webp" alt="Blue Bee" />
+          <div class="vs-search-slot" aria-hidden="true">
+            <span class="vs-qmark">?</span>
+            <span class="material-symbols-rounded vs-lens">search</span>
+          </div>
+        </div>
+        <div class="vs-nameplate">
+          <span class="vs-role">PLAYER 2 · BLUE</span>
+          <strong id="vs-right-name" class="vs-name">Challenger</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="vs-bottom">
+      <div id="countdown-number" class="countdown-number">3</div>
+      <div id="countdown-names" class="countdown-names sr-only"></div>
     </div>
   </section>
 
@@ -202,61 +241,65 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <!-- Bottom Left: HP Bar + Big Pollen Basket Gauge -->
+    <!-- Bottom Left: Honey Frame with Integrated HP & Pollen Gauges -->
     <div class="hud-bottom-left">
-      <div class="pollen-panel">
-        <div class="hp-row">
-          <span class="label-with-icon"><span class="material-symbols-rounded inline-ms">favorite</span><span data-i18n="hud.hpLabel">HEALTH</span></span>
-          <span id="hp-value">100 / 100</span>
-        </div>
-        <div class="hp-track">
-          <div id="hp-fill" class="hp-fill"></div>
-        </div>
-        <div class="pollen-header" style="margin-top:10px">
-          <span class="label-with-icon"><span class="material-symbols-rounded inline-ms">local_florist</span><span id="pollen-label" data-i18n="hud.pollenLabel">POLLEN BASKET</span></span>
-          <span id="pollen-value">0 / 100</span>
-        </div>
-        <div class="pollen-track">
-          <div id="pollen-fill" class="pollen-fill"></div>
-        </div>
-        <div class="flower-legend">
-          <span class="leg daisy" data-i18n="hud.flowerDaisy">Daisy 1x</span>
-          <span class="leg lavender" data-i18n="hud.flowerLavender">Lavender 1.5x</span>
-          <span class="leg poppy" data-i18n="hud.flowerPoppy">Poppy 2x</span>
-          <span class="leg sunflower" data-i18n="hud.flowerSunflower">Sunflower 3x</span>
-        </div>
-      </div>
       <div id="controls-panel" class="controls-panel hidden">
         <div data-i18n="hud.controls1">WASD Fly · Shift Turbo</div>
         <div data-i18n="hud.controls2">Space/E Up · C/Q Down</div>
         <div data-i18n="hud.controls3">F Land on Flower · G Return to Hive (Turbo)</div>
         <div data-i18n="hud.controls4">X / Right Click: Sting · Drag Mouse: Camera</div>
       </div>
+      <div class="pollen-panel honey-hud-shell">
+        <div class="honey-frame-center">
+          <img class="honey-frame-bg" src="/assets/hud/honey-frame.png" alt="" draggable="false" />
+          <div class="honey-frame-inner">
+            <div class="v-bar-col">
+              <span class="v-bar-icon hp-icon"><span class="material-symbols-rounded">favorite</span></span>
+              <div class="v-track hp-track">
+                <div id="hp-fill" class="v-fill hp-fill"></div>
+              </div>
+              <span id="hp-value" class="v-bar-val hp-val">100</span>
+            </div>
+
+            <img id="hud-bee-avatar" class="honey-frame-bee" src="/assets/logo/left-bee.webp" alt="Bee" draggable="false" />
+
+            <div class="v-bar-col">
+              <span class="v-bar-icon pollen-icon"><span class="material-symbols-rounded">local_florist</span></span>
+              <div class="v-track pollen-track">
+                <div id="pollen-fill" class="v-fill pollen-fill"></div>
+              </div>
+              <span id="pollen-value" class="v-bar-val pollen-val">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Bottom Right: Studio Action Dock -->
     <div class="hud-bottom-right">
-      <button id="btn-hud-home" type="button" class="action-btn home ready" data-i18n-title="action.homeTitle" title="Return Home (G)">
-        <div class="action-progress" id="home-boost-fill"></div>
+      <button id="btn-hud-home" type="button" class="action-btn sprite-btn home ready" data-i18n-title="action.homeTitle" title="Return Home (G)">
+        <span class="action-progress-wrap" aria-hidden="true">
+          <span class="action-progress" id="home-boost-fill"></span>
+        </span>
         <span class="action-key">G</span>
         <div class="action-copy">
-          <span class="action-title"><span class="material-symbols-rounded action-ms">home</span><span data-i18n="action.homeTitle">RETURN HOME</span></span>
+          <span class="action-title"><span data-i18n="action.homeTitle">RETURN HOME</span></span>
           <span id="home-boost-status" class="action-sub" data-i18n="action.homeReady">TURBO READY!</span>
         </div>
       </button>
 
-      <button id="btn-hud-land" type="button" class="action-btn land" data-i18n-title="action.landTitle" title="Land on Flower (F)">
+      <button id="btn-hud-land" type="button" class="action-btn sprite-btn land" data-i18n-title="action.landTitle" title="Land on Flower (F)">
         <span class="action-key">F</span>
         <div class="action-copy">
-          <span class="action-title"><span class="material-symbols-rounded action-ms">local_florist</span><span data-i18n="action.landTitle">LAND</span></span>
+          <span class="action-title"><span data-i18n="action.landTitle">LAND</span></span>
           <span class="action-sub" data-i18n="action.landSub">FLOWER</span>
         </div>
       </button>
 
-      <button id="sting-chip" type="button" class="action-btn sting ready" data-i18n-title="action.stingTitle" title="Sting (X)">
+      <button id="sting-chip" type="button" class="action-btn sprite-btn sting ready" data-i18n-title="action.stingTitle" title="Sting (X)">
         <span class="action-key">X</span>
         <div class="action-copy">
-          <span class="action-title"><span class="material-symbols-rounded action-ms">bolt</span><span data-i18n="action.stingTitle">STING</span></span>
+          <span class="action-title"><span data-i18n="action.stingTitle">STING</span></span>
           <span id="sting-status" class="action-sub" data-i18n="action.stingReady">READY</span>
         </div>
       </button>
@@ -279,9 +322,9 @@
         <button id="touch-up" type="button" class="touch-btn small">▲</button>
         <button id="touch-down" type="button" class="touch-btn small">▼</button>
       </div>
-      <button id="touch-home" type="button" class="touch-btn home" data-i18n="touch.home">HIVE</button>
-      <button id="touch-land" type="button" class="touch-btn land" data-i18n="touch.land">LAND</button>
-      <button id="touch-sting" type="button" class="touch-btn sting" data-i18n="touch.sting">STING</button>
+      <button id="touch-home" type="button" class="touch-btn sprite-circle home"><span class="touch-label" data-i18n="touch.home">HIVE</span></button>
+      <button id="touch-land" type="button" class="touch-btn sprite-circle land"><span class="touch-label" data-i18n="touch.land">LAND</span></button>
+      <button id="touch-sting" type="button" class="touch-btn sprite-circle sting"><span class="touch-label" data-i18n="touch.sting">STING</span></button>
     </div>
   </div>
 
