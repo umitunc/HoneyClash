@@ -7,7 +7,7 @@ export interface Vec3 {
 export type TeamSide = 'left' | 'right';
 export type MatchPhase = 'waiting' | 'countdown' | 'playing' | 'finished';
 export type FlowerKind = 'daisy' | 'lavender' | 'poppy' | 'sunflower';
-export type RaiderPhase = 'climbing' | 'reaching' | 'stealing' | 'stung' | 'escaped';
+export type RaiderPhase = 'approaching' | 'climbing' | 'reaching' | 'stealing' | 'stung' | 'escaped';
 
 export interface PlayerInput {
   moveForward: number; // -1..1
@@ -135,6 +135,15 @@ export type GameEvent =
   | { type: 'sting_fired'; ownerId: string; side: TeamSide; pos: Vec3 }
   | { type: 'raider_spawn'; targetSide: TeamSide; raiderId: string }
   | { type: 'raider_stung'; side: TeamSide; bonus: number; pos: Vec3 }
+  | {
+      type: 'bee_stung';
+      attackerSide: TeamSide;
+      victimSide: TeamSide;
+      damage: number;
+      victimHp: number;
+      attackerHpLoss: number;
+      pos: Vec3;
+    }
   | {
       type: 'bee_killed';
       killerSide: TeamSide;

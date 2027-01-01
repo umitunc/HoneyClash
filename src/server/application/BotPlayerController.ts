@@ -11,16 +11,26 @@ import type {
 
 import type { BotDifficulty } from '../../shared/protocol/messages.js';
 
-const BOT_PROFILES: Record<BotDifficulty, { speedScale: number; bankAt: number; turboDist: number; defend: boolean }> = {
-  easy: { speedScale: 0.58, bankAt: 45, turboDist: 99, defend: false },
-  normal: { speedScale: 0.85, bankAt: 62, turboDist: 9, defend: true },
-  hard: { speedScale: 1.0, bankAt: 75, turboDist: 4, defend: true },
+const BOT_PROFILES: Record<
+  BotDifficulty,
+  { speedScale: number; bankAt: number; turboDist: number; defend: boolean; stingRange: number; healAtHp: number }
+> = {
+  easy: { speedScale: 0.58, bankAt: 45, turboDist: 99, defend: false, stingRange: 4.5, healAtHp: 35 },
+  normal: { speedScale: 0.85, bankAt: 62, turboDist: 9, defend: true, stingRange: 6.0, healAtHp: 40 },
+  hard: { speedScale: 1.0, bankAt: 75, turboDist: 4, defend: true, stingRange: 7.5, healAtHp: 45 },
 };
 
 export class BotPlayerController implements IPlayerController {
   readonly isBot = true;
   private targetFlowerId: string | null = null;
-  private readonly profile: { speedScale: number; bankAt: number; turboDist: number; defend: boolean };
+  private readonly profile: {
+    speedScale: number;
+    bankAt: number;
+    turboDist: number;
+    defend: boolean;
+    stingRange: number;
+    healAtHp: number;
+  };
 
   constructor(
     readonly id: string,
@@ -33,7 +43,40 @@ export class BotPlayerController implements IPlayerController {
 
   getInput(snapshot: MatchSnapshot, _dt: number): PlayerInput {
     const me = snapshot.players[this.side === 'left' ? 0 : 1];
+    const opponent = snapshot.players[this.side === 'left' ? 1 : 0];
     const hive = snapshot.hives[this.side === 'left' ? 0 : 1];
+
+    // Priority 0: Retaliate if the opponent bee comes within stinging range
+    if (
+      me.respawnTimer <= 0 &&
+      me.stunTimer <= 0 &&
+      opponent.respawnTimer <= 0 &&
+      me.stingCooldown <= 0 &&
+      me.hp > GAMEPLAY_CONSTANTS.stingOpponentSelfHpCost &&
+      dist(me.pos, opponent.pos) <= this.profile.stingRange
+    ) {
+      const aimYaw = Math.atan2(
+        -(opponent.pos.x - me.pos.x),
+        -(opponent.pos.z - me.pos.z),
+      );
+      const horizD = Math.hypot(opponent.pos.x - me.pos.x, opponent.pos.z - me.pos.z);
+      const aimPitch = clamp(
+        Math.atan2(opponent.pos.y - me.pos.y, Math.max(0.5, horizD)),
+        -0.7,
+        0.7,
+      );
+      return {
+        moveForward: 0,
+        moveRight: 0,
+        moveUp: 0,
+        turbo: false,
+        landPressed: false,
+        stingPressed: true,
+        returnHomePressed: false,
+        cameraYaw: aimYaw,
+        aimPitch,
+      };
+    }
 
     // Priority 1: Defend own hive if a raider is climbing or stealing!
     const threat = this.profile.defend
@@ -75,8 +118,10 @@ export class BotPlayerController implements IPlayerController {
       };
     }
 
-    // Priority 2: Bank pollen at own hive when bag is well filled or match almost ends
+    // Priority 2: Bank pollen or retreat to own hive to heal when low on HP
+    const shouldHeal = me.hp <= this.profile.healAtHp && me.hp < me.maxHp;
     const shouldBank =
+      shouldHeal ||
       me.carriedPollen >= this.profile.bankAt ||
       (snapshot.timeRemaining < 10 && me.carriedPollen >= 18);
     if (shouldBank) {

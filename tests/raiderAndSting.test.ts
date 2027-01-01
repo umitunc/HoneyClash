@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BotPlayerController } from '../src/server/application/BotPlayerController.js';
 import { GAMEPLAY_CONSTANTS } from '../src/shared/config/gameConfig.js';
 import type { PlayerInput } from '../src/shared/domain/types.js';
 import { MatchEngine } from '../src/shared/simulation/MatchEngine.js';
@@ -84,7 +85,7 @@ describe('RaiderSystem & Hand Stinging', () => {
     );
   });
 
-  it('launches stinger from bee tail, kills opponent bee on hit, and reduces shooter HP', () => {
+  it('launches stinger from bee tail, damages opponent HP without instant kill, and kills on depletion', () => {
     const engine = new MatchEngine(
       { id: 'p1', name: 'SolArı', side: 'left' },
       { id: 'p2', name: 'SağArı', side: 'right' },
@@ -105,7 +106,7 @@ describe('RaiderSystem & Hand Stinging', () => {
     const aimYaw = Math.atan2(-dx, -dz);
     const aimPitch = Math.atan2(dy, Math.max(0.1, Math.hypot(dx, dz)));
 
-    let killedEvent = false;
+    let stungEvent = false;
     let tailSpawnedBehind = false;
     for (let i = 0; i < 45; i++) {
       const events = engine.step(
@@ -117,19 +118,132 @@ describe('RaiderSystem & Hand Stinging', () => {
           // Tail launch: spawns behind p1 along -forward
           tailSpawnedBehind = Math.hypot(e.pos.x - p1.pos.x, e.pos.z - p1.pos.z) > 1.0;
         }
-        if (e.type === 'bee_killed' && e.victimSide === 'right') {
-          killedEvent = true;
+        if (e.type === 'bee_stung' && e.victimSide === 'right') {
+          stungEvent = true;
         }
       }
-      if (killedEvent) break;
+      if (stungEvent) break;
     }
 
     expect(tailSpawnedBehind).toBe(true);
-    expect(killedEvent).toBe(true);
+    expect(stungEvent).toBe(true);
     const after = engine.getSnapshot();
-    expect(after.players[1].hp).toBe(0);
-    expect(after.players[1].respawnTimer).toBeGreaterThan(0);
+    expect(after.players[1].hp).toBe(100 - GAMEPLAY_CONSTANTS.beeStingDamage);
+    expect(after.players[1].respawnTimer).toBe(0);
     expect(after.players[0].hp).toBe(100 - GAMEPLAY_CONSTANTS.stingOpponentSelfHpCost);
-    expect(after.players[0].kills).toBe(1);
+    expect(after.players[0].kills).toBe(0);
+  });
+
+  it('damages opponent immediately when firing at very close range and kills only when HP hits 0', () => {
+    const engine = new MatchEngine(
+      { id: 'p1', name: 'SolArı', side: 'left' },
+      { id: 'p2', name: 'SağArı', side: 'right' },
+      60,
+    );
+    startMatch(engine);
+
+    // Fly p1 and p2 toward each other until very close (within beeCloseStingRadius)
+    for (let i = 0; i < 120; i++) {
+      const snap = engine.getSnapshot();
+      const d = Math.hypot(
+        snap.players[0].pos.x - snap.players[1].pos.x,
+        snap.players[0].pos.y - snap.players[1].pos.y,
+        snap.players[0].pos.z - snap.players[1].pos.z,
+      );
+      if (d <= GAMEPLAY_CONSTANTS.beeCloseStingRadius - 0.5) break;
+      const dx = snap.players[1].pos.x - snap.players[0].pos.x;
+      const dz = snap.players[1].pos.z - snap.players[0].pos.z;
+      engine.step(
+        [
+          { ...IDLE, moveForward: 1, turbo: true, cameraYaw: Math.atan2(-dx, -dz) },
+          { ...IDLE, moveForward: 1, turbo: true, cameraYaw: Math.atan2(dx, dz) },
+        ],
+        1 / 30,
+      );
+    }
+
+    const closeSnap = engine.getSnapshot();
+    const d = Math.hypot(
+      closeSnap.players[0].pos.x - closeSnap.players[1].pos.x,
+      closeSnap.players[0].pos.y - closeSnap.players[1].pos.y,
+      closeSnap.players[0].pos.z - closeSnap.players[1].pos.z,
+    );
+    expect(d).toBeLessThanOrEqual(GAMEPLAY_CONSTANTS.beeCloseStingRadius);
+
+    // Fire intentionally facing the wrong direction (aiming away)
+    const events = engine.step(
+      [{ ...IDLE, stingPressed: true, cameraYaw: Math.PI, aimPitch: -0.6 }, IDLE],
+      1 / 30,
+    );
+    expect(events.some((e) => e.type === 'bee_stung' && e.victimSide === 'right')).toBe(true);
+    expect(engine.getSnapshot().players[1].hp).toBe(100 - GAMEPLAY_CONSTANTS.beeStingDamage);
+    expect(engine.getSnapshot().players[1].respawnTimer).toBe(0);
+  });
+
+  it('regenerates HP when staying near own hive even without pollen', () => {
+    const engine = new MatchEngine(
+      { id: 'p1', name: 'SolArı', side: 'left' },
+      { id: 'p2', name: 'SağArı', side: 'right' },
+      60,
+    );
+    startMatch(engine);
+
+    // Damage p1 by firing a close-range sting at p2 (costs p1 self HP)
+    const before = engine.getSnapshot();
+    const dx = before.players[1].pos.x - before.players[0].pos.x;
+    const dy = before.players[1].pos.y - before.players[0].pos.y;
+    const dz = before.players[1].pos.z - before.players[0].pos.z;
+    const aimYaw = Math.atan2(-dx, -dz);
+    const aimPitch = Math.atan2(dy, Math.max(0.1, Math.hypot(dx, dz)));
+    for (let i = 0; i < 40; i++) {
+      const ev = engine.step(
+        [{ ...IDLE, stingPressed: i === 0, cameraYaw: aimYaw, aimPitch }, IDLE],
+        1 / 30,
+      );
+      if (ev.some((e) => e.type === 'bee_stung')) break;
+    }
+
+    const damagedHp = engine.getSnapshot().players[0].hp;
+    expect(damagedHp).toBeLessThan(100);
+
+    // Return p1 home using the starting homeBoost charge
+    for (let i = 0; i < 90; i++) {
+      engine.step([{ ...IDLE, returnHomePressed: i === 0 }, IDLE], 1 / 30);
+    }
+
+    const healedHp = engine.getSnapshot().players[0].hp;
+    expect(healedHp).toBeGreaterThan(damagedHp);
+  });
+
+  it('bot retaliates and stings opponent when opponent comes within close range', () => {
+    const engine = new MatchEngine(
+      { id: 'p1', name: 'SolArı', side: 'left' },
+      { id: 'p2', name: 'BotArı', side: 'right', isBot: true },
+      60,
+    );
+    const bot = new BotPlayerController('p2', 'BotArı', 'right', 'normal');
+    startMatch(engine);
+
+    let botStungPlayer = false;
+    for (let i = 0; i < 150; i++) {
+      const snap = engine.getSnapshot();
+      const dx = snap.players[1].pos.x - snap.players[0].pos.x;
+      const dz = snap.players[1].pos.z - snap.players[0].pos.z;
+      const p1Input: PlayerInput = {
+        ...IDLE,
+        moveForward: 1,
+        turbo: true,
+        cameraYaw: Math.atan2(-dx, -dz),
+      };
+      const botInput = bot.getInput(snap, 1 / 30);
+      const events = engine.step([p1Input, botInput], 1 / 30);
+      if (events.some((e) => e.type === 'bee_stung' && e.victimSide === 'left')) {
+        botStungPlayer = true;
+        break;
+      }
+    }
+
+    expect(botStungPlayer).toBe(true);
+    expect(engine.getSnapshot().players[0].hp).toBeLessThan(100);
   });
 });

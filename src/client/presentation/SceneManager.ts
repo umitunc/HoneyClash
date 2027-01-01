@@ -112,6 +112,9 @@ export class SceneManager implements IDisposable {
     if (event.type === 'raider_stung') {
       this.effects.spawnBurst(event.pos, 0xff7718);
       this.shakeStrength = 0.55;
+    } else if (event.type === 'bee_stung') {
+      this.effects.spawnBurst(event.pos, 0xff9f0a);
+      this.shakeStrength = Math.max(this.shakeStrength, 0.4);
     } else if (event.type === 'bee_killed') {
       this.effects.spawnBurst(event.pos, 0xff3b30);
       this.shakeStrength = 0.65;

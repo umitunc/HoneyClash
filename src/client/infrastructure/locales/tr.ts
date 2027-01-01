@@ -83,6 +83,8 @@ export const tr: Record<TranslationKey, string> = {
   'toast.honeyBanked': '+{amount} Bal Kovanına Eklendi!',
   'toast.raiderSpawn': 'Kovanına Hırsız Tırmanıyor! Elini Sok!',
   'toast.raiderStung': 'El Sokuldu! +{bonus} Bal Bonusu!',
+  'toast.beeStungByMe': 'Rakip Sokuldu! (-{damage} Can, Kalan: {hp})',
+  'toast.beeStungMe': 'Rakip Seni Soktu! (-{damage} Can)',
   'toast.beeKilledByMe': 'Rakip Vuruldu! (-{hp} Can)',
   'toast.beeKilledMe': 'Vuruldun! Kovanında yeniden doğuyorsun...',
   'toast.homeBoost': 'KOVANA TURBO DÖNÜŞ!',

@@ -7,6 +7,7 @@ import { KeyboardMouseInput } from '../infrastructure/KeyboardMouseInput.js';
 import { TouchInputAdapter } from '../infrastructure/TouchInputAdapter.js';
 import { WsGameClient } from '../infrastructure/WsGameClient.js';
 import { SceneManager } from '../presentation/SceneManager.js';
+import { DevPanel } from '../presentation/DevPanel.js';
 import { UiController } from '../presentation/UiController.js';
 import { AudioEngine } from './AudioEngine.js';
 import { SnapshotInterpolator } from './SnapshotInterpolator.js';
@@ -16,6 +17,7 @@ export class GameApp {
   private readonly audio = new AudioEngine();
   private readonly interpolator = new SnapshotInterpolator();
   private readonly sceneManager: SceneManager;
+  private readonly devPanel: DevPanel;
   private readonly kbInput: KeyboardMouseInput;
   private readonly touchInput: TouchInputAdapter;
   private readonly ws: WsGameClient;
@@ -38,6 +40,7 @@ export class GameApp {
 
   constructor(canvas: HTMLCanvasElement) {
     this.sceneManager = new SceneManager(canvas);
+    this.devPanel = new DevPanel(this.sceneManager);
     this.ui = new UiController({
       onQuickMatch: (name, durationSec) => {
         this.audio.unlock();
@@ -144,6 +147,7 @@ export class GameApp {
     this.kbInput.dispose();
     this.touchInput.dispose();
     this.sceneManager.dispose();
+    this.devPanel.dispose();
     this.assets.dispose();
   }
 
@@ -266,6 +270,19 @@ export class GameApp {
         if (evt.side === this.localSide) {
           this.audio.playRaiderStung();
           this.ui.pushToast(i18n.t('toast.raiderStung', { bonus: evt.bonus }));
+        }
+        break;
+      case 'bee_stung':
+        if (evt.attackerSide === this.localSide) {
+          this.audio.playBeeStung(true);
+          this.ui.pushToast(
+            i18n.t('toast.beeStungByMe', { damage: evt.damage, hp: evt.victimHp }),
+          );
+        } else if (evt.victimSide === this.localSide) {
+          this.audio.playBeeStung(false);
+          this.ui.pushToast(
+            i18n.t('toast.beeStungMe', { damage: evt.damage }),
+          );
         }
         break;
       case 'bee_killed':

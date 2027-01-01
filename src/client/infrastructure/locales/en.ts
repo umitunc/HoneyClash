@@ -81,6 +81,8 @@ export const en = {
   'toast.honeyBanked': '+{amount} Honey banked to your hive!',
   'toast.raiderSpawn': 'A honey raider is climbing your tree! Sting the hand!',
   'toast.raiderStung': 'Hand Stung! +{bonus} Honey Bonus!',
+  'toast.beeStungByMe': 'Opponent Stung! (-{damage} HP, {hp} left)',
+  'toast.beeStungMe': 'You were stung! (-{damage} HP)',
   'toast.beeKilledByMe': 'Opponent Eliminated! (-{hp} HP)',
   'toast.beeKilledMe': 'You were stung! Respawning at your hive...',
   'toast.homeBoost': 'TURBO RETURN TO HIVE!',

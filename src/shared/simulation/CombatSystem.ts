@@ -1,5 +1,5 @@
 import { GAMEPLAY_CONSTANTS } from '../config/gameConfig.js';
-import { aimDir, dist, forwardFromYaw, normalize } from '../domain/math.js';
+import { aimDir, dist, forwardFromYaw, normalize, pointToSegmentDist } from '../domain/math.js';
 import type {
   GameEvent,
   HiveState,
@@ -19,6 +19,7 @@ export class CombatSystem {
     stingers: StingerState[],
     emit: (event: GameEvent) => void,
     raiders: RaiderState[] = [],
+    opponent?: PlayerState,
   ): void {
     if (
       !input.stingPressed ||
@@ -44,17 +45,51 @@ export class CombatSystem {
       z: player.pos.z - fwd.z * 1.38,
     };
 
-    // Default dramatic auto-aim toward an active raider attacking our hive
+    // Priority 1: dramatic auto-aim toward an active raider attacking our hive
     const threat = raiders.find(
       (r) => r.targetSide === player.side && r.phase !== 'stung' && r.phase !== 'escaped',
     );
     let dir: { x: number; y: number; z: number };
+    const opponentAlive = opponent !== undefined && opponent.respawnTimer <= 0;
+    const distToOpponent = opponentAlive ? dist(player.pos, opponent.pos) : Infinity;
+
     if (threat) {
-      const dx = threat.handPos.x - tailPos.x;
-      const dy = threat.handPos.y - tailPos.y;
-      const dz = threat.handPos.z - tailPos.z;
-      dir = normalize({ x: dx, y: dy, z: dz });
-      player.yaw = Math.atan2(-dx, -dz);
+      dir = normalize({
+        x: threat.handPos.x - tailPos.x,
+        y: threat.handPos.y - tailPos.y,
+        z: threat.handPos.z - tailPos.z,
+      });
+    } else if (opponentAlive && distToOpponent <= GAMEPLAY_CONSTANTS.beeCloseStingRadius) {
+      // Close-range guaranteed direct hit (no tail-offset miss or tunneling!)
+      dir = normalize({
+        x: opponent.pos.x - player.pos.x,
+        y: opponent.pos.y - player.pos.y,
+        z: opponent.pos.z - player.pos.z,
+      });
+      player.vel.x -= dir.x * 3.2;
+      player.vel.y += 1.1;
+      player.vel.z -= dir.z * 3.2;
+      emit({
+        type: 'sting_fired',
+        ownerId: player.id,
+        side: player.side,
+        pos: { ...tailPos },
+      });
+      this.applyOpponentHit(player, opponent, dir, emit);
+      return;
+    } else if (opponentAlive && distToOpponent <= GAMEPLAY_CONSTANTS.beeHomingRadius * 1.4) {
+      // Soft aim-assist toward nearby opponent bee
+      const hasMove = Math.abs(input.moveForward) > 0.01 || Math.abs(input.moveRight) > 0.01;
+      const baseDir = hasMove
+        ? aimDir(player.yaw, player.pitch)
+        : aimDir(input.cameraYaw, input.aimPitch);
+      const toOpp = normalize({
+        x: opponent.pos.x - tailPos.x,
+        y: opponent.pos.y - tailPos.y,
+        z: opponent.pos.z - tailPos.z,
+      });
+      const dot = baseDir.x * toOpp.x + baseDir.y * toOpp.y + baseDir.z * toOpp.z;
+      dir = dot > 0.35 ? toOpp : baseDir;
     } else {
       const hasMove = Math.abs(input.moveForward) > 0.01 || Math.abs(input.moveRight) > 0.01;
       dir = hasMove
@@ -105,40 +140,42 @@ export class CombatSystem {
         continue;
       }
 
-      // Gentle magnetic homing assist toward nearby active raider hands
+      const shooter = s.ownerSide === 'left' ? players[0] : players[1];
+      const opponent = s.ownerSide === 'left' ? players[1] : players[0];
+
+      // Gentle magnetic homing assist toward nearby active raider hands or opponent bee
       const targetRaider = this.findHomingRaider(s, raiders);
       if (targetRaider) {
-        const toHand = normalize({
-          x: targetRaider.handPos.x - s.pos.x,
-          y: targetRaider.handPos.y - s.pos.y,
-          z: targetRaider.handPos.z - s.pos.z,
-        });
-        const steer = Math.min(1, dt * 11);
-        const speed = GAMEPLAY_CONSTANTS.stingSpeed;
-        s.vel.x += (toHand.x * speed - s.vel.x) * steer;
-        s.vel.y += (toHand.y * speed - s.vel.y) * steer;
-        s.vel.z += (toHand.z * speed - s.vel.z) * steer;
+        this.steerToward(s, targetRaider.handPos, dt, 11);
+      } else if (
+        opponent.respawnTimer <= 0 &&
+        dist(s.pos, opponent.pos) <= GAMEPLAY_CONSTANTS.beeHomingRadius
+      ) {
+        this.steerToward(s, opponent.pos, dt, 9.5);
       } else {
         s.vel.y -= GAMEPLAY_CONSTANTS.stingGravity * dt;
       }
 
+      const prevPos = { x: s.pos.x, y: s.pos.y, z: s.pos.z };
       s.pos.x += s.vel.x * dt;
       s.pos.y += s.vel.y * dt;
       s.pos.z += s.vel.z * dt;
 
-      // 1) Check hit against raider hands
+      // 1) Check hit against raider hands (swept segment prevents tunneling)
       let consumed = false;
       for (const raider of raiders) {
         if (raider.phase === 'stung' || raider.phase === 'escaped') continue;
-        if (dist(s.pos, raider.handPos) <= GAMEPLAY_CONSTANTS.raiderHandHitRadius) {
+        if (
+          pointToSegmentDist(raider.handPos, prevPos, s.pos) <=
+          GAMEPLAY_CONSTANTS.raiderHandHitRadius
+        ) {
           if (raiderSystem.markStung(raider)) {
-            const owner = s.ownerSide === 'left' ? players[0] : players[1];
             const ownerHive = s.ownerSide === 'left' ? hives[0] : hives[1];
-            owner.handsStung += 1;
+            shooter.handsStung += 1;
             ownerHive.honeyStored += GAMEPLAY_CONSTANTS.raiderDefenseBonus;
             emit({
               type: 'raider_stung',
-              side: owner.side,
+              side: shooter.side,
               bonus: GAMEPLAY_CONSTANTS.raiderDefenseBonus,
               pos: { ...raider.handPos },
             });
@@ -152,48 +189,96 @@ export class CombatSystem {
         continue;
       }
 
-      // 2) Check hit against opponent bee -> kills opponent + costs shooter HP!
-      const shooter = s.ownerSide === 'left' ? players[0] : players[1];
-      const opponent = s.ownerSide === 'left' ? players[1] : players[0];
+      // 2) Check hit against opponent bee (swept segment prevents tunneling)
       if (
         opponent.respawnTimer <= 0 &&
-        dist(s.pos, opponent.pos) <= GAMEPLAY_CONSTANTS.beeHitRadius
+        pointToSegmentDist(opponent.pos, prevPos, s.pos) <= GAMEPLAY_CONSTANTS.beeHitRadius
       ) {
-        const droppedPollen = Math.round(opponent.carriedPollen);
-        opponent.hp = 0;
-        opponent.respawnTimer = GAMEPLAY_CONSTANTS.beeRespawnSec;
-        opponent.carriedPollen = 0;
-        opponent.carriedValue = 0;
-        opponent.isLanding = false;
-        opponent.isLanded = false;
-        opponent.isReturningHome = false;
-
-        const pushDir = normalize(s.vel);
-        opponent.vel.x = pushDir.x * 8.5;
-        opponent.vel.y = 3.2;
-        opponent.vel.z = pushDir.z * 8.5;
-
-        // Shooter loses HP on stinging an opponent (honeybee trade-off!)
-        const hpCost = GAMEPLAY_CONSTANTS.stingOpponentSelfHpCost;
-        shooter.kills += 1;
-        shooter.hp = Math.max(0, shooter.hp - hpCost);
-        if (shooter.hp <= 0 && shooter.respawnTimer <= 0) {
-          shooter.respawnTimer = GAMEPLAY_CONSTANTS.beeRespawnSec;
-          shooter.carriedPollen = 0;
-          shooter.carriedValue = 0;
-        }
-
-        emit({
-          type: 'bee_killed',
-          killerSide: shooter.side,
-          victimSide: opponent.side,
-          killerHpLoss: hpCost,
-          droppedPollen,
-          pos: { ...opponent.pos },
-        });
+        this.applyOpponentHit(shooter, opponent, normalize(s.vel), emit);
         stingers.splice(i, 1);
       }
     }
+  }
+
+  private applyOpponentHit(
+    shooter: PlayerState,
+    opponent: PlayerState,
+    pushDir: { x: number; y: number; z: number },
+    emit: (event: GameEvent) => void,
+  ): void {
+    const damage = GAMEPLAY_CONSTANTS.beeStingDamage;
+    opponent.hp = Math.max(0, opponent.hp - damage);
+    opponent.isLanding = false;
+    opponent.isLanded = false;
+    opponent.isReturningHome = false;
+    opponent.targetFlowerId = null;
+
+    // Shooter loses HP on stinging an opponent (honeybee trade-off!)
+    const hpCost = GAMEPLAY_CONSTANTS.stingOpponentSelfHpCost;
+    shooter.hp = Math.max(0, shooter.hp - hpCost);
+    if (shooter.hp <= 0 && shooter.respawnTimer <= 0) {
+      shooter.respawnTimer = GAMEPLAY_CONSTANTS.beeRespawnSec;
+      shooter.carriedPollen = 0;
+      shooter.carriedValue = 0;
+      shooter.isLanding = false;
+      shooter.isLanded = false;
+      shooter.isReturningHome = false;
+    }
+
+    if (opponent.hp <= 0) {
+      const droppedPollen = Math.round(opponent.carriedPollen);
+      opponent.respawnTimer = GAMEPLAY_CONSTANTS.beeRespawnSec;
+      opponent.carriedPollen = 0;
+      opponent.carriedValue = 0;
+      opponent.vel.x = pushDir.x * 8.5;
+      opponent.vel.y = 3.2;
+      opponent.vel.z = pushDir.z * 8.5;
+      shooter.kills += 1;
+
+      emit({
+        type: 'bee_killed',
+        killerSide: shooter.side,
+        victimSide: opponent.side,
+        killerHpLoss: hpCost,
+        droppedPollen,
+        pos: { ...opponent.pos },
+      });
+      return;
+    }
+
+    // Non-lethal sting: knockback + brief stun so opponent can retaliate or heal at hive
+    opponent.stunTimer = Math.max(opponent.stunTimer, GAMEPLAY_CONSTANTS.beeHitStunSec);
+    opponent.vel.x = pushDir.x * 6.5;
+    opponent.vel.y = 2.2;
+    opponent.vel.z = pushDir.z * 6.5;
+
+    emit({
+      type: 'bee_stung',
+      attackerSide: shooter.side,
+      victimSide: opponent.side,
+      damage,
+      victimHp: Math.round(opponent.hp),
+      attackerHpLoss: hpCost,
+      pos: { ...opponent.pos },
+    });
+  }
+
+  private steerToward(
+    stinger: StingerState,
+    target: { x: number; y: number; z: number },
+    dt: number,
+    strength: number,
+  ): void {
+    const toTarget = normalize({
+      x: target.x - stinger.pos.x,
+      y: target.y - stinger.pos.y,
+      z: target.z - stinger.pos.z,
+    });
+    const steer = Math.min(1, dt * strength);
+    const speed = GAMEPLAY_CONSTANTS.stingSpeed;
+    stinger.vel.x += (toTarget.x * speed - stinger.vel.x) * steer;
+    stinger.vel.y += (toTarget.y * speed - stinger.vel.y) * steer;
+    stinger.vel.z += (toTarget.z * speed - stinger.vel.z) * steer;
   }
 
   private findHomingRaider(

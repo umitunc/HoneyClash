@@ -224,6 +224,10 @@ export class AudioEngine {
     this.playBuffer('logo_sparkle', 0.55, 1.15, 0.08);
   }
 
+  playBeeStung(byMe: boolean): void {
+    this.playBuffer('sting_hit', 0.6, byMe ? 1.08 : 0.9);
+  }
+
   playBeeKilled(byMe: boolean): void {
     this.playBuffer('sting_hit', 0.7, 0.85);
     this.playBuffer('bee_kill', 0.55, byMe ? 1.12 : 0.78, 0.05);

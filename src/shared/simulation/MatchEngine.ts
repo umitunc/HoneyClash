@@ -99,15 +99,16 @@ export class MatchEngine {
         this.stingers,
         (e) => this.emit(e),
         this.raiders,
+        this.players[1 - i],
       );
     }
 
     // 2. Flower pollen harvest & regeneration
     this.flowerSystem.update(this.flowers, this.players, dt);
 
-    // 3. Hive banking (return carried pollen to own hive)
+    // 3. Hive banking & health regeneration at own hive
     for (let i = 0; i < 2; i++) {
-      this.tryBankPollen(this.players[i], this.hives[i]);
+      this.tryBankPollen(this.players[i], this.hives[i], dt);
     }
 
     // 4. Hive raiders climbing & stealing
@@ -187,20 +188,25 @@ export class MatchEngine {
     return r;
   }
 
-  private tryBankPollen(player: PlayerState, hive: HiveState): void {
-    if (player.respawnTimer > 0 || player.carriedPollen < 1) return;
+  private tryBankPollen(player: PlayerState, hive: HiveState, dt: number): void {
+    if (player.respawnTimer > 0) return;
     if (dist(player.pos, hive.hivePos) <= GAMEPLAY_CONSTANTS.bankRadius) {
-      const gained = Math.round(player.carriedValue);
-      hive.honeyStored += gained;
-      player.carriedPollen = 0;
-      player.carriedValue = 0;
-      player.hp = Math.min(player.maxHp, player.hp + GAMEPLAY_CONSTANTS.hiveBankHealHp);
-      this.emit({
-        type: 'honey_banked',
-        side: player.side,
-        amount: gained,
-        pos: { ...hive.hivePos },
-      });
+      if (player.hp < player.maxHp) {
+        player.hp = Math.min(player.maxHp, player.hp + GAMEPLAY_CONSTANTS.hiveHealPerSec * dt);
+      }
+      if (player.carriedPollen >= 1) {
+        const gained = Math.round(player.carriedValue);
+        hive.honeyStored += gained;
+        player.carriedPollen = 0;
+        player.carriedValue = 0;
+        player.hp = Math.min(player.maxHp, player.hp + GAMEPLAY_CONSTANTS.hiveBankHealHp);
+        this.emit({
+          type: 'honey_banked',
+          side: player.side,
+          amount: gained,
+          pos: { ...hive.hivePos },
+        });
+      }
     }
   }
 
