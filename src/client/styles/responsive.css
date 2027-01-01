@@ -36,7 +36,8 @@
   }
   .touch-actions {
     right: 292px;
-    bottom: 20px;
+    bottom: 22px;
+    height: 72px;
   }
   .touch-btn.small.sprite-arrow {
     width: 44px;
@@ -109,6 +110,7 @@
   .touch-actions {
     right: 16px;
     bottom: 104px;
+    height: auto;
   }
   .touch-btn.small.sprite-arrow {
     width: 42px;
