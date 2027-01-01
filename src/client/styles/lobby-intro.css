@@ -13,7 +13,7 @@
   height: 372px;
   flex-shrink: 0;
   align-self: center;
-  margin-inline: auto;
+  margin-inline: 0;
   pointer-events: none;
   transform-origin: center bottom;
   transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), margin 0.72s cubic-bezier(0.22, 1, 0.36, 1);
