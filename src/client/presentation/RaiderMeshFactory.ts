@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TREE_POSITIONS } from '../../shared/config/gameConfig.js';
 import type { IDisposable } from '../../shared/domain/interfaces.js';
 import type { RaiderState } from '../../shared/domain/types.js';
 import type { IAssetProvider } from '../infrastructure/AssetRegistry.js';
@@ -12,6 +13,7 @@ interface RaiderInstance {
   rightLeg: THREE.Group;
   reticle: THREE.Mesh;
   materials: THREE.MeshStandardMaterial[];
+  crawlBlend: number;
 }
 
 export class RaiderMeshFactory implements IDisposable {
@@ -46,27 +48,59 @@ export class RaiderMeshFactory implements IDisposable {
       }
 
       const dir = r.targetSide === 'left' ? 1 : -1;
-      inst.body.position.set(r.pos.x, r.pos.y, r.pos.z);
-      inst.body.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-      inst.body.rotation.x = r.phase === 'stung' ? Math.sin(time * 24) * 0.65 : Math.sin(time * 7) * 0.08;
+      const isCrawling = r.phase === 'approaching';
+      const targetCrawl = isCrawling ? 1 : 0;
+      inst.crawlBlend += (targetCrawl - inst.crawlBlend) * 0.14;
 
-      // Animate climbing legs
-      const stride = r.phase === 'climbing' ? Math.sin(time * 11) * 0.55 : 0.12;
+      // Ground crawl posture: low horizontal belly-crawl facing the target tree with lively slither-waddle!
+      const treePos = TREE_POSITIONS[r.targetSide];
+      const crawlYaw = Math.atan2(
+        treePos.x + dir * 1.15 - r.pos.x,
+        0.2 - r.pos.z,
+      );
+      const climbYaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      const yaw = isCrawling ? crawlYaw : climbYaw;
+
+      const crawlPitch = Math.PI * 0.44 + Math.sin(time * 13) * 0.06;
+      const crawlRoll = Math.sin(time * 12) * 0.16;
+      const climbPitch = r.phase === 'stung' ? Math.sin(time * 24) * 0.65 : Math.sin(time * 7) * 0.08;
+
+      inst.body.position.set(
+        r.pos.x,
+        r.pos.y + inst.crawlBlend * 0.48,
+        r.pos.z,
+      );
+      inst.body.rotation.order = 'YXZ';
+      inst.body.rotation.y = yaw;
+      inst.body.rotation.x = climbPitch * (1 - inst.crawlBlend) + crawlPitch * inst.crawlBlend;
+      inst.body.rotation.z = crawlRoll * inst.crawlBlend;
+
+      // Animate crawling / climbing legs
+      const stride =
+        r.phase === 'climbing' || isCrawling
+          ? Math.sin(time * (isCrawling ? 14 : 11)) * 0.55
+          : 0.12;
       inst.leftLeg.rotation.x = stride;
       inst.rightLeg.rotation.x = -stride;
 
-      // Connect reaching arm seamlessly from shoulder to authoritative handPos
+      // Extend reaching clawed paw only once at the tree (keep hidden while crawling low on the ground!)
+      const showReachPaw = !isCrawling;
+      inst.reachArm.visible = showReachPaw;
+      inst.hand.visible = showReachPaw;
+
       this._shoulder.set(r.pos.x + dir * 0.25, r.pos.y + 0.45, r.pos.z + 0.22);
       this._hand.set(r.handPos.x, r.handPos.y, r.handPos.z);
-      this._mid.addVectors(this._shoulder, this._hand).multiplyScalar(0.5);
-      const armLen = Math.max(0.3, this._shoulder.distanceTo(this._hand));
-      this._dir.subVectors(this._hand, this._shoulder).normalize();
-      inst.reachArm.position.copy(this._mid);
-      inst.reachArm.scale.set(1, armLen, 1);
-      inst.reachArm.quaternion.setFromUnitVectors(this._up, this._dir);
+      if (showReachPaw) {
+        this._mid.addVectors(this._shoulder, this._hand).multiplyScalar(0.5);
+        const armLen = Math.max(0.3, this._shoulder.distanceTo(this._hand));
+        this._dir.subVectors(this._hand, this._shoulder).normalize();
+        inst.reachArm.position.copy(this._mid);
+        inst.reachArm.scale.set(1, armLen, 1);
+        inst.reachArm.quaternion.setFromUnitVectors(this._up, this._dir);
 
-      inst.hand.position.copy(this._hand);
-      inst.hand.quaternion.setFromUnitVectors(this._up, this._dir);
+        inst.hand.position.copy(this._hand);
+        inst.hand.quaternion.setFromUnitVectors(this._up, this._dir);
+      }
 
       const isTargetable =
         r.phase === 'approaching' ||
@@ -166,6 +200,7 @@ export class RaiderMeshFactory implements IDisposable {
         rightLeg: dummyLegR,
         reticle,
         materials,
+        crawlBlend: 1,
       };
     }
 
@@ -294,7 +329,7 @@ export class RaiderMeshFactory implements IDisposable {
 
     this.disposables.push(reachArmGeo, palmGeo, fingerGeo, retGeo, retMat);
 
-    return { root, body, reachArm, hand, leftLeg, rightLeg, reticle, materials };
+    return { root, body, reachArm, hand, leftLeg, rightLeg, reticle, materials, crawlBlend: 1 };
   }
 
   dispose(): void {
