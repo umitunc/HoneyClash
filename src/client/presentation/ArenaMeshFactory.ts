@@ -87,8 +87,8 @@ export class ArenaMeshFactory {
       const hivePos = HIVE_POSITIONS[side];
       const treeObj = placeNormalizedTree(proto, 18, true, true);
       treeObj.position.set(treePos.x, 0, treePos.z);
-      // Hive hangs on local -X in storybook_tree.glb: rotate left tree 180deg so both hives face inward toward the meadow!
-      if (side === 'left') treeObj.rotation.y = Math.PI;
+      // Hive hangs on local +X in stylized low-poly storybook_tree.glb: rotate right tree 180deg so both hives face inward!
+      if (side === 'right') treeObj.rotation.y = Math.PI;
       group.add(treeObj);
 
       const pivot = new THREE.Group();
