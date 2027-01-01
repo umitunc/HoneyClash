@@ -45,6 +45,8 @@ export class UiController {
     countdown: document.getElementById('countdown-overlay')!,
     countdownNumber: document.getElementById('countdown-number')!,
     countdownNames: document.getElementById('countdown-names')!,
+    vsLeftName: document.getElementById('vs-left-name')!,
+    vsRightName: document.getElementById('vs-right-name')!,
     teamBadge: document.getElementById('team-assign-badge')!,
     hud: document.getElementById('hud-overlay')!,
     leftCard: document.getElementById('hive-card-left')!,
@@ -62,16 +64,23 @@ export class UiController {
     hpFill: document.getElementById('hp-fill')!,
     pollenValue: document.getElementById('pollen-value')!,
     pollenFill: document.getElementById('pollen-fill')!,
-    controlsPanel: document.getElementById('controls-panel')!,
     homeBtn: document.getElementById('btn-hud-home')!,
     homeFill: document.getElementById('home-boost-fill')!,
+    homeRing: document.getElementById('home-ring-fill') as unknown as SVGCircleElement | null,
     homeStatus: document.getElementById('home-boost-status')!,
+    landBtn: document.getElementById('btn-hud-land')!,
+    landRing: document.getElementById('land-ring-fill') as unknown as SVGCircleElement | null,
+    landStatus: document.getElementById('land-status')!,
     stingChip: document.getElementById('sting-chip')!,
+    stingRing: document.getElementById('sting-ring-fill') as unknown as SVGCircleElement | null,
     stingStatus: document.getElementById('sting-status')!,
     touchControls: document.getElementById('touch-controls')!,
-    btnMute: document.getElementById('btn-mute')!,
     btnSfxToggle: document.getElementById('btn-sfx-toggle')!,
     btnMusicToggle: document.getElementById('btn-music-toggle')!,
+    btnSettings: document.getElementById('btn-settings')!,
+    settingsModal: document.getElementById('settings-modal')!,
+    btnSettingsTouch: document.getElementById('btn-settings-touch')!,
+    howToPlayModal: document.getElementById('how-to-play-modal')!,
     result: document.getElementById('result-overlay')!,
     resultTitle: document.getElementById('result-title')!,
     resLeftName: document.getElementById('res-left-name')!,
@@ -83,7 +92,16 @@ export class UiController {
     resDuration: document.getElementById('res-duration')!,
   };
 
-  private touchEnabled = window.matchMedia('(pointer: coarse)').matches;
+  private touchEnabled = (() => {
+    try {
+      const saved = window.localStorage.getItem('honeyclash_touch_controls');
+      if (saved === '1') return true;
+      if (saved === '0') return false;
+    } catch {
+      // Ignore storage access errors.
+    }
+    return window.matchMedia('(pointer: coarse)').matches;
+  })();
   private introPlayed = false;
   private introTimer: number | null = null;
 
@@ -92,9 +110,11 @@ export class UiController {
     i18n.applyToDom();
     this.syncDefaultNickname();
     this.syncDurationPills();
+    this.syncTouchToggleUi();
     i18n.onChange(() => {
       this.syncDefaultNickname();
       this.syncDurationPills();
+      this.syncTouchToggleUi();
       this.renderNetBadge();
     });
   }
@@ -108,7 +128,6 @@ export class UiController {
   setAudioStates(sfxMuted: boolean, musicMuted: boolean): void {
     const sfxIcon = sfxMuted ? 'volume_off' : 'volume_up';
     const musicIcon = musicMuted ? 'music_off' : 'music_note';
-    this.setIcon(this.el.btnMute, sfxIcon);
     this.setIcon(this.el.btnSfxToggle, sfxIcon);
     this.el.btnSfxToggle.classList.toggle('muted', sfxMuted);
     this.setIcon(this.el.btnMusicToggle, musicIcon);
@@ -193,7 +212,14 @@ export class UiController {
 
   showQueueWaiting(): void {
     this.hideAll();
+    this.el.countdown.classList.remove('hidden', 'versus-enter');
+    this.el.countdown.classList.add('vs-searching');
+    this.el.vsLeftName.textContent = this.el.nickname.value.trim() || i18n.t('lobby.defaultName');
+    this.el.vsRightName.textContent = '???';
+    this.el.teamBadge.textContent = i18n.t('team.left');
+    this.el.teamBadge.classList.remove('right');
     this.el.waiting.classList.remove('hidden');
+    this.el.waiting.classList.add('waiting-docked');
     this.el.waitingTitle.textContent = i18n.t('wait.searchingTitle');
     this.el.waitingSub.textContent = i18n.t('wait.searchingSub');
     this.el.roomCodeBox.classList.add('hidden');
@@ -201,7 +227,14 @@ export class UiController {
 
   showRoomWaiting(code: string): void {
     this.hideAll();
+    this.el.countdown.classList.remove('hidden', 'versus-enter');
+    this.el.countdown.classList.add('vs-searching');
+    this.el.vsLeftName.textContent = this.el.nickname.value.trim() || i18n.t('lobby.defaultName');
+    this.el.vsRightName.textContent = '???';
+    this.el.teamBadge.textContent = i18n.t('team.left');
+    this.el.teamBadge.classList.remove('right');
     this.el.waiting.classList.remove('hidden');
+    this.el.waiting.classList.add('waiting-docked');
     this.el.waitingTitle.textContent = i18n.t('wait.roomTitle');
     this.el.waitingSub.textContent = i18n.t('wait.roomSub');
     this.el.roomCodeDisplay.textContent = code;
@@ -210,23 +243,33 @@ export class UiController {
 
   showMatchFound(side: TeamSide, myName: string, opponentName: string): void {
     this.hideAll();
-    this.el.countdown.classList.remove('hidden');
+    this.el.waiting.classList.remove('waiting-docked');
+    this.el.countdown.classList.remove('hidden', 'versus-enter', 'vs-searching');
+    void this.el.countdown.offsetWidth;
+    this.el.countdown.classList.add('versus-enter');
     this.el.hud.classList.remove('hidden');
     this.el.teamBadge.textContent = side === 'left' ? i18n.t('team.left') : i18n.t('team.right');
     this.el.teamBadge.classList.toggle('right', side === 'right');
+    const leftName = side === 'left' ? myName : opponentName;
+    const rightName = side === 'left' ? opponentName : myName;
+    this.el.vsLeftName.textContent = leftName;
+    this.el.vsRightName.textContent = rightName;
     this.el.countdownNumber.textContent = '3';
-    this.el.countdownNames.textContent =
-      side === 'left' ? `${myName}  vs  ${opponentName}` : `${opponentName}  vs  ${myName}`;
+    this.el.countdownNames.textContent = `${leftName}  vs  ${rightName}`;
     this.syncTouchVisibility(true);
   }
 
   setCountdown(text: string): void {
     this.el.countdown.classList.remove('hidden');
     this.el.countdownNumber.textContent = text;
+    this.el.countdownNumber.classList.remove('pop');
+    void this.el.countdownNumber.offsetWidth;
+    this.el.countdownNumber.classList.add('pop');
   }
 
   hideCountdown(): void {
     this.el.countdown.classList.add('hidden');
+    this.el.countdown.classList.remove('versus-enter');
   }
 
   updateHud(snapshot: MatchSnapshot, localSide: TeamSide): void {
@@ -249,7 +292,21 @@ export class UiController {
   }
 
   toggleControlsHelp(): void {
-    this.el.controlsPanel.classList.toggle('hidden');
+    const shouldShow = this.el.howToPlayModal.classList.contains('hidden');
+    this.el.settingsModal.classList.add('hidden');
+    this.el.howToPlayModal.classList.toggle('hidden', !shouldShow);
+  }
+
+  private toggleSettings(): void {
+    const shouldShow = this.el.settingsModal.classList.contains('hidden');
+    this.el.howToPlayModal.classList.add('hidden');
+    this.el.settingsModal.classList.toggle('hidden', !shouldShow);
+  }
+
+  private syncTouchToggleUi(): void {
+    this.el.btnSettingsTouch.classList.toggle('active', this.touchEnabled);
+    this.el.btnSettingsTouch.setAttribute('aria-checked', String(this.touchEnabled));
+    this.el.btnSettingsTouch.textContent = i18n.t(this.touchEnabled ? 'settings.on' : 'settings.off');
   }
 
   private hideAll(): void {
@@ -332,9 +389,37 @@ export class UiController {
     });
     on('btn-rematch', () => this.actions.onRematch());
     on('btn-lobby', () => this.actions.onBackToLobby());
-    on('btn-help', () => this.toggleControlsHelp());
-    on('btn-touch-toggle', () => {
+    this.el.btnSettings.addEventListener('click', () => this.toggleSettings());
+    on('btn-settings-close', () => this.el.settingsModal.classList.add('hidden'));
+    on('btn-settings-howto', () => {
+      this.el.settingsModal.classList.add('hidden');
+      this.el.howToPlayModal.classList.remove('hidden');
+    });
+    on('btn-howto-close', () => this.el.howToPlayModal.classList.add('hidden'));
+    on('btn-howto-back', () => {
+      this.el.howToPlayModal.classList.add('hidden');
+      this.el.settingsModal.classList.remove('hidden');
+    });
+    this.el.settingsModal.addEventListener('click', (e) => {
+      if (e.target === this.el.settingsModal) this.el.settingsModal.classList.add('hidden');
+    });
+    this.el.howToPlayModal.addEventListener('click', (e) => {
+      if (e.target === this.el.howToPlayModal) this.el.howToPlayModal.classList.add('hidden');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        this.el.settingsModal.classList.add('hidden');
+        this.el.howToPlayModal.classList.add('hidden');
+      }
+    });
+    this.el.btnSettingsTouch.addEventListener('click', () => {
       this.touchEnabled = !this.touchEnabled;
+      try {
+        window.localStorage.setItem('honeyclash_touch_controls', this.touchEnabled ? '1' : '0');
+      } catch {
+        // Ignore storage errors.
+      }
+      this.syncTouchToggleUi();
       this.syncTouchVisibility(!this.el.hud.classList.contains('hidden'));
     });
     on('btn-hud-home', () => this.actions.onHudReturnHome());
@@ -344,11 +429,9 @@ export class UiController {
     const handleSfxToggle = () => {
       const muted = this.actions.onToggleMute();
       const icon = muted ? 'volume_off' : 'volume_up';
-      this.setIcon(this.el.btnMute, icon);
       this.setIcon(this.el.btnSfxToggle, icon);
       this.el.btnSfxToggle.classList.toggle('muted', muted);
     };
-    this.el.btnMute.addEventListener('click', handleSfxToggle);
     this.el.btnSfxToggle.addEventListener('click', handleSfxToggle);
     this.el.btnMusicToggle.addEventListener('click', () => {
       const muted = this.actions.onToggleMusic();

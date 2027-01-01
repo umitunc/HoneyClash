@@ -24,6 +24,9 @@
     <button id="btn-sfx-toggle" type="button" class="audio-pill" data-i18n-title="action.muteTitle" title="Sound Effects On / Off">
       <span class="material-symbols-rounded ui-icon">volume_up</span>
     </button>
+    <button id="btn-settings" type="button" class="audio-pill" data-i18n-title="action.settingsTitle" title="Settings">
+      <span class="material-symbols-rounded ui-icon">settings</span>
+    </button>
   </div>
 
   <!-- Connection 3-Bar Signal Indicator -->
@@ -243,12 +246,6 @@
 
     <!-- Bottom Left: Honey Frame with Integrated HP & Pollen Gauges -->
     <div class="hud-bottom-left">
-      <div id="controls-panel" class="controls-panel hidden">
-        <div data-i18n="hud.controls1">WASD Fly · Shift Turbo</div>
-        <div data-i18n="hud.controls2">Space/E Up · C/Q Down</div>
-        <div data-i18n="hud.controls3">F Land on Flower · G Return to Hive (Turbo)</div>
-        <div data-i18n="hud.controls4">X / Right Click: Sting · Drag Mouse: Camera</div>
-      </div>
       <div class="pollen-panel honey-hud-shell">
         <div class="honey-frame-center">
           <img class="honey-frame-bg" src="/assets/hud/honey-frame.png" alt="" draggable="false" />
@@ -275,44 +272,39 @@
       </div>
     </div>
 
-    <!-- Bottom Right: Studio Action Dock -->
+    <!-- Bottom Right: Circular Studio Action Dock with Progress Rings -->
     <div class="hud-bottom-right">
-      <button id="btn-hud-home" type="button" class="action-btn sprite-btn home ready" data-i18n-title="action.homeTitle" title="Return Home (G)">
-        <span class="action-progress-wrap" aria-hidden="true">
-          <span class="action-progress" id="home-boost-fill"></span>
-        </span>
+      <button id="btn-hud-home" type="button" class="action-btn circle-btn home ready" data-i18n-title="action.homeTitle" title="Return Home (G)">
+        <svg class="action-ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="action-ring-track" cx="50" cy="50" r="46" />
+          <circle id="home-ring-fill" class="action-ring-fill" cx="50" cy="50" r="46" />
+        </svg>
         <span class="action-key">G</span>
-        <div class="action-copy">
-          <span class="action-title"><span data-i18n="action.homeTitle">RETURN HOME</span></span>
-          <span id="home-boost-status" class="action-sub" data-i18n="action.homeReady">TURBO READY!</span>
-        </div>
+        <span id="home-boost-fill" class="sr-only"></span>
+        <span id="home-boost-status" class="action-badge">100%</span>
       </button>
 
-      <button id="btn-hud-land" type="button" class="action-btn sprite-btn land" data-i18n-title="action.landTitle" title="Land on Flower (F)">
+      <button id="btn-hud-land" type="button" class="action-btn circle-btn land" data-i18n-title="action.landTitle" title="Land on Flower (F)">
+        <svg class="action-ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="action-ring-track" cx="50" cy="50" r="46" />
+          <circle id="land-ring-fill" class="action-ring-fill" cx="50" cy="50" r="46" />
+        </svg>
         <span class="action-key">F</span>
-        <div class="action-copy">
-          <span class="action-title"><span data-i18n="action.landTitle">LAND</span></span>
-          <span class="action-sub" data-i18n="action.landSub">FLOWER</span>
-        </div>
+        <span id="land-status" class="action-badge is-idle" data-i18n="touch.land">LAND</span>
       </button>
 
-      <button id="sting-chip" type="button" class="action-btn sprite-btn sting ready" data-i18n-title="action.stingTitle" title="Sting (X)">
+      <button id="sting-chip" type="button" class="action-btn circle-btn sting ready" data-i18n-title="action.stingTitle" title="Sting (X)">
+        <svg class="action-ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="action-ring-track" cx="50" cy="50" r="46" />
+          <circle id="sting-ring-fill" class="action-ring-fill" cx="50" cy="50" r="46" />
+        </svg>
         <span class="action-key">X</span>
-        <div class="action-copy">
-          <span class="action-title"><span data-i18n="action.stingTitle">STING</span></span>
-          <span id="sting-status" class="action-sub" data-i18n="action.stingReady">READY</span>
-        </div>
+        <span id="sting-status" class="action-badge">3</span>
       </button>
-
-      <div class="icon-actions">
-        <button id="btn-mute" type="button" class="btn-icon" data-i18n-title="action.muteTitle" title="Mute / Unmute"><span class="material-symbols-rounded ui-icon">volume_up</span></button>
-        <button id="btn-help" type="button" class="btn-icon" data-i18n-title="action.helpTitle" title="Controls (H)"><span class="material-symbols-rounded ui-icon">help</span></button>
-        <button id="btn-touch-toggle" type="button" class="btn-icon" data-i18n-title="action.touchTitle" title="Touch Controls"><span class="material-symbols-rounded ui-icon">smartphone</span></button>
-      </div>
     </div>
   </div>
 
-  <!-- Mobile Touch Controls -->
+  <!-- Mobile Touch Controls (Joystick + Altitude Arrows only; actions are unified in HUD dock) -->
   <div id="touch-controls" class="touch-controls hidden">
     <div id="touch-joystick-zone" class="joystick-zone">
       <span class="joystick-arrows" aria-hidden="true"></span>
@@ -323,11 +315,109 @@
         <button id="touch-up" type="button" class="touch-btn small sprite-arrow up" aria-label="Up"><span class="sr-only">▲</span></button>
         <button id="touch-down" type="button" class="touch-btn small sprite-arrow down" aria-label="Down"><span class="sr-only">▼</span></button>
       </div>
-      <button id="touch-home" type="button" class="touch-btn sprite-circle home"><span class="touch-label" data-i18n="touch.home">HIVE</span></button>
-      <button id="touch-land" type="button" class="touch-btn sprite-circle land"><span class="touch-label" data-i18n="touch.land">LAND</span></button>
-      <button id="touch-sting" type="button" class="touch-btn sprite-circle sting"><span class="touch-label" data-i18n="touch.sting">STING</span></button>
     </div>
   </div>
+
+  <!-- Settings Modal -->
+  <section id="settings-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="glass-card settings-card">
+      <div class="modal-header">
+        <h2 id="settings-title" class="studio-h2" data-i18n="settings.title">SETTINGS</h2>
+        <button id="btn-settings-close" type="button" class="modal-close-btn" aria-label="Close">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <div class="settings-list">
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <span class="settings-row-title">
+              <span class="material-symbols-rounded inline-ms">smartphone</span>
+              <span data-i18n="settings.touchLabel">Touch Controls</span>
+            </span>
+            <span class="settings-row-hint" data-i18n="settings.touchHint">Show joystick &amp; up/down arrows on screen</span>
+          </div>
+          <button id="btn-settings-touch" type="button" class="toggle-pill" role="switch" aria-checked="false" data-i18n="settings.off">OFF</button>
+        </div>
+
+        <button id="btn-settings-howto" type="button" class="settings-link-btn">
+          <span class="label-with-icon">
+            <span class="material-symbols-rounded inline-ms">menu_book</span>
+            <span data-i18n="settings.howToPlay">How to Play</span>
+          </span>
+          <span class="material-symbols-rounded">chevron_right</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- How to Play Sprite Guide Modal -->
+  <section id="how-to-play-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="glass-card howto-card">
+      <div class="modal-header">
+        <h2 id="howto-title" class="studio-h2" data-i18n="howto.title">HOW TO PLAY</h2>
+        <button id="btn-howto-close" type="button" class="modal-close-btn" aria-label="Close">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <div class="howto-grid">
+        <div class="howto-item">
+          <div class="howto-sprite is-joystick" aria-hidden="true">
+            <img src="/assets/hud/controls/joystick-base.webp" alt="" />
+            <img class="knob" src="/assets/hud/controls/joystick-knob.webp" alt="" />
+          </div>
+          <div class="howto-copy">
+            <strong data-i18n="howto.moveTitle">Fly &amp; Boost</strong>
+            <span data-i18n="howto.moveDesc">WASD / Joystick · Shift Turbo</span>
+          </div>
+        </div>
+
+        <div class="howto-item">
+          <div class="howto-sprite is-arrows" aria-hidden="true">
+            <img src="/assets/hud/controls/dpad-up.webp" alt="" />
+            <img src="/assets/hud/controls/dpad-down.webp" alt="" />
+          </div>
+          <div class="howto-copy">
+            <strong data-i18n="howto.altTitle">Altitude</strong>
+            <span data-i18n="howto.altDesc">Space / E Up · C / Q Down</span>
+          </div>
+        </div>
+
+        <div class="howto-item">
+          <div class="howto-sprite" aria-hidden="true">
+            <img src="/assets/hud/buttons/circle-lg-home.webp" alt="" />
+          </div>
+          <div class="howto-copy">
+            <strong data-i18n="howto.homeTitle">Return to Hive</strong>
+            <span data-i18n="howto.homeDesc">G · Turbo return when full</span>
+          </div>
+        </div>
+
+        <div class="howto-item">
+          <div class="howto-sprite" aria-hidden="true">
+            <img src="/assets/hud/buttons/circle-lg-land.webp" alt="" />
+          </div>
+          <div class="howto-copy">
+            <strong data-i18n="howto.landTitle">Land &amp; Harvest</strong>
+            <span data-i18n="howto.landDesc">F · Gather nectar from flowers</span>
+          </div>
+        </div>
+
+        <div class="howto-item is-wide">
+          <div class="howto-sprite" aria-hidden="true">
+            <img src="/assets/hud/buttons/circle-lg-sting.webp" alt="" />
+          </div>
+          <div class="howto-copy">
+            <strong data-i18n="howto.stingTitle">Sting</strong>
+            <span data-i18n="howto.stingDesc">X / Right Click · Stop raiders &amp; rivals</span>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-howto-back" type="button" class="btn btn-secondary" data-i18n="howto.back">BACK</button>
+    </div>
+  </section>
 
   <!-- Match Summary Overlay -->
   <section id="result-overlay" class="overlay hidden">

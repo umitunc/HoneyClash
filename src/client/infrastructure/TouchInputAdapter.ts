@@ -6,9 +6,6 @@ export class TouchInputAdapter implements IInputSource {
   private moveX = 0;
   private moveY = 0;
   private moveUp = 0;
-  private landQueued = false;
-  private stingQueued = false;
-  private returnHomeQueued = false;
   private activePointerId: number | null = null;
   private originX = 0;
   private originY = 0;
@@ -17,18 +14,12 @@ export class TouchInputAdapter implements IInputSource {
   private readonly knob: HTMLElement | null;
   private readonly btnUp: HTMLElement | null;
   private readonly btnDown: HTMLElement | null;
-  private readonly btnHome: HTMLElement | null;
-  private readonly btnLand: HTMLElement | null;
-  private readonly btnSting: HTMLElement | null;
 
   constructor(private readonly getYaw: () => number) {
     this.zone = document.getElementById('touch-joystick-zone');
     this.knob = document.getElementById('touch-joystick-knob');
     this.btnUp = document.getElementById('touch-up');
     this.btnDown = document.getElementById('touch-down');
-    this.btnHome = document.getElementById('touch-home');
-    this.btnLand = document.getElementById('touch-land');
-    this.btnSting = document.getElementById('touch-sting');
     this.bind();
   }
 
@@ -39,18 +30,16 @@ export class TouchInputAdapter implements IInputSource {
       moveRight: this.moveX,
       moveUp: this.moveUp,
       turbo: mag > 0.88,
-      landPressed: this.landQueued,
-      stingPressed: this.stingQueued,
-      returnHomePressed: this.returnHomeQueued,
+      landPressed: false,
+      stingPressed: false,
+      returnHomePressed: false,
       cameraYaw: this.getYaw(),
       aimPitch: 0,
     };
   }
 
   consumeOneShots(): void {
-    this.landQueued = false;
-    this.stingQueued = false;
-    this.returnHomeQueued = false;
+    // Action buttons are unified in the main HUD dock.
   }
 
   dispose(): void {
@@ -104,16 +93,6 @@ export class TouchInputAdapter implements IInputSource {
     });
     this.btnDown?.addEventListener('pointerleave', () => {
       this.moveUp = 0;
-    });
-
-    this.btnHome?.addEventListener('pointerdown', () => {
-      this.returnHomeQueued = true;
-    });
-    this.btnLand?.addEventListener('pointerdown', () => {
-      this.landQueued = true;
-    });
-    this.btnSting?.addEventListener('pointerdown', () => {
-      this.stingQueued = true;
     });
   }
 
