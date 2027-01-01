@@ -315,12 +315,13 @@
   <!-- Mobile Touch Controls -->
   <div id="touch-controls" class="touch-controls hidden">
     <div id="touch-joystick-zone" class="joystick-zone">
+      <span class="joystick-arrows" aria-hidden="true"></span>
       <div id="touch-joystick-knob" class="joystick-knob"></div>
     </div>
     <div class="touch-actions">
       <div class="touch-vert">
-        <button id="touch-up" type="button" class="touch-btn small">▲</button>
-        <button id="touch-down" type="button" class="touch-btn small">▼</button>
+        <button id="touch-up" type="button" class="touch-btn small sprite-arrow up" aria-label="Up"><span class="sr-only">▲</span></button>
+        <button id="touch-down" type="button" class="touch-btn small sprite-arrow down" aria-label="Down"><span class="sr-only">▼</span></button>
       </div>
       <button id="touch-home" type="button" class="touch-btn sprite-circle home"><span class="touch-label" data-i18n="touch.home">HIVE</span></button>
       <button id="touch-land" type="button" class="touch-btn sprite-circle land"><span class="touch-label" data-i18n="touch.land">LAND</span></button>

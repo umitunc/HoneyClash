@@ -67,6 +67,7 @@ export class TouchInputAdapter implements IInputSource {
         this.originX = rect.left + rect.width / 2;
         this.originY = rect.top + rect.height / 2;
         this.zone!.setPointerCapture(e.pointerId);
+        this.zone!.classList.add('is-active');
         this.updateStick(e.clientX, e.clientY);
       });
       this.zone.addEventListener('pointermove', (e) => {
@@ -78,6 +79,7 @@ export class TouchInputAdapter implements IInputSource {
         this.activePointerId = null;
         this.moveX = 0;
         this.moveY = 0;
+        this.zone!.classList.remove('is-active');
         this.knob!.style.transform = 'translate(0px, 0px)';
       };
       this.zone.addEventListener('pointerup', reset);

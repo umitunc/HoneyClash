@@ -175,23 +175,50 @@
 .touch-controls { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
 .joystick-zone {
   position: fixed;
-  left: 24px;
-  bottom: 204px;
-  width: 112px;
-  height: 112px;
+  left: 20px;
+  bottom: 196px;
+  width: 132px;
+  height: 132px;
   border-radius: 50%;
-  background: rgba(16, 26, 13, 0.55);
-  border: 2.5px solid rgba(255, 214, 120, 0.55);
+  background: url('/assets/hud/controls/joystick-base.webp') center / contain no-repeat;
+  border: none;
   pointer-events: auto;
+  touch-action: none;
   display: grid;
   place-items: center;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.48));
+  transition: filter 0.16s ease, transform 0.14s ease;
+}
+.joystick-zone.is-active {
+  filter: brightness(1.06) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(255, 204, 64, 0.45));
+}
+.joystick-arrows {
+  position: absolute;
+  inset: 14%;
+  background: url('/assets/hud/controls/joystick-arrows.webp') center / contain no-repeat;
+  pointer-events: none;
+  opacity: 0.72;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.joystick-zone.is-active .joystick-arrows {
+  opacity: 1;
+  transform: scale(1.03);
 }
 .joystick-knob {
-  width: 44px;
-  height: 44px;
+  position: relative;
+  z-index: 2;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  background: rgba(245, 184, 46, 0.85);
-  border: 2px solid #fff2ba;
+  background: url('/assets/hud/controls/joystick-knob.webp') center / contain no-repeat;
+  border: none;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.48));
+  transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.joystick-zone.is-active .joystick-knob {
+  transition: none;
 }
 .touch-actions {
   position: fixed;
@@ -202,7 +229,7 @@
   gap: 10px;
   pointer-events: auto;
 }
-.touch-vert { display: flex; flex-direction: column; gap: 8px; }
+.touch-vert { display: flex; flex-direction: column; gap: 6px; }
 .touch-btn {
   position: relative;
   width: 78px;
@@ -218,7 +245,27 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.12s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.14s ease;
 }
-.touch-btn.small { width: 48px; height: 48px; font-size: 16px; }
+.touch-btn.small.sprite-arrow {
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.45));
+}
+.touch-btn.small.sprite-arrow.up { background-image: url('/assets/hud/controls/dpad-up.webp'); }
+.touch-btn.small.sprite-arrow.down { background-image: url('/assets/hud/controls/dpad-down.webp'); }
+.touch-btn.small.sprite-arrow:hover {
+  transform: scale(1.08);
+  filter: brightness(1.1) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.48));
+}
+.touch-btn.small.sprite-arrow:active {
+  transform: scale(0.9);
+  filter: brightness(1.14) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
 .touch-btn.sprite-circle {
   border: none;
   background-color: transparent;
