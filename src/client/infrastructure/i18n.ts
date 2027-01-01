@@ -1,9 +1,10 @@
 import { en, type TranslationKey } from './locales/en.js';
 import { tr } from './locales/tr.js';
+import { de } from './locales/de.js';
 import { ru } from './locales/ru.js';
 import { ar } from './locales/ar.js';
 
-export type Locale = 'en' | 'tr' | 'ru' | 'ar';
+export type Locale = 'en' | 'tr' | 'de' | 'ru' | 'ar';
 
 export interface LocaleOption {
   code: Locale;
@@ -15,15 +16,16 @@ export interface LocaleOption {
 export const SUPPORTED_LOCALES: readonly LocaleOption[] = [
   { code: 'en', shortLabel: 'EN', nativeName: 'English', dir: 'ltr' },
   { code: 'tr', shortLabel: 'TR', nativeName: 'Türkçe', dir: 'ltr' },
+  { code: 'de', shortLabel: 'DE', nativeName: 'Deutsch', dir: 'ltr' },
   { code: 'ru', shortLabel: 'RU', nativeName: 'Русский', dir: 'ltr' },
   { code: 'ar', shortLabel: 'AR', nativeName: 'العربية', dir: 'rtl' },
 ];
 
 const STORAGE_KEY = 'honeyclash_locale';
-const DICTIONARIES: Record<Locale, Record<TranslationKey, string>> = { en, tr, ru, ar };
+const DICTIONARIES: Record<Locale, Record<TranslationKey, string>> = { en, tr, de, ru, ar };
 
 export function isLocale(value: unknown): value is Locale {
-  return value === 'en' || value === 'tr' || value === 'ru' || value === 'ar';
+  return value === 'en' || value === 'tr' || value === 'de' || value === 'ru' || value === 'ar';
 }
 
 export class I18nService {

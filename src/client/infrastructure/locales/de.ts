@@ -1,0 +1,143 @@
+import type { TranslationKey } from './en.js';
+
+export const de: Record<TranslationKey, string> = {
+  // Page & Brand
+  'page.title': 'HoneyClash Online — 3D 1v1 Bienenstock-Duell',
+  'brand.tag': '1v1 ECHTZEIT-BIENENSTOCK-DUELL',
+  'brand.titleMain': 'HONEYCLASH',
+  'brand.titleAccent': 'ONLINE',
+  'brand.sub': 'Sammle Nektar, flieg nach Hause und stich Honigdiebe!',
+
+  // Connection & FPS
+  'net.connecting': 'Verbinde...',
+  'net.connected': 'WS Online',
+  'net.reconnecting': 'Neuverbindung...',
+
+  // Lobby
+  'lobby.nicknameLabel': 'Bienenname',
+  'lobby.nicknamePlaceholder': 'Spielername',
+  'lobby.defaultName': 'HonigBiene',
+  'lobby.durationLabel': 'Spieldauer',
+  'lobby.secShort': '{sec} s',
+  'lobby.quickMatch': 'ONLINE',
+  'lobby.privateRoomDivider': 'Privater Raum',
+  'lobby.createRoom': 'Raum erstellen',
+  'lobby.roomCodePlaceholder': 'CODE',
+  'lobby.joinRoom': 'Beitreten',
+  'lobby.soloDivider': 'Einzelspieler',
+  'lobby.diffEasy': 'Leicht',
+  'lobby.diffNormal': 'Normal',
+  'lobby.diffHard': 'Schwer',
+  'lobby.playVsAi': 'SPIELEN',
+  'lobby.enterCodeError': 'Bitte gib einen 4-stelligen Raumcode ein.',
+
+  // Player / Avatar Selection
+  'avatar.changeTitle': 'Spieler wechseln',
+  'avatar.modalTitle': 'WÄHLE DEINE BIENE',
+  'avatar.goldBee': 'Goldbiene',
+  'avatar.blueBee': 'Blaubiene',
+  'avatar.selectBtn': 'AUSWÄHLEN',
+
+  // Waiting
+  'wait.searchingTitle': 'SUCHE GEGNER...',
+  'wait.searchingSub': 'Das 3-2-1-Duell startet automatisch, sobald zwei Spieler verbunden sind.',
+  'wait.roomTitle': 'WARTE AUF FREUND...',
+  'wait.roomSub': 'Teile diesen Raumcode mit deinem Gegner:',
+  'wait.roomCodeLabel': 'RAUMCODE:',
+  'wait.copy': 'Kopieren',
+  'wait.copied': 'Code kopiert: {code}',
+  'wait.cancel': 'ABBRECHEN',
+
+  // Countdown & Teams
+  'team.left': 'LINKER STOCK (GOLD)',
+  'team.right': 'RECHTER STOCK (TÜRKIS)',
+  'countdown.go': 'LOS!',
+
+  // HUD
+  'hud.leftHive': 'LINKER STOCK',
+  'hud.rightHive': 'RECHTER STOCK',
+  'hud.raiderAlert': 'ANGRIFF! STICH DIE HAND! (+15)',
+  'hud.hpLabel': 'LEBEN',
+  'hud.respawning': 'BETÄUBT ({sec}s)',
+  'hud.pollenLabel': 'POLLENKORB',
+  'hud.flowerDaisy': 'Gänseblümchen 1x',
+  'hud.flowerLavender': 'Lavendel 1.5x',
+  'hud.flowerPoppy': 'Mohn 2x',
+  'hud.flowerSunflower': 'Sonnenblume 3x',
+  'hud.controls1': 'WASD Fliegen · Shift Turbo',
+  'hud.controls2': 'Pfeiltasten / Maus ziehen: Kamera',
+  'hud.controls3': 'Space/E Hoch · C/Q Runter · F Landen · G Heim',
+  'hud.controls4': 'X / Rechtsklick: Stechen · Rad: Zoom',
+
+  // Action Buttons
+  'action.homeTitle': 'ZURÜCK ZUM STOCK',
+  'action.homeReady': 'TURBO BEREIT!',
+  'action.homeFlying': 'TURBOFLUG!',
+  'action.homeCharging': '{pct}% LÄDT',
+  'action.landTitle': 'LANDEN',
+  'action.landSub': 'BLUME',
+  'action.stingTitle': 'STECHEN',
+  'action.stingReady': 'BEREIT',
+  'action.musicTitle': 'Musik An / Aus',
+  'action.muteTitle': 'Soundeffekte An / Aus',
+  'action.helpTitle': 'Steuerung (H)',
+  'action.touchTitle': 'Touch-Steuerung',
+  'action.settingsTitle': 'Einstellungen',
+  'action.languageTitle': 'Sprache ändern',
+  'lang.modalTitle': 'SPRACHE WÄHLEN',
+  'touch.home': 'STOCK',
+  'touch.land': 'LANDEN',
+  'touch.sting': 'STICH',
+
+  // Settings & How to Play
+  'settings.title': 'EINSTELLUNGEN',
+  'settings.touchLabel': 'Touch-Steuerung',
+  'settings.touchHint': 'Joystick & Hoch/Runter-Pfeile auf dem Bildschirm zeigen',
+  'settings.howToPlay': 'Spielanleitung',
+  'settings.close': 'SCHLIESSEN',
+  'settings.on': 'AN',
+  'settings.off': 'AUS',
+  'howto.title': 'SPIELANLEITUNG',
+  'howto.moveTitle': 'Flug & Turbo',
+  'howto.moveDesc': 'WASD / Joystick · Shift Turbo',
+  'howto.altTitle': 'Flughöhe',
+  'howto.altDesc': 'Space / E Hoch · C / Q Runter',
+  'howto.homeTitle': 'Zum Stock zurück',
+  'howto.homeDesc': 'G · Turbo-Rückkehr bei voller Ladung',
+  'howto.landTitle': 'Landen & Sammeln',
+  'howto.landDesc': 'F · Nektar von Blumen sammeln',
+  'howto.stingTitle': 'Stechen',
+  'howto.stingDesc': 'X / Rechtsklick · Diebe & Gegner stoppen',
+  'howto.back': 'ZURÜCK',
+
+  // Toasts
+  'toast.honeyBanked': '+{amount} Honig in deinen Stock gebracht!',
+  'toast.raiderSpawn': 'Ein Honigdieb klettert deinen Baum hoch! Stich die Hand!',
+  'toast.raiderStung': 'Hand gestochen! +{bonus} Honig-Bonus!',
+  'toast.beeStungByMe': 'Gegner gestochen! (-{damage} LP, {hp} übrig)',
+  'toast.beeStungMe': 'Du wurdest gestochen! (-{damage} LP)',
+  'toast.beeKilledByMe': 'Gegner ausgeschaltet! (-{hp} LP)',
+  'toast.beeKilledMe': 'Schwindelig! Du erholst dich in wenigen Sekunden...',
+  'toast.homeBoost': 'TURBO-RÜCKKEHR ZUM STOCK!',
+
+  // Results
+  'result.kicker': 'DUELL BEENDET',
+  'result.draw': 'UNENTSCHIEDEN!',
+  'result.leftWinYou': 'LINKER STOCK GEWINNT!',
+  'result.rightWinYou': 'RECHTER STOCK GEWINNT!',
+  'result.leftWin': 'LINKER STOCK GEWINNT',
+  'result.rightWin': 'RECHTER STOCK GEWINNT',
+  'result.honeyUnit': '{score} HONIG',
+  'result.unitLabel': 'HONIG',
+  'result.winnerBadge': 'SIEGER',
+  'result.statFlowers': 'Geerntete Blumen',
+  'result.statHands': 'Gestochene Hände',
+  'result.statDuration': 'Spieldauer',
+  'result.rematch': 'NOCHMAL SPIELEN',
+  'result.backLobby': 'ZUR LOBBY',
+
+  // Bot display labels
+  'bot.easy': 'Leichter Bot',
+  'bot.normal': 'Bot',
+  'bot.hard': 'Profi-Bot',
+};
