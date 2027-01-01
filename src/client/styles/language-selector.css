@@ -241,7 +241,8 @@ html[dir="rtl"] .res-scores-row {
   direction: ltr;
 }
 
-html[lang="ar"] {
+html[lang="ar"],
+html[lang="fa"] {
   --font-ui: 'Cairo', 'Nunito', 'Segoe UI', system-ui, sans-serif;
   --font-display: 'Cairo', 'Baloo 2', 'Nunito', 'Segoe UI', system-ui, sans-serif;
 }
