@@ -11,7 +11,9 @@ import type { IAssetProvider } from '../infrastructure/AssetRegistry.js';
 import { ArenaMeshFactory, type ArenaHandle } from './ArenaMeshFactory.js';
 import { BeeMeshFactory, type BeeRig } from './BeeMeshFactory.js';
 import { EffectsPool } from './EffectsPool.js';
+import { FlowerPollenGauge } from './FlowerPollenGauge.js';
 import { GrassFieldFactory, type GrassFieldHandle } from './GrassFieldFactory.js';
+import { PollenHarvestFx } from './PollenHarvestFx.js';
 import { RaiderMeshFactory } from './RaiderMeshFactory.js';
 
 export class SceneManager implements IDisposable {
@@ -24,6 +26,8 @@ export class SceneManager implements IDisposable {
   private readonly arenaFactory = new ArenaMeshFactory();
   private readonly raiderFactory = new RaiderMeshFactory();
   private readonly effects = new EffectsPool();
+  private readonly flowerGauge = new FlowerPollenGauge();
+  private readonly pollenHarvestFx = new PollenHarvestFx();
 
   private grassHandle: GrassFieldHandle | null = null;
   private arenaHandle: ArenaHandle | null = null;
@@ -65,6 +69,8 @@ export class SceneManager implements IDisposable {
     this.setupLighting();
     this.scene.add(this.raiderFactory.group);
     this.scene.add(this.effects.group);
+    this.scene.add(this.flowerGauge.group);
+    this.scene.add(this.pollenHarvestFx.group);
 
     this.onResize = () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
@@ -164,6 +170,22 @@ export class SceneManager implements IDisposable {
       this.arenaHandle?.sync(snapshot.flowers, snapshot.hives, time);
       this.raiderFactory.sync(snapshot.raiders, time);
       this.effects.sync(snapshot.stingers, dt, time);
+      this.flowerGauge.group.visible = true;
+      this.pollenHarvestFx.group.visible = true;
+      this.pollenHarvestFx.sync(
+        snapshot.flowers,
+        snapshot.players,
+        dt,
+        time,
+        (pos, colorHex) => this.effects.spawnBurst(pos, colorHex),
+      );
+      this.flowerGauge.sync(
+        snapshot.flowers,
+        this.pollenHarvestFx.activeFlowerIds,
+        this.camera.quaternion,
+        dt,
+        time,
+      );
 
       if (snapshot.phase === 'countdown' || this.cameraMode === 'wide') {
         const orbit = snapshot.phase === 'countdown' ? Math.sin(time * 0.16) * 4 : 0;
@@ -242,6 +264,9 @@ export class SceneManager implements IDisposable {
     } else {
       // Wide lobby showcase framing both players' trees (left & right)
       this.effects.sync([], dt, time);
+      this.flowerGauge.group.visible = false;
+      this.pollenHarvestFx.group.visible = false;
+      this.pollenHarvestFx.reset();
       const orbit = Math.sin(time * 0.16) * 5;
       this.camera.position.set(orbit, 11.2 + Math.sin(time * 0.25) * 0.9, 30);
       this.camera.lookAt(0, 6.2, 0);
@@ -366,6 +391,8 @@ export class SceneManager implements IDisposable {
     this.arenaHandle?.dispose();
     this.raiderFactory.dispose();
     this.effects.dispose();
+    this.flowerGauge.dispose();
+    this.pollenHarvestFx.dispose();
     if (this.bees) {
       this.bees[0].dispose();
       this.bees[1].dispose();
