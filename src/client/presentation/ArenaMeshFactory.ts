@@ -23,6 +23,7 @@ interface FlowerRig {
   group: THREE.Group;
   head: THREE.Group;
   core: THREE.Mesh;
+  coreBaseScale: THREE.Vector3;
   beacon?: THREE.Mesh;
 }
 
@@ -58,9 +59,13 @@ export class ArenaMeshFactory {
       proto: THREE.Group,
       targetHeight: number,
       castShadow: boolean,
+      showHive: boolean,
     ): THREE.Group => {
       const clone = proto.clone(true);
       clone.traverse((child) => {
+        if (child.name.startsWith('Hive_')) {
+          child.visible = showHive;
+        }
         if ((child as THREE.Mesh).isMesh) {
           child.castShadow = castShadow;
           child.receiveShadow = true;
@@ -80,9 +85,10 @@ export class ArenaMeshFactory {
     const buildGlbHeroHiveRig = (side: TeamSide, proto: THREE.Group): HiveRig => {
       const treePos = TREE_POSITIONS[side];
       const hivePos = HIVE_POSITIONS[side];
-      const treeObj = placeNormalizedTree(proto, 18, true);
+      const treeObj = placeNormalizedTree(proto, 18, true, true);
       treeObj.position.set(treePos.x, 0, treePos.z);
-      if (side === 'right') treeObj.rotation.y = Math.PI;
+      // Hive hangs on local -X in storybook_tree.glb: rotate left tree 180deg so both hives face inward toward the meadow!
+      if (side === 'left') treeObj.rotation.y = Math.PI;
       group.add(treeObj);
 
       const pivot = new THREE.Group();
@@ -122,7 +128,7 @@ export class ArenaMeshFactory {
     ];
     if (treeGlb) {
       for (const [bx, bz, bs] of bgTreeCoords) {
-        const bg = placeNormalizedTree(treeGlb, 14 * bs, false);
+        const bg = placeNormalizedTree(treeGlb, 14 * bs, false, false);
         bg.position.set(bx, 0, bz);
         bg.rotation.y = (bx * 0.7 + bz * 0.3);
         group.add(bg);
@@ -181,7 +187,7 @@ export class ArenaMeshFactory {
           const rig = flowerRigs.get(f.id);
           if (!rig) continue;
           const ratio = Math.max(0.08, f.pollen / f.maxPollen);
-          rig.core.scale.setScalar(0.35 + ratio * 0.65);
+          rig.core.scale.copy(rig.coreBaseScale).multiplyScalar(0.35 + ratio * 0.65);
           rig.head.rotation.z = Math.sin(time * 1.6 + f.pos.x * 0.5) * 0.045;
           if (rig.beacon) {
             rig.beacon.visible = f.pollen > 1;
@@ -208,10 +214,15 @@ export class ArenaMeshFactory {
     let coreMesh: THREE.Mesh | null = null;
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-        if (child.name.includes('FlowerCore')) {
-          coreMesh = child as THREE.Mesh;
+        const mesh = child as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const m of mats) {
+          if (m) m.side = THREE.DoubleSide;
+        }
+        if (mesh.name.includes('FlowerCore')) {
+          coreMesh = mesh;
         }
       }
     });
@@ -238,8 +249,14 @@ export class ArenaMeshFactory {
       disposables.push(bGeo, bMat);
     }
 
-    const fallbackCore = new THREE.Mesh();
-    return { group, head, core: coreMesh ?? fallbackCore, beacon };
+    const finalCore = coreMesh ?? new THREE.Mesh();
+    return {
+      group,
+      head,
+      core: finalCore,
+      coreBaseScale: finalCore.scale.clone(),
+      beacon,
+    };
   }
 
   private buildFlower(
@@ -327,6 +344,6 @@ export class ArenaMeshFactory {
       disposables.push(bGeo, bMat);
     }
 
-    return { group, head, core, beacon };
+    return { group, head, core, coreBaseScale: core.scale.clone(), beacon };
   }
 }
