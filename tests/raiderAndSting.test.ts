@@ -34,8 +34,8 @@ describe('RaiderSystem & Hand Stinging', () => {
     const startHoney = engine.getSnapshot().hives[0].honeyStored;
     engine.spawnRaiderNow('left');
 
-    // Advance until raider reaches stealing phase (~4.2s)
-    for (let i = 0; i < 145; i++) {
+    // Advance until raider approaches (4.5s), climbs (3.2s), reaches (0.75s), and steals honey
+    for (let i = 0; i < 290; i++) {
       engine.step([IDLE, IDLE], 1 / 30);
     }
 

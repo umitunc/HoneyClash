@@ -54,11 +54,28 @@ export class RaiderSystem {
       r.phaseTimer += dt;
 
       switch (r.phase) {
+        case 'approaching': {
+          const approachSec = 4.5;
+          const t = Math.min(1, r.phaseTimer / approachSec);
+          const targetX = treePos.x + dirToHive * 1.15;
+          const targetZ = 0.2;
+          r.pos.x = lerp(0, targetX, t);
+          r.pos.y = 0;
+          r.pos.z = lerp(10, targetZ, t);
+          r.handPos.x = r.pos.x + dirToHive * 0.65;
+          r.handPos.y = r.pos.y + 0.9;
+          r.handPos.z = r.pos.z;
+          if (t >= 1) {
+            r.phase = 'climbing';
+            r.phaseTimer = 0;
+          }
+          break;
+        }
         case 'climbing': {
           hive.underAttack = true;
           r.climbProgress = Math.min(1, r.phaseTimer / GAMEPLAY_CONSTANTS.raiderClimbSec);
           r.pos.x = treePos.x + dirToHive * 1.15;
-          r.pos.y = lerp(0.6, hivePos.y - 1.0, r.climbProgress);
+          r.pos.y = lerp(0.0, hivePos.y - 1.0, r.climbProgress);
           r.pos.z = 0.2;
           r.handPos.x = r.pos.x + dirToHive * 0.65;
           r.handPos.y = r.pos.y + 0.9;
@@ -128,14 +145,13 @@ export class RaiderSystem {
   }
 
   private createRaider(targetSide: TeamSide): RaiderState {
-    const treePos = TREE_POSITIONS[targetSide];
     const dir = targetSide === 'left' ? 1 : -1;
     return {
       id: `rd-${this.nextId++}`,
       targetSide,
-      phase: 'climbing',
-      pos: { x: treePos.x + dir * 1.15, y: 0.6, z: 0.2 },
-      handPos: { x: treePos.x + dir * 1.8, y: 1.5, z: 0.2 },
+      phase: 'approaching',
+      pos: { x: 0, y: 0, z: 10 },
+      handPos: { x: dir * 0.65, y: 0.9, z: 10 },
       climbProgress: 0,
       stolenHoney: 0,
       phaseTimer: 0,
