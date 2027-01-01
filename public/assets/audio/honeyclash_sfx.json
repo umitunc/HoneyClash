@@ -1,0 +1,13 @@
+{
+  "src": "/assets/audio/honeyclash_sfx.mp3",
+  "sprite": {
+    "ui_pop": [660, 500],
+    "whoosh": [1360, 1850],
+    "sok_sting": [4600, 650],
+    "pollen_chime": [8380, 3380],
+    "clock_ticks": [12100, 1800],
+    "countdown_tick": [12100, 160],
+    "match_start": [14100, 2600],
+    "victory_fanfare": [14100, 6400]
+  }
+}

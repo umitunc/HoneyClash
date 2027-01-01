@@ -1,39 +1,11 @@
-export type SfxKey =
-  | 'logo_whoosh'
-  | 'logo_clash'
-  | 'logo_sparkle'
-  | 'logo_online'
-  | 'pollen_sparkle'
-  | 'honey_bank'
-  | 'turbo_boost'
-  | 'sting_fire'
-  | 'sting_hit'
-  | 'bee_kill'
-  | 'raider_alarm'
-  | 'countdown'
-  | 'match_start'
-  | 'ui_click'
-  | 'victory'
-  | 'defeat';
+import {
+  FALLBACK_WAV_KEYS,
+  SFX_SPRITE_MAP,
+  SFX_SPRITE_URL,
+  type SfxKey,
+} from './sfxCatalog';
 
-const ALL_SFX: readonly SfxKey[] = [
-  'logo_whoosh',
-  'logo_clash',
-  'logo_sparkle',
-  'logo_online',
-  'pollen_sparkle',
-  'honey_bank',
-  'turbo_boost',
-  'sting_fire',
-  'sting_hit',
-  'bee_kill',
-  'raider_alarm',
-  'countdown',
-  'match_start',
-  'ui_click',
-  'victory',
-  'defeat',
-];
+export type { SfxKey } from './sfxCatalog';
 
 const SFX_MUTE_KEY = 'honeyclash_sfx_muted';
 const MUSIC_MUTE_KEY = 'honeyclash_music_muted';
@@ -42,6 +14,7 @@ const MUSIC_VOL_GAME = 0.16;
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
+  private spriteBuffer: AudioBuffer | null = null;
   private readonly buffers = new Map<SfxKey, AudioBuffer>();
   private loadingStarted = false;
   private muted = false;
@@ -62,32 +35,20 @@ export class AudioEngine {
     }
   }
 
-  isMuted(): boolean {
-    return this.muted;
-  }
-
-  isMusicMuted(): boolean {
-    return this.musicMuted;
-  }
+  isMuted(): boolean { return this.muted; }
+  isMusicMuted(): boolean { return this.musicMuted; }
 
   toggleMute(): boolean {
     this.muted = !this.muted;
-    try {
-      localStorage.setItem(SFX_MUTE_KEY, this.muted ? '1' : '0');
-    } catch {}
+    try { localStorage.setItem(SFX_MUTE_KEY, this.muted ? '1' : '0'); } catch {}
     return this.muted;
   }
 
   toggleMusic(): boolean {
     this.musicMuted = !this.musicMuted;
-    try {
-      localStorage.setItem(MUSIC_MUTE_KEY, this.musicMuted ? '1' : '0');
-    } catch {}
-    if (this.musicMuted) {
-      this.musicAudio?.pause();
-    } else {
-      this.ensureMusicPlaying();
-    }
+    try { localStorage.setItem(MUSIC_MUTE_KEY, this.musicMuted ? '1' : '0'); } catch {}
+    if (this.musicMuted) this.musicAudio?.pause();
+    else this.ensureMusicPlaying();
     return this.musicMuted;
   }
 
@@ -175,85 +136,81 @@ export class AudioEngine {
       window.addEventListener('keydown', onGesture, { once: true });
       return;
     }
-
     this.scheduleIntroSfx();
   }
 
   playUiClick(): void {
     this.unlock();
-    this.playBuffer('ui_click', 0.48, 0.96 + Math.random() * 0.08);
+    this.playBuffer('ui_click', 0.55, 0.96 + Math.random() * 0.08);
   }
 
   playCountdown(value: number): void {
-    this.playBuffer('countdown', 0.55, value === 1 ? 1.22 : 1.0);
+    this.playBuffer('countdown', 0.65, value === 1 ? 1.24 : 1.0);
   }
+  playStart(): void { this.playBuffer('match_start', 0.72, 1.0); }
 
-  playStart(): void {
-    this.playBuffer('match_start', 0.65, 1.0);
-  }
-
-  /** Sparkling coin/nectar chime with pitch climbing as pollen basket fills! */
+  /** Sparkling coin/nectar chime with pitch climbing as pollen basket fills. */
   playPollenSparkle(fillRatio: number): void {
     const now = performance.now();
-    if (now - this.lastPollenChimeMs < 210) return;
+    if (now - this.lastPollenChimeMs < 240) return;
     this.lastPollenChimeMs = now;
     const pitch = 0.94 + Math.min(1, Math.max(0, fillRatio)) * 0.42;
-    this.playBuffer('pollen_sparkle', 0.28, pitch);
+    this.playBuffer('pollen_sparkle', 0.34, pitch);
   }
 
   playHoneyBank(): void {
     this.playBuffer('honey_bank', 0.68, 1.0);
-    this.playBuffer('pollen_sparkle', 0.45, 1.25, 0.09);
+    this.playBuffer('pollen_sparkle', 0.42, 1.22, 0.09);
   }
 
-  playTurboBoost(): void {
-    this.playBuffer('turbo_boost', 0.65, 1.08);
-  }
-
-  playStingFire(): void {
-    this.playBuffer('sting_fire', 0.55, 0.94 + Math.random() * 0.14);
-  }
-
+  playTurboBoost(): void { this.playBuffer('turbo_boost', 0.62, 1.25); }
+  playStingFire(): void { this.playBuffer('sting_fire', 0.56, 1.14 + Math.random() * 0.14); }
   playRaiderAlarm(): void {
     this.playBuffer('raider_alarm', 0.55, 1.0);
     this.playBuffer('raider_alarm', 0.45, 0.92, 0.22);
   }
-
   playRaiderStung(): void {
-    this.playBuffer('sting_hit', 0.65, 1.0);
-    this.playBuffer('logo_sparkle', 0.55, 1.15, 0.08);
+    this.playBuffer('sting_hit', 0.65, 0.96);
+    this.playBuffer('logo_sparkle', 0.48, 1.15, 0.08);
   }
-
-  playBeeStung(byMe: boolean): void {
-    this.playBuffer('sting_hit', 0.6, byMe ? 1.08 : 0.9);
-  }
-
+  playBeeStung(byMe: boolean): void { this.playBuffer('sting_hit', 0.6, byMe ? 1.08 : 0.88); }
   playBeeKilled(byMe: boolean): void {
-    this.playBuffer('sting_hit', 0.7, 0.85);
+    this.playBuffer('sting_hit', 0.7, 0.82);
     this.playBuffer('bee_kill', 0.55, byMe ? 1.12 : 0.78, 0.05);
   }
-
   playVictory(won: boolean): void {
-    if (won) {
-      this.playBuffer('victory', 0.7, 1.0);
-      this.playBuffer('honey_bank', 0.65, 1.08, 0.18);
-      this.playBuffer('logo_sparkle', 0.6, 1.2, 0.36);
-    } else {
-      this.playBuffer('defeat', 0.6, 0.95);
-    }
+    if (won) this.playBuffer('victory', 0.75, 1.0);
+    else this.playBuffer('defeat', 0.6, 0.95);
   }
 
   private scheduleIntroSfx(): void {
-    window.setTimeout(() => this.playBuffer('logo_whoosh', 0.45, 1.0), 90);
-    window.setTimeout(() => this.playBuffer('logo_clash', 0.6, 1.0), 350);
-    window.setTimeout(() => this.playBuffer('logo_sparkle', 0.6, 1.06), 630);
-    window.setTimeout(() => this.playBuffer('logo_online', 0.5, 1.08), 930);
+    window.setTimeout(() => this.playBuffer('logo_whoosh', 0.5, 1.0), 90);
+    window.setTimeout(() => this.playBuffer('logo_clash', 0.62, 0.86), 350);
+    window.setTimeout(() => this.playBuffer('logo_sparkle', 0.55, 1.06), 630);
+    window.setTimeout(() => this.playBuffer('logo_online', 0.45, 1.2), 930);
   }
 
   private async preloadAll(): Promise<void> {
     if (!this.ctx) return;
+    await Promise.all([this.loadSprite(), this.loadFallbacks()]);
+  }
+
+  private async loadSprite(): Promise<void> {
+    if (!this.ctx) return;
+    try {
+      const res = await fetch(SFX_SPRITE_URL);
+      if (!res.ok) return;
+      const arr = await res.arrayBuffer();
+      this.spriteBuffer = await this.ctx.decodeAudioData(arr);
+    } catch {
+      // Graceful fallback if sprite fails to decode
+    }
+  }
+
+  private async loadFallbacks(): Promise<void> {
+    if (!this.ctx) return;
     await Promise.all(
-      ALL_SFX.map(async (key) => {
+      FALLBACK_WAV_KEYS.map(async (key) => {
         try {
           const res = await fetch(`/assets/sfx/${key}.wav`);
           if (!res.ok) return;
@@ -274,9 +231,28 @@ export class AudioEngine {
     delaySec = 0,
   ): void {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
-    const buf = this.buffers.get(key);
     const when = this.ctx.currentTime + delaySec;
 
+    const slice = SFX_SPRITE_MAP[key];
+    if (slice && this.spriteBuffer) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.spriteBuffer;
+      src.playbackRate.setValueAtTime(playbackRate, when);
+      const gain = this.ctx.createGain();
+      const targetVol = Math.min(1, volume * (slice.gainScale ?? 1));
+      const realDuration = slice.durationSec / playbackRate;
+      gain.gain.setValueAtTime(targetVol, when);
+      if (slice.fadeOutSec && slice.fadeOutSec > 0) {
+        const fadeStart = when + Math.max(0.01, realDuration - slice.fadeOutSec / playbackRate);
+        gain.gain.setValueAtTime(targetVol, fadeStart);
+        gain.gain.linearRampToValueAtTime(0.001, when + realDuration);
+      }
+      src.connect(gain).connect(this.ctx.destination);
+      src.start(when, slice.offsetSec, slice.durationSec);
+      return;
+    }
+
+    const buf = this.buffers.get(key);
     if (buf) {
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
@@ -288,7 +264,6 @@ export class AudioEngine {
       return;
     }
 
-    // Lightweight fallback synth tone while WAV buffer is still decoding
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'triangle';
