@@ -30,7 +30,9 @@ export interface SpriteSlice {
   readonly gainScale?: number;
 }
 
-export const SFX_SPRITE_URL = '/assets/audio/honeyclash_sfx.mp3';
+export const AUDIO_VERSION = '20270101b';
+export const MUSIC_URL = `/assets/audio/theme-music.mp3?v=${AUDIO_VERSION}`;
+export const SFX_SPRITE_URL = `/assets/audio/honeyclash_sfx.mp3?v=${AUDIO_VERSION}`;
 
 /**
  * Exact silence-verified sprite map for honeyclash_sfx.mp3 (22.99s).

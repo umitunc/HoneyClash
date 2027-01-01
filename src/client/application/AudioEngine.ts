@@ -1,5 +1,7 @@
 import {
+  AUDIO_VERSION,
   FALLBACK_WAV_KEYS,
+  MUSIC_URL,
   SFX_SPRITE_MAP,
   SFX_SPRITE_URL,
   type SfxKey,
@@ -78,7 +80,7 @@ export class AudioEngine {
   ensureMusicPlaying(): void {
     if (this.musicMuted || typeof Audio === 'undefined') return;
     if (!this.musicAudio) {
-      const audio = new Audio('/assets/audio/theme-music.mp3');
+      const audio = new Audio(MUSIC_URL);
       audio.loop = true;
       audio.preload = 'auto';
       audio.volume = this.musicTargetVolume;
@@ -212,7 +214,7 @@ export class AudioEngine {
     await Promise.all(
       FALLBACK_WAV_KEYS.map(async (key) => {
         try {
-          const res = await fetch(`/assets/sfx/${key}.wav`);
+          const res = await fetch(`/assets/sfx/${key}.wav?v=${AUDIO_VERSION}`);
           if (!res.ok) return;
           const arr = await res.arrayBuffer();
           const decoded = await this.ctx!.decodeAudioData(arr);
