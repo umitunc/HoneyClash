@@ -60,6 +60,7 @@ export class PlayerSelectModal {
     const changed = this.selected !== bee;
     this.selected = bee;
     this.card.dataset.theme = bee;
+    this.lobbyAvatarBtn.dataset.bee = bee;
     this.lobbyAvatarImg.src = getBeeAvatarSrc(bee);
 
     this.optionBtns.forEach((btn) => {
