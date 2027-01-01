@@ -3,6 +3,7 @@ import type { IDisposable } from '../../shared/domain/interfaces.js';
 import type { PlayerState, TeamSide } from '../../shared/domain/types.js';
 import type { LoadedAnimatedModel } from '../infrastructure/AssetRegistry.js';
 import { createGlbBeeRig } from './bee/GlbBeeRig.js';
+import { createBeeDizzyFx } from './bee/BeeDizzyFx.js';
 import { createBeeOverheadHud } from './bee/BeeOverheadHud.js';
 import { createHairInstancedMesh, createWingMesh } from './bee/beeFurAndWings.js';
 import {
@@ -196,6 +197,10 @@ export class BeeMeshFactory {
       }
     }
 
+    const dizzyFx = createBeeDizzyFx(1.02);
+    group.add(dizzyFx.group);
+    disposables.push(dizzyFx);
+
     const overheadHud = createBeeOverheadHud(name, side, 1.48);
     group.add(overheadHud.sprite);
     disposables.push(overheadHud);
@@ -207,7 +212,7 @@ export class BeeMeshFactory {
     return {
       group,
       update(state: PlayerState, dt: number, time: number): void {
-        const isDead = state.respawnTimer > 0;
+        const isDizzy = state.respawnTimer > 0;
         const speed = Math.hypot(state.vel.x, state.vel.y, state.vel.z);
         konmaOran += ((state.isLanded ? 1 : 0) - konmaOran) * Math.min(1, dt * 8);
 
@@ -215,18 +220,20 @@ export class BeeMeshFactory {
         const whipPeak = Math.sin(stNorm * Math.PI);
         const recoilKick = stNorm > 0.55 ? (stNorm - 0.55) / 0.45 : 0;
 
-        const hoverBob = isDead ? 0 : (1 - konmaOran) * 0.055 * Math.sin(time * 4.5) + whipPeak * 0.16;
+        const dizzyBob = isDizzy ? 0.1 * Math.sin(time * 3.8) : 0;
+        const hoverBob = isDizzy ? dizzyBob : (1 - konmaOran) * 0.055 * Math.sin(time * 4.5) + whipPeak * 0.16;
         group.position.set(state.pos.x, state.pos.y + hoverBob, state.pos.z);
         group.rotation.y = state.yaw;
-        group.visible = !isDead || state.respawnTimer > 0.6;
-        modelRoot.scale.setScalar(isDead ? Math.max(0.15, (state.respawnTimer / 3.0) * 0.76) : 0.76);
-        body.rotation.set(state.pitch - whipPeak * 0.34 + recoilKick * 0.22, 0, state.roll);
+        group.visible = true;
+        modelRoot.scale.setScalar(0.76);
+        const dizzyYaw = isDizzy ? Math.sin(time * 4.2) * 0.24 : 0;
+        body.rotation.set(state.pitch - whipPeak * 0.34 + recoilKick * 0.22, dizzyYaw, state.roll);
 
         abdG.rotation.z = -0.05 + Math.min(1, speed / 10) * 0.1 - whipPeak * 0.78 - recoilKick * 0.28 + Math.sin(time * 5) * 0.025;
         igneG.position.set(1.52 + whipPeak * 0.46, -0.36 - whipPeak * 0.12, 0);
         igneMesh.scale.setScalar(whipPeak > 0.04 ? 0.5 + whipPeak * 1.1 : 0.001);
 
-        headG.rotation.z = 0.22 - Math.min(1, speed / 10) * 0.08 + konmaOran * 0.2 + whipPeak * 0.26;
+        headG.rotation.z = 0.22 - Math.min(1, speed / 10) * 0.08 + konmaOran * 0.2 + whipPeak * 0.26 + (isDizzy ? Math.sin(time * 6.5) * 0.18 : 0);
         for (let i = 0; i < ants.length; i++) {
           ants[i].A.rotation.x = 0.06 * Math.sin(time * 5 + i) + whipPeak * 0.18;
           ants[i].F.rotation.z = 0.08 * Math.sin(time * 7 + i * 2);
@@ -239,13 +246,16 @@ export class BeeMeshFactory {
         basketScale += (targetBasket - basketScale) * Math.min(1, dt * 5);
         for (const b of baskets) b.scale.setScalar(basketScale);
 
-        if (state.isLanded || isDead) {
+        if (state.isLanded) {
           const rest = Math.round((wingPhase + 0.78) / (Math.PI * 2)) * (Math.PI * 2) - 0.78;
           wingPhase += (rest - wingPhase) * Math.min(1, dt * 6);
+        } else if (isDizzy) {
+          wingPhase += dt * 11;
         } else {
           wingPhase += dt * (34 + Math.min(18, speed * 1.4) + whipPeak * 28);
         }
         for (const w of wings) w.uniforms.uPh.value = wingPhase - (w.hind ? 0.18 : 0);
+        dizzyFx.update(state, dt, time);
         overheadHud.update(state, dt, time);
       },
       dispose(): void {

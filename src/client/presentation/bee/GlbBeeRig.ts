@@ -3,6 +3,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { PlayerState, TeamSide } from '../../../shared/domain/types.js';
 import type { LoadedAnimatedModel } from '../../infrastructure/AssetRegistry.js';
 import type { BeeRig } from '../BeeMeshFactory.js';
+import { createBeeDizzyFx } from './BeeDizzyFx.js';
 import { createBeeOverheadHud } from './BeeOverheadHud.js';
 import { createWandPollenSweller } from './WandPollenSweller.js';
 
@@ -54,6 +55,9 @@ export function createGlbBeeRig(
     actions.push(action);
   }
 
+  const dizzyFx = createBeeDizzyFx(1.26);
+  group.add(dizzyFx.group);
+
   const overheadHud = createBeeOverheadHud(name, side, 1.72);
   group.add(overheadHud.sprite);
 
@@ -64,7 +68,7 @@ export function createGlbBeeRig(
   return {
     group,
     update(state: PlayerState, dt: number, time: number): void {
-      const isDead = state.respawnTimer > 0;
+      const isDizzy = state.respawnTimer > 0;
       const speed = Math.hypot(state.vel.x, state.vel.y, state.vel.z);
       landedBlend += ((state.isLanded ? 1 : 0) - landedBlend) * Math.min(1, dt * 8);
 
@@ -72,28 +76,26 @@ export function createGlbBeeRig(
       const whipPeak = Math.sin(stNorm * Math.PI);
       const recoilKick = stNorm > 0.55 ? (stNorm - 0.55) / 0.45 : 0;
 
-      const hoverBob = isDead
-        ? 0
+      const dizzyBob = isDizzy ? 0.1 * Math.sin(time * 3.8) : 0;
+      const hoverBob = isDizzy
+        ? dizzyBob
         : (1 - landedBlend) * 0.055 * Math.sin(time * 4.5) + whipPeak * 0.16;
 
       group.position.set(state.pos.x, state.pos.y + hoverBob, state.pos.z);
       group.rotation.y = state.yaw;
-      group.visible = !isDead || state.respawnTimer > 0.6;
+      group.visible = true;
+      modelRoot.scale.setScalar(BASE_SCALE);
 
-      const scale = isDead
-        ? Math.max(0.15, (state.respawnTimer / 3.0) * BASE_SCALE)
-        : BASE_SCALE;
-      modelRoot.scale.setScalar(scale);
-
+      const dizzyYaw = isDizzy ? Math.sin(time * 4.2) * 0.24 : 0;
       body.rotation.set(
         state.pitch - whipPeak * 0.34 + recoilKick * 0.22,
-        0,
+        dizzyYaw,
         state.roll,
       );
 
       // Drive wingbeat & kinetic animation speed dynamically from flight speed
-      const animSpeed = isDead
-        ? 0.0
+      const animSpeed = isDizzy
+        ? 0.24
         : state.isLanded
           ? 0.25
           : 1.15 + Math.min(1.35, speed * 0.09) + whipPeak * 1.1;
@@ -102,12 +104,14 @@ export function createGlbBeeRig(
 
       const pollenRatio = state.carriedPollen / Math.max(1, state.maxCarry);
       wandSweller.update(pollenRatio, dt, time);
+      dizzyFx.update(state, dt, time);
       overheadHud.update(state, dt, time);
     },
     dispose(): void {
       mixer.stopAllAction();
       mixer.uncacheRoot(cloned);
       wandSweller.dispose();
+      dizzyFx.dispose();
       overheadHud.dispose();
     },
   };

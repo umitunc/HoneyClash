@@ -2,7 +2,6 @@ import {
   ARENA_BOUNDS,
   GAMEPLAY_CONSTANTS,
   HIVE_POSITIONS,
-  SPAWN_CONFIG,
   TREE_POSITIONS,
 } from '../config/gameConfig.js';
 import { clamp, dist, wrapAngle } from '../domain/math.js';
@@ -28,23 +27,22 @@ export class FlightPhysics {
       player.stingAnimTimer = Math.max(0, player.stingAnimTimer - dt);
     }
 
-    // Dead & respawning at own hive
+    // Dizzy / knocked out in place: pause movement for a few seconds, then resume right where it stopped
     if (player.respawnTimer > 0) {
       player.respawnTimer = Math.max(0, player.respawnTimer - dt);
-      player.vel.x *= Math.exp(-3 * dt);
-      player.vel.y = Math.max(-6, player.vel.y - 9 * dt);
-      player.vel.z *= Math.exp(-3 * dt);
+      const decay = Math.exp(-5.5 * dt);
+      player.vel.x *= decay;
+      player.vel.y *= decay;
+      player.vel.z *= decay;
       this.integrateAndClamp(player, dt);
-      player.roll += dt * 9;
+      player.roll = Math.sin(player.respawnTimer * 10) * 0.28;
+      player.pitch = Math.cos(player.respawnTimer * 8) * 0.14;
       player.isLanding = false;
       player.isLanded = false;
       player.isReturningHome = false;
       player.targetFlowerId = null;
       if (player.respawnTimer <= 0) {
-        const sp = SPAWN_CONFIG[player.side];
-        player.pos = { ...sp.pos };
         player.vel = { x: 0, y: 0, z: 0 };
-        player.yaw = sp.yaw;
         player.pitch = 0;
         player.roll = 0;
         player.hp = player.maxHp;
@@ -271,9 +269,6 @@ export class FlightPhysics {
       const targetYaw = Math.atan2(-mx, -mz);
       dyaw = wrapAngle(targetYaw - player.yaw);
       player.yaw += dyaw * Math.min(1, dt * 9.5);
-    } else if (input.stingPressed) {
-      const dy = wrapAngle(input.cameraYaw - player.yaw);
-      player.yaw += dy * Math.min(1, dt * 16);
     }
 
     const horizSpeed = Math.hypot(player.vel.x, player.vel.z);

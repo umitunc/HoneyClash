@@ -51,7 +51,7 @@ export const tr: Record<TranslationKey, string> = {
   'hud.rightHive': 'SAĞ KOVAN',
   'hud.raiderAlert': 'KOVAN TEHLİKEDE! ELİ SOK! (+15 BAL)',
   'hud.hpLabel': 'CAN',
-  'hud.respawning': 'DOĞUYOR ({sec}s)',
+  'hud.respawning': 'SERSEMLEDİ ({sec}s)',
   'hud.pollenLabel': 'POLEN SEPETİ',
   'hud.flowerDaisy': 'Papatya 1x',
   'hud.flowerLavender': 'Lavanta 1.5x',
@@ -108,7 +108,7 @@ export const tr: Record<TranslationKey, string> = {
   'toast.beeStungByMe': 'Rakip Sokuldu! (-{damage} Can, Kalan: {hp})',
   'toast.beeStungMe': 'Rakip Seni Soktu! (-{damage} Can)',
   'toast.beeKilledByMe': 'Rakip Vuruldu! (-{hp} Can)',
-  'toast.beeKilledMe': 'Vuruldun! Kovanında yeniden doğuyorsun...',
+  'toast.beeKilledMe': 'Sersemledin! Birkaç saniye sonra devam edeceksin...',
   'toast.homeBoost': 'KOVANA TURBO DÖNÜŞ!',
 
   // Results

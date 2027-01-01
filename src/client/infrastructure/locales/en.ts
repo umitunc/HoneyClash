@@ -49,7 +49,7 @@ export const en = {
   'hud.rightHive': 'RIGHT HIVE',
   'hud.raiderAlert': 'HIVE ATTACK! STING THE HAND! (+15)',
   'hud.hpLabel': 'HEALTH',
-  'hud.respawning': 'RESPAWNING ({sec}s)',
+  'hud.respawning': 'STUNNED ({sec}s)',
   'hud.pollenLabel': 'POLLEN BASKET',
   'hud.flowerDaisy': 'Daisy 1x',
   'hud.flowerLavender': 'Lavender 1.5x',
@@ -106,7 +106,7 @@ export const en = {
   'toast.beeStungByMe': 'Opponent Stung! (-{damage} HP, {hp} left)',
   'toast.beeStungMe': 'You were stung! (-{damage} HP)',
   'toast.beeKilledByMe': 'Opponent Eliminated! (-{hp} HP)',
-  'toast.beeKilledMe': 'You were stung! Respawning at your hive...',
+  'toast.beeKilledMe': 'Dizzy! You will recover in a few seconds...',
   'toast.homeBoost': 'TURBO RETURN TO HIVE!',
 
   // Results

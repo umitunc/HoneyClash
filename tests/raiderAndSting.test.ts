@@ -246,4 +246,59 @@ describe('RaiderSystem & Hand Stinging', () => {
     expect(botStungPlayer).toBe(true);
     expect(engine.getSnapshot().players[0].hp).toBeLessThan(100);
   });
+
+  it('pauses a knocked-out bee in place without teleporting back to spawn, then resumes with full HP', () => {
+    const engine = new MatchEngine(
+      { id: 'p1', name: 'SolArı', side: 'left' },
+      { id: 'p2', name: 'SağArı', side: 'right' },
+      60,
+    );
+    startMatch(engine);
+
+    // Move p1 toward center meadow away from spawn
+    for (let i = 0; i < 45; i++) {
+      engine.step([{ ...IDLE, moveForward: 1, turbo: true, cameraYaw: -Math.PI / 2 }, IDLE], 1 / 30);
+    }
+
+    const midSnap = engine.getSnapshot();
+    const movedPos = { ...midSnap.players[0].pos };
+    expect(movedPos.x).toBeGreaterThan(-10);
+
+    // Exhaust p1's HP via repeated stings toward p2
+    let knockedOut = false;
+    for (let i = 0; i < 200; i++) {
+      const snap = engine.getSnapshot();
+      const dx = snap.players[1].pos.x - snap.players[0].pos.x;
+      const dy = snap.players[1].pos.y - snap.players[0].pos.y;
+      const dz = snap.players[1].pos.z - snap.players[0].pos.z;
+      const aimYaw = Math.atan2(-dx, -dz);
+      const aimPitch = Math.atan2(dy, Math.max(0.1, Math.hypot(dx, dz)));
+      const ev = engine.step([{ ...IDLE, stingPressed: true, cameraYaw: aimYaw, aimPitch }, IDLE], 1 / 30);
+      if (snap.players[0].respawnTimer > 0 || ev.some((e) => e.type === 'bee_killed')) {
+        knockedOut = true;
+        break;
+      }
+    }
+    expect(knockedOut).toBe(true);
+
+    const koSnap = engine.getSnapshot();
+    const koPos = { ...koSnap.players[0].pos };
+    expect(koSnap.players[0].respawnTimer).toBeGreaterThan(0);
+
+    // During dizzy pause, movement inputs must not move the bee
+    for (let i = 0; i < 30; i++) {
+      engine.step([{ ...IDLE, moveForward: 1, turbo: true, cameraYaw: 0 }, IDLE], 1 / 30);
+    }
+    const midKo = engine.getSnapshot().players[0];
+    expect(Math.hypot(midKo.pos.x - koPos.x, midKo.pos.y - koPos.y, midKo.pos.z - koPos.z)).toBeLessThan(1.8);
+
+    // Advance past dizzy duration and verify bee resumes at the same area with full HP
+    for (let i = 0; i < 90; i++) {
+      engine.step([IDLE, IDLE], 1 / 30);
+    }
+    const resumed = engine.getSnapshot().players[0];
+    expect(resumed.respawnTimer).toBe(0);
+    expect(resumed.hp).toBe(resumed.maxHp);
+    expect(Math.hypot(resumed.pos.x - koPos.x, resumed.pos.y - koPos.y, resumed.pos.z - koPos.z)).toBeLessThan(2.5);
+  });
 });
