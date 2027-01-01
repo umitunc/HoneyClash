@@ -288,11 +288,26 @@ export class UiController {
     this.resultScreen.show(summary, localSide);
   }
 
-  pushToast(message: string): void {
+  pushToast(
+    message: string,
+    options?: { variant?: 'gold' | 'blue' | 'danger'; icon?: string },
+  ): void {
     const node = document.createElement('div');
-    node.className = 'toast';
-    node.textContent = message;
+    const variant = options?.variant ?? 'gold';
+    node.className = variant === 'gold' ? 'toast' : `toast is-${variant}`;
+    if (options?.icon) {
+      const iconEl = document.createElement('span');
+      iconEl.className = 'material-symbols-rounded toast-icon';
+      iconEl.setAttribute('aria-hidden', 'true');
+      iconEl.textContent = options.icon;
+      node.appendChild(iconEl);
+    }
+    const textEl = document.createElement('span');
+    textEl.className = 'toast-text';
+    textEl.textContent = message;
+    node.appendChild(textEl);
     this.el.toasts.appendChild(node);
+    window.setTimeout(() => node.classList.add('is-leaving'), 1880);
     window.setTimeout(() => node.remove(), 2200);
   }
 
@@ -391,7 +406,10 @@ export class UiController {
     on('btn-copy-code', () => {
       const code = this.el.roomCodeDisplay.textContent || '';
       navigator.clipboard?.writeText(code).catch(() => {});
-      this.pushToast(i18n.t('wait.copied', { code }));
+      this.pushToast(i18n.t('wait.copied', { code }), {
+        variant: 'blue',
+        icon: 'content_copy',
+      });
     });
     on('btn-rematch', () => this.actions.onRematch());
     on('btn-lobby', () => this.actions.onBackToLobby());

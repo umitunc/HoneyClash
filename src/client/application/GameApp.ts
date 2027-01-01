@@ -268,7 +268,10 @@ export class GameApp {
       case 'honey_banked':
         if (evt.side === this.localSide) {
           this.audio.playHoneyBank();
-          this.ui.pushToast(i18n.t('toast.honeyBanked', { amount: evt.amount }));
+          this.ui.pushToast(i18n.t('toast.honeyBanked', { amount: evt.amount }), {
+            variant: 'gold',
+            icon: 'hive',
+          });
         }
         break;
       case 'sting_fired':
@@ -277,13 +280,19 @@ export class GameApp {
       case 'raider_spawn':
         if (evt.targetSide === this.localSide) {
           this.audio.playRaiderAlarm();
-          this.ui.pushToast(i18n.t('toast.raiderSpawn'));
+          this.ui.pushToast(i18n.t('toast.raiderSpawn'), {
+            variant: 'danger',
+            icon: 'warning',
+          });
         }
         break;
       case 'raider_stung':
         if (evt.side === this.localSide) {
           this.audio.playRaiderStung();
-          this.ui.pushToast(i18n.t('toast.raiderStung', { bonus: evt.bonus }));
+          this.ui.pushToast(i18n.t('toast.raiderStung', { bonus: evt.bonus }), {
+            variant: 'gold',
+            icon: 'workspace_premium',
+          });
         }
         break;
       case 'bee_stung':
@@ -291,27 +300,38 @@ export class GameApp {
           this.audio.playBeeStung(true);
           this.ui.pushToast(
             i18n.t('toast.beeStungByMe', { damage: evt.damage, hp: evt.victimHp }),
+            { variant: 'gold', icon: 'gps_fixed' },
           );
         } else if (evt.victimSide === this.localSide) {
           this.audio.playBeeStung(false);
           this.ui.pushToast(
             i18n.t('toast.beeStungMe', { damage: evt.damage }),
+            { variant: 'danger', icon: 'dangerous' },
           );
         }
         break;
       case 'bee_killed':
         if (evt.killerSide === this.localSide) {
           this.audio.playBeeKilled(true);
-          this.ui.pushToast(i18n.t('toast.beeKilledByMe', { hp: evt.killerHpLoss }));
+          this.ui.pushToast(i18n.t('toast.beeKilledByMe', { hp: evt.killerHpLoss }), {
+            variant: 'gold',
+            icon: 'military_tech',
+          });
         } else if (evt.victimSide === this.localSide) {
           this.audio.playBeeKilled(false);
-          this.ui.pushToast(i18n.t('toast.beeKilledMe'));
+          this.ui.pushToast(i18n.t('toast.beeKilledMe'), {
+            variant: 'danger',
+            icon: 'heart_broken',
+          });
         }
         break;
       case 'home_boost_activated':
         if (evt.side === this.localSide) {
           this.audio.playTurboBoost();
-          this.ui.pushToast(i18n.t('toast.homeBoost'));
+          this.ui.pushToast(i18n.t('toast.homeBoost'), {
+            variant: 'blue',
+            icon: 'bolt',
+          });
         }
         break;
       case 'match_end':

@@ -1,0 +1,207 @@
+/* Honeycomb Badge Notifications & Raider Alert */
+.raider-alert {
+  position: fixed;
+  top: 132px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: min(320px, 88vw);
+  max-width: min(620px, 94vw);
+  padding: 20px 44px 16px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #fff6f2;
+  font-family: var(--font-display);
+  font-size: clamp(13px, 1.5vw, 17px);
+  line-height: 1.15;
+  letter-spacing: 0.7px;
+  text-align: center;
+  text-shadow:
+    0 2px 0 #5e0c06,
+    -1px -1px 0 #5e0c06,
+    1px -1px 0 #5e0c06,
+    -1px 1px 0 #5e0c06,
+    1px 1px 0 #5e0c06,
+    0 4px 10px rgba(0, 0, 0, 0.55);
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 18px rgba(255, 70, 50, 0.65));
+  animation: pulseAlert 0.55s infinite alternate;
+}
+
+.raider-alert::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url('/assets/badges/badge-thin-gold.webp') center / 100% 100% no-repeat;
+  filter: hue-rotate(-34deg) saturate(1.75) brightness(0.92);
+  pointer-events: none;
+}
+
+.raider-alert > * {
+  position: relative;
+  z-index: 1;
+}
+
+.raider-alert .inline-ms {
+  color: #ffe36e;
+  filter: drop-shadow(0 2px 0 #5e0c06);
+}
+
+@keyframes pulseAlert {
+  from { transform: translateX(-50%) scale(1); }
+  to { transform: translateX(-50%) scale(1.05); }
+}
+
+.toast-container {
+  position: fixed;
+  top: 198px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 94vw;
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: min(260px, 84vw);
+  max-width: min(560px, 92vw);
+  padding: 13px 34px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  font-family: var(--font-display);
+  font-size: clamp(14px, 1.45vw, 17px);
+  line-height: 1.15;
+  letter-spacing: 0.45px;
+  text-align: center;
+  color: #fff9df;
+  text-shadow:
+    0 2px 0 #5a2800,
+    -1px -1px 0 #5a2800,
+    1px -1px 0 #5a2800,
+    -1px 1px 0 #5a2800,
+    1px 1px 0 #5a2800,
+    0 4px 8px rgba(0, 0, 0, 0.45);
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.48)) drop-shadow(0 0 12px rgba(255, 190, 40, 0.3));
+  animation: toastPopIn 0.32s cubic-bezier(0.22, 1.38, 0.36, 1) both;
+}
+
+.toast::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url('/assets/badges/badge-medium-gold.webp') center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.toast-icon,
+.toast-text {
+  position: relative;
+  z-index: 1;
+}
+
+.toast-icon {
+  font-size: 20px;
+  line-height: 1;
+  color: #ffe97d;
+  filter: drop-shadow(0 2px 0 #5a2800);
+}
+
+.toast.is-blue {
+  color: #eefaff;
+  text-shadow:
+    0 2px 0 #09325c,
+    -1px -1px 0 #09325c,
+    1px -1px 0 #09325c,
+    -1px 1px 0 #09325c,
+    1px 1px 0 #09325c,
+    0 4px 8px rgba(0, 0, 0, 0.45);
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.48)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.42));
+}
+
+.toast.is-blue::before {
+  background-image: url('/assets/badges/badge-medium-blue.webp');
+}
+
+.toast.is-blue .toast-icon {
+  color: #b8f1ff;
+  filter: drop-shadow(0 2px 0 #09325c);
+}
+
+.toast.is-danger {
+  color: #fff4f0;
+  text-shadow:
+    0 2px 0 #5e0c06,
+    -1px -1px 0 #5e0c06,
+    1px -1px 0 #5e0c06,
+    -1px 1px 0 #5e0c06,
+    1px 1px 0 #5e0c06,
+    0 4px 8px rgba(0, 0, 0, 0.48);
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.52)) drop-shadow(0 0 14px rgba(255, 72, 48, 0.45));
+}
+
+.toast.is-danger::before {
+  filter: hue-rotate(-34deg) saturate(1.75) brightness(0.92);
+}
+
+.toast.is-danger .toast-icon {
+  color: #ffe36e;
+  filter: drop-shadow(0 2px 0 #5e0c06);
+}
+
+.toast.is-leaving {
+  animation: toastFadeOut 0.3s ease-in forwards;
+}
+
+@keyframes toastPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastFadeOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.92);
+  }
+}
+
+@media (max-width: 640px) {
+  .raider-alert {
+    padding: 15px 30px 12px;
+    font-size: 12px;
+  }
+  .toast {
+    padding: 11px 26px 12px;
+    font-size: 13px;
+    min-width: min(220px, 84vw);
+  }
+  .toast-icon {
+    font-size: 17px;
+  }
+}
