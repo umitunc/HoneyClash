@@ -14,7 +14,11 @@ interface GaugeNode {
   baseScale: number;
   displayRatio: number;
   activePulse: number;
+  visibilityAlpha: number;
 }
+
+const SHOW_DIST_FULL = 5.2;
+const SHOW_DIST_HIDDEN = 7.8;
 
 const BAR_WIDTH = 1.18;
 const BAR_HEIGHT = 0.2;
@@ -74,10 +78,12 @@ export class FlowerPollenGauge implements IDisposable {
     flowers: FlowerState[],
     activeFlowerIds: ReadonlySet<string>,
     cameraQuat: THREE.Quaternion,
+    localPlayerPos: THREE.Vector3Like | null,
     dt: number,
     time: number,
   ): void {
     const smooth = 1 - Math.exp(-10 * dt);
+    const fadeSmooth = 1 - Math.exp(-9 * dt);
 
     for (const f of flowers) {
       let node = this.nodes.get(f.id);
@@ -85,6 +91,27 @@ export class FlowerPollenGauge implements IDisposable {
         node = this.createNode(f);
         this.nodes.set(f.id, node);
         this.group.add(node.root);
+      }
+
+      // Fade in only when the local player flies near this flower
+      let targetVis = 0;
+      if (localPlayerPos) {
+        const dx = localPlayerPos.x - f.pos.x;
+        const dz = localPlayerPos.z - f.pos.z;
+        const dy = Math.max(0, localPlayerPos.y - f.pos.y - 2.0);
+        const dist = Math.hypot(dx, dz, dy * 0.65);
+        if (dist <= SHOW_DIST_FULL) {
+          targetVis = 1;
+        } else if (dist < SHOW_DIST_HIDDEN) {
+          const t = (SHOW_DIST_HIDDEN - dist) / (SHOW_DIST_HIDDEN - SHOW_DIST_FULL);
+          targetVis = t * t * (3 - 2 * t);
+        }
+      }
+      node.visibilityAlpha += (targetVis - node.visibilityAlpha) * fadeSmooth;
+      const isVisible = node.visibilityAlpha > 0.015;
+      node.root.visible = isVisible;
+      if (!isVisible) {
+        continue;
       }
 
       const isRespawning = f.pollen <= 0.05;
@@ -105,7 +132,7 @@ export class FlowerPollenGauge implements IDisposable {
       node.root.position.y = node.baseY + bob + node.activePulse * 0.14;
 
       const pulseBoost = node.activePulse * (0.18 + Math.sin(time * 16) * 0.05);
-      const sizeMul = isRespawning ? 0.88 : 1 + pulseBoost;
+      const sizeMul = (isRespawning ? 0.88 : 1 + pulseBoost) * (0.85 + 0.15 * node.visibilityAlpha);
       node.root.scale.setScalar(node.baseScale * sizeMul);
 
       // Update fill width
@@ -116,8 +143,8 @@ export class FlowerPollenGauge implements IDisposable {
       // Update fill color based on fullness / respawn state
       if (isRespawning) {
         node.fillMat.color.copy(COLOR_RESPAWN);
-        node.fillMat.opacity = 0.78;
-        node.frameMat.opacity = 0.65;
+        node.fillMat.opacity = 0.78 * node.visibilityAlpha;
+        node.frameMat.opacity = 0.65 * node.visibilityAlpha;
       } else {
         if (targetRatio >= 0.5) {
           node.fillMat.color.copy(COLOR_HIGH);
@@ -129,14 +156,15 @@ export class FlowerPollenGauge implements IDisposable {
         if (node.activePulse > 0.05) {
           node.fillMat.color.lerp(COLOR_ACTIVE, node.activePulse * 0.45);
         }
-        node.fillMat.opacity = 0.96;
-        node.frameMat.opacity = 0.95;
+        node.fillMat.opacity = 0.96 * node.visibilityAlpha;
+        node.frameMat.opacity = 0.95 * node.visibilityAlpha;
       }
 
       // Soft pulsing backdrop glow while being harvested
       node.glowRing.visible = node.activePulse > 0.04;
       if (node.glowRing.visible) {
-        node.glowMat.opacity = node.activePulse * (0.35 + Math.sin(time * 14) * 0.1);
+        node.glowMat.opacity =
+          node.activePulse * (0.35 + Math.sin(time * 14) * 0.1) * node.visibilityAlpha;
       }
     }
   }
@@ -148,6 +176,7 @@ export class FlowerPollenGauge implements IDisposable {
     const baseScale = isSunflower ? 1.25 : f.kind === 'poppy' ? 1.02 : 0.95;
     root.position.set(f.pos.x, baseY, f.pos.z);
     root.scale.setScalar(baseScale);
+    root.visible = false;
 
     const glowMat = new THREE.MeshBasicMaterial({
       color: 0xffe066,
@@ -193,6 +222,7 @@ export class FlowerPollenGauge implements IDisposable {
       baseScale,
       displayRatio: THREE.MathUtils.clamp(f.pollen / Math.max(0.01, f.maxPollen), 0, 1),
       activePulse: 0,
+      visibilityAlpha: 0,
     };
   }
 

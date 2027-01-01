@@ -182,10 +182,12 @@ export class SceneManager implements IDisposable {
         time,
         (pos, colorHex) => this.effects.spawnBurst(pos, colorHex),
       );
+      const localPlayer = snapshot.players[localSide === 'left' ? 0 : 1];
       this.flowerGauge.sync(
         snapshot.flowers,
         this.pollenHarvestFx.activeFlowerIds,
         this.camera.quaternion,
+        localPlayer.pos,
         dt,
         time,
       );
