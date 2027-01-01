@@ -374,34 +374,37 @@
     </div>
   </section>
 
-  <!-- Settings Modal -->
-  <section id="settings-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-    <div class="glass-card settings-card">
-      <div class="modal-header">
-        <h2 id="settings-title" class="studio-h2" data-i18n="settings.title">SETTINGS</h2>
-        <button id="btn-settings-close" type="button" class="modal-close-btn" aria-label="Close">
-          <span class="material-symbols-rounded">close</span>
-        </button>
+  <!-- Settings Modal (honeycomb wood sprite theme matching language modal) -->
+  <section id="settings-modal" class="overlay modal-overlay settings-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-card">
+      <div class="settings-modal-header">
+        <h2 id="settings-title" class="settings-modal-title">
+          <span class="material-symbols-rounded settings-title-icon" aria-hidden="true">settings</span>
+          <span data-i18n="settings.title">SETTINGS</span>
+        </h2>
       </div>
+      <button id="btn-settings-close" type="button" class="settings-close-btn" aria-label="Close">
+        <img src="/assets/ui/lang/btn-close.webp" alt="" draggable="false" />
+      </button>
 
       <div class="settings-list">
         <div class="settings-row">
+          <span class="settings-row-badge" aria-hidden="true">
+            <span class="material-symbols-rounded">smartphone</span>
+          </span>
           <div class="settings-row-info">
-            <span class="settings-row-title">
-              <span class="material-symbols-rounded inline-ms">smartphone</span>
-              <span data-i18n="settings.touchLabel">Touch Controls</span>
-            </span>
+            <span class="settings-row-title" data-i18n="settings.touchLabel">Touch Controls</span>
             <span class="settings-row-hint" data-i18n="settings.touchHint">Show joystick &amp; up/down arrows on screen</span>
           </div>
           <button id="btn-settings-touch" type="button" class="toggle-pill" role="switch" aria-checked="false" data-i18n="settings.off">OFF</button>
         </div>
 
         <button id="btn-settings-howto" type="button" class="settings-link-btn">
-          <span class="label-with-icon">
-            <span class="material-symbols-rounded inline-ms">menu_book</span>
-            <span data-i18n="settings.howToPlay">How to Play</span>
+          <span class="settings-row-badge" aria-hidden="true">
+            <span class="material-symbols-rounded">menu_book</span>
           </span>
-          <span class="material-symbols-rounded">chevron_right</span>
+          <span class="settings-link-label" data-i18n="settings.howToPlay">How to Play</span>
+          <span class="material-symbols-rounded settings-link-chevron" aria-hidden="true">chevron_right</span>
         </button>
       </div>
     </div>
