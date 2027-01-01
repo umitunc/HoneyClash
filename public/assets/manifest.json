@@ -23,6 +23,10 @@
       "url": "/assets/models/storybook_tree.glb",
       "fallback": "procedural"
     },
+    "raider": {
+      "url": "/assets/models/honey_badger.glb",
+      "fallback": "procedural"
+    },
     "leftBee": {
       "url": "/assets/models/warrior_bee.glb",
       "fallback": "procedural"
@@ -52,7 +56,7 @@
       "fallback": "procedural"
     },
     "raider": {
-      "url": null,
+      "url": "/assets/models/honey_badger.glb",
       "fallback": "procedural"
     }
   }

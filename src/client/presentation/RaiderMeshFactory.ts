@@ -68,7 +68,11 @@ export class RaiderMeshFactory implements IDisposable {
       inst.hand.position.copy(this._hand);
       inst.hand.quaternion.setFromUnitVectors(this._up, this._dir);
 
-      const isTargetable = r.phase === 'reaching' || r.phase === 'stealing' || r.phase === 'climbing';
+      const isTargetable =
+        r.phase === 'approaching' ||
+        r.phase === 'reaching' ||
+        r.phase === 'stealing' ||
+        r.phase === 'climbing';
       inst.reticle.visible = isTargetable;
       if (isTargetable) {
         inst.reticle.position.copy(this._hand);
@@ -97,6 +101,74 @@ export class RaiderMeshFactory implements IDisposable {
     root.add(body);
 
     const materials: THREE.MeshStandardMaterial[] = [];
+    if (this.raiderTemplate) {
+      const model = this.raiderTemplate.clone(true);
+      model.scale.setScalar(1.08);
+      model.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          if (child.material instanceof THREE.MeshStandardMaterial) {
+            const mat = (child.material as THREE.MeshStandardMaterial).clone();
+            child.material = mat;
+            materials.push(mat);
+          }
+        }
+      });
+      body.add(model);
+
+      // Dynamic black furry Honey Badger reaching arm + clawed paw grabbing the beehive!
+      const furMat = new THREE.MeshStandardMaterial({ color: 0x1e1f26, roughness: 0.86, flatShading: true });
+      const pawMat = new THREE.MeshStandardMaterial({ color: 0x2c2e38, roughness: 0.82, flatShading: true });
+      const clawMat = new THREE.MeshStandardMaterial({ color: 0xe8dfc4, roughness: 0.38, flatShading: true });
+      materials.push(furMat, pawMat);
+      this.disposables.push(furMat, pawMat, clawMat);
+
+      const armGeo = new THREE.CylinderGeometry(0.11, 0.14, 1.0, 7);
+      const reachArm = new THREE.Mesh(armGeo, furMat);
+      reachArm.castShadow = true;
+
+      const hand = new THREE.Group();
+      const palmGeo = new THREE.IcosahedronGeometry(0.22, 1);
+      palmGeo.scale(1.15, 0.9, 0.85);
+      const palm = new THREE.Mesh(palmGeo, pawMat);
+      palm.castShadow = true;
+      hand.add(palm);
+
+      const clawGeo = new THREE.ConeGeometry(0.042, 0.22, 5);
+      for (let i = -1; i <= 1; i++) {
+        const claw = new THREE.Mesh(clawGeo, clawMat);
+        claw.position.set(i * 0.095, 0.22, 0.06);
+        claw.rotation.x = 0.25;
+        hand.add(claw);
+      }
+      this.disposables.push(armGeo, palmGeo, clawGeo);
+
+      const dummyLegL = new THREE.Group();
+      const dummyLegR = new THREE.Group();
+      const reticleGeo = new THREE.RingGeometry(0.32, 0.42, 24);
+      const reticleMat = new THREE.MeshBasicMaterial({
+        color: 0xff3b30,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.9,
+      });
+      const reticle = new THREE.Mesh(reticleGeo, reticleMat);
+      this.disposables.push(reticleGeo, reticleMat);
+
+      root.add(reachArm, hand, reticle);
+      return {
+        root,
+        body,
+        reachArm,
+        hand,
+        leftLeg: dummyLegL,
+        rightLeg: dummyLegR,
+        reticle,
+        materials,
+      };
+    }
+
     const tunicMat = new THREE.MeshStandardMaterial({ color: 0x265c37, roughness: 0.78 });
     const leatherMat = new THREE.MeshStandardMaterial({ color: 0x6b3e1b, roughness: 0.85 });
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xf0be86, roughness: 0.7 });
@@ -109,13 +181,8 @@ export class RaiderMeshFactory implements IDisposable {
     const leftLeg = new THREE.Group();
     const rightLeg = new THREE.Group();
 
-    if (this.raiderTemplate) {
-      const cloned = this.raiderTemplate.clone(true);
-      cloned.scale.setScalar(1.1);
-      body.add(cloned);
-    } else {
-      // Sculpted tunic torso + belt + honey jar on hip
-      const torsoGeo = new THREE.CylinderGeometry(0.42, 0.48, 1.08, 12);
+    // Sculpted tunic torso + belt + honey jar on hip
+    const torsoGeo = new THREE.CylinderGeometry(0.42, 0.48, 1.08, 12);
       const torso = new THREE.Mesh(torsoGeo, tunicMat);
       torso.castShadow = true;
       body.add(torso);
@@ -186,7 +253,6 @@ export class RaiderMeshFactory implements IDisposable {
       this.disposables.push(
         torsoGeo, beltGeo, jarGeo, headGeo, maskGeo, eyeGeo, eyeMat, hoodGeo, packGeo, gripArmGeo, legGeo, bootGeo,
       );
-    }
 
     // Dynamic reaching arm connecting shoulder to grabbing hand
     const reachArmGeo = new THREE.CylinderGeometry(0.11, 0.13, 1.0, 8);
