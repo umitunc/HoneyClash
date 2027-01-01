@@ -9,9 +9,9 @@
   .honey-frame-center { width: 196px; height: 196px; }
   .v-track { width: 12px; min-height: 48px; }
   .action-btn {
-    width: 172px;
-    height: 66px;
-    padding: 0 12px 3px 35%;
+    width: 178px;
+    height: 68px;
+    padding: 0 10px 5px 36%;
   }
   .action-key {
     width: 24px;
@@ -63,14 +63,14 @@
   .action-btn {
     width: 100%;
     height: 50px;
-    padding: 0 6px 2px 33%;
-    justify-content: flex-start;
-    text-align: left;
+    padding: 0 6px 4px 34%;
+    justify-content: center;
+    text-align: center;
   }
   .action-key { display: none; }
   .action-copy {
-    align-items: flex-start;
-    text-align: left;
+    align-items: center;
+    text-align: center;
   }
   .action-title {
     font-size: 11px;

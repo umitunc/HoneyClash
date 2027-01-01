@@ -15,10 +15,10 @@
   overflow: visible;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  width: 222px;
-  height: 85px;
-  padding: 0 18px 4px 36%;
+  justify-content: center;
+  width: 236px;
+  height: 90px;
+  padding: 0 14px 7px 36%;
   border-radius: 18px;
   border: none;
   background-color: transparent;
@@ -61,11 +61,10 @@
 .action-btn.home.ready .action-progress {
   opacity: 0;
 }
-.action-btn > *:not(.action-progress-wrap) { position: relative; z-index: 1; }
 
 .action-key {
   position: absolute;
-  top: -7px;
+  top: -8px;
   left: 10px;
   width: 28px;
   height: 28px;
@@ -91,23 +90,27 @@
 }
 
 .action-copy {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   width: 100%;
+  min-width: 0;
   line-height: 1.05;
-  text-align: left;
+  text-align: center;
   pointer-events: none;
 }
 .action-title {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1.05;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.4px;
   color: #ffffff;
   white-space: nowrap;
   -webkit-text-stroke: 2.2px #2b1200;
