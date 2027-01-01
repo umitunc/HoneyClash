@@ -60,8 +60,8 @@ export class SceneManager implements IDisposable {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.camera = new THREE.PerspectiveCamera(
-      52,
-      window.innerWidth / window.innerHeight,
+      this.computeTargetFov(window.innerWidth / Math.max(1, window.innerHeight)),
+      window.innerWidth / Math.max(1, window.innerHeight),
       0.2,
       260,
     );
@@ -79,7 +79,9 @@ export class SceneManager implements IDisposable {
     this.scene.add(this.pollenHarvestFx.group);
 
     this.onResize = () => {
-      this.camera.aspect = window.innerWidth / window.innerHeight;
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      this.camera.aspect = aspect;
+      this.camera.fov = this.computeTargetFov(aspect);
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
     };
@@ -137,11 +139,27 @@ export class SceneManager implements IDisposable {
     }
   }
 
-  private cameraMode: CameraMode = 'wide';
+  private cameraMode: CameraMode =
+    window.innerWidth < window.innerHeight ? 'wideFollow' : 'wide';
+  private onCameraModeChange: ((mode: CameraMode) => void) | null = null;
   private aimTimer = 0;
   private aimYaw = 0;
   private readonly seenStingerIds = new Set<string>();
   private keyBound = false;
+
+  private getAspectFactor(): number {
+    return Math.min(1, Math.max(0, (1.25 - this.camera.aspect) / 0.75));
+  }
+
+  private computeTargetFov(aspect: number): number {
+    const af = Math.min(1, Math.max(0, (1.25 - aspect) / 0.75));
+    return 52 + af * 14;
+  }
+
+  setCameraModeListener(listener: (mode: CameraMode) => void): void {
+    this.onCameraModeChange = listener;
+    listener(this.cameraMode);
+  }
 
   getCameraMode(): CameraMode {
     return this.cameraMode;
@@ -154,6 +172,7 @@ export class SceneManager implements IDisposable {
         : this.cameraMode === 'wideFollow'
           ? 'follow'
           : 'wide';
+    this.onCameraModeChange?.(this.cameraMode);
     return this.cameraMode;
   }
 
@@ -208,9 +227,10 @@ export class SceneManager implements IDisposable {
         time,
       );
 
+      const af = this.getAspectFactor();
       if (snapshot.phase === 'countdown' || this.cameraMode === 'wide') {
         const orbit = snapshot.phase === 'countdown' ? Math.sin(time * 0.16) * 4 : 0;
-        this._desiredCam.set(orbit, 9.8, 30);
+        this._desiredCam.set(orbit, 9.8 + af * 4.2, 30 + af * 18);
         this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-8 * dt));
         this._desiredTarget.set(0, 5.2, 0);
         this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-8 * dt));
@@ -221,16 +241,19 @@ export class SceneManager implements IDisposable {
           4.8,
           distFromCenter * 0.2 + Math.max(0, -localPlayer.pos.z) * 0.18,
         );
+        const camFollowX = 0.26 + af * 0.56;
+        const targetFollowX = 0.35 + af * 0.53;
+        const targetFollowZ = 0.32 + af * 0.22;
         this._desiredCam.set(
-          localPlayer.pos.x * 0.26,
-          9.8 + (localPlayer.pos.y - 5.2) * 0.16,
-          30 - zoomIn,
+          localPlayer.pos.x * camFollowX,
+          9.8 + af * 2.2 + (localPlayer.pos.y - 5.2) * 0.16,
+          30 + af * 4 - zoomIn,
         );
         this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-5.5 * dt));
         this._desiredTarget.set(
-          localPlayer.pos.x * 0.35,
-          5.2 + (localPlayer.pos.y - 5.2) * 0.22,
-          localPlayer.pos.z * 0.32,
+          localPlayer.pos.x * targetFollowX,
+          5.2 + (localPlayer.pos.y - 5.2) * 0.24,
+          localPlayer.pos.z * targetFollowZ,
         );
         this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-6.5 * dt));
         this.camera.lookAt(this.camTarget);
@@ -281,7 +304,7 @@ export class SceneManager implements IDisposable {
           dirX,
           dirY,
           dirZ,
-          camDist * (1 - 0.28 * aimBlend),
+          camDist * (1 + af * 0.25) * (1 - 0.28 * aimBlend),
         );
 
         this._desiredCam.set(
@@ -308,8 +331,13 @@ export class SceneManager implements IDisposable {
       this.flowerGauge.group.visible = false;
       this.pollenHarvestFx.group.visible = false;
       this.pollenHarvestFx.reset();
+      const af = this.getAspectFactor();
       const orbit = Math.sin(time * 0.16) * 5;
-      this.camera.position.set(orbit, 11.2 + Math.sin(time * 0.25) * 0.9, 30);
+      this.camera.position.set(
+        orbit,
+        11.2 + af * 3.8 + Math.sin(time * 0.25) * 0.9,
+        30 + af * 18,
+      );
       this.camera.lookAt(0, 6.2, 0);
     }
 

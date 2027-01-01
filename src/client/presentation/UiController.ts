@@ -30,6 +30,7 @@ export interface UiActions {
   onHudReturnHome: () => void;
   onHudLand: () => void;
   onHudSting: () => void;
+  onToggleCamera: () => void;
 }
 
 export class UiController {
@@ -83,6 +84,9 @@ export class UiController {
     stingChip: document.getElementById('sting-chip')!,
     stingRing: document.getElementById('sting-ring-fill') as unknown as SVGCircleElement | null,
     stingStatus: document.getElementById('sting-status')!,
+    camToggleBtn: document.getElementById('btn-camera-toggle'),
+    camToggleIcon: document.getElementById('cam-toggle-icon'),
+    camToggleBadge: document.getElementById('cam-toggle-badge'),
     touchControls: document.getElementById('touch-controls')!,
     btnSfxToggle: document.getElementById('btn-sfx-toggle')!,
     btnMusicToggle: document.getElementById('btn-music-toggle')!,
@@ -182,6 +186,20 @@ export class UiController {
     this.lastConnected = connected;
     this.lastPingMs = pingMs;
     this.renderNetBadge();
+  }
+
+  setCameraMode(mode: 'wide' | 'wideFollow' | 'follow'): void {
+    const meta = {
+      wide: { icon: 'panorama_wide_angle', badge: '1', label: 'Sabit Geniş (C)' },
+      wideFollow: { icon: 'center_focus_strong', badge: '2', label: 'Geniş Takip (C)' },
+      follow: { icon: 'videocam', badge: '3', label: 'Yakın Takip (C)' },
+    }[mode];
+    if (this.el.camToggleIcon) this.el.camToggleIcon.textContent = meta.icon;
+    if (this.el.camToggleBadge) this.el.camToggleBadge.textContent = meta.badge;
+    if (this.el.camToggleBtn) {
+      this.el.camToggleBtn.title = meta.label;
+      this.el.camToggleBtn.setAttribute('aria-label', meta.label);
+    }
   }
 
   setFps(fps: number): void {
@@ -501,6 +519,7 @@ export class UiController {
     on('btn-hud-home', () => this.actions.onHudReturnHome());
     on('btn-hud-land', () => this.actions.onHudLand());
     this.el.stingChip.addEventListener('click', () => this.actions.onHudSting());
+    this.el.camToggleBtn?.addEventListener('click', () => this.actions.onToggleCamera());
 
     const handleSfxToggle = () => {
       const muted = this.actions.onToggleMute();

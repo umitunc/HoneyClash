@@ -1,3 +1,70 @@
+/* Top-Right In-Game Camera Angle Toggle (works on Mobile & Desktop) */
+.cam-toggle-btn {
+  position: fixed;
+  top: 70px;
+  right: 16px;
+  z-index: 42;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 14px;
+  border: 2.5px solid #4a2002;
+  background:
+    linear-gradient(180deg, #ffe35c 0%, #ffb412 52%, #e07604 100%);
+  color: #3a1700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 252, 210, 0.85),
+    inset 0 -2px 0 rgba(156, 66, 0, 0.5),
+    0 3px 0 #7b3600,
+    0 5px 12px rgba(0, 0, 0, 0.38);
+  transition: transform 0.1s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.15s ease;
+}
+.cam-toggle-btn .material-symbols-rounded {
+  font-size: 24px;
+  filter: drop-shadow(0 1px 0 rgba(255, 248, 210, 0.7));
+}
+.cam-toggle-btn:hover {
+  filter: brightness(1.07);
+  transform: scale(1.06);
+}
+.cam-toggle-btn:active {
+  transform: translateY(2px) scale(0.94);
+}
+.cam-toggle-badge {
+  position: absolute;
+  bottom: -6px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4b2b10 0%, #241205 100%);
+  border: 1.5px solid #ffd56b;
+  color: #fff6cf;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+@media (max-width: 480px) {
+  .cam-toggle-btn {
+    top: 56px;
+    right: 10px;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .cam-toggle-btn .material-symbols-rounded {
+    font-size: 21px;
+  }
+}
+
 /* Bottom Right Circular Action Controls & Mobile Touch Dock */
 
 .hud-bottom-right {

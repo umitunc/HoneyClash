@@ -116,7 +116,12 @@ export class GameApp {
         this.audio.unlock();
         this.kbInput.triggerSting();
       },
+      onToggleCamera: () => {
+        this.audio.unlock();
+        this.sceneManager.toggleCameraMode();
+      },
     });
+    this.sceneManager.setCameraModeListener((mode) => this.ui.setCameraMode(mode));
 
     this.kbInput = new KeyboardMouseInput(canvas, () => this.ui.toggleControlsHelp());
     this.touchInput = new TouchInputAdapter(() => this.kbInput.cameraYaw);
