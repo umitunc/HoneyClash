@@ -5,6 +5,12 @@ import type {
 } from '../../shared/domain/types.js';
 import type { BotDifficulty } from '../../shared/protocol/messages.js';
 import { i18n } from '../infrastructure/i18n.js';
+import {
+  loadLobbyPreferences,
+  saveLobbyPreferences,
+  type GameMode,
+  type MatchDurationSec,
+} from '../infrastructure/lobbyPreferences.js';
 import { renderMatchHud } from './HudRenderer.js';
 import { LanguageSelector } from './LanguageSelector.js';
 import { PlayerSelectModal, type BeeAvatarId } from './PlayerSelectModal.js';
@@ -27,9 +33,9 @@ export interface UiActions {
 }
 
 export class UiController {
-  private selectedDuration = 60;
+  private selectedDuration: MatchDurationSec = 60;
   private selectedDifficulty: BotDifficulty = 'normal';
-  private selectedMode: 'online' | 'solo' = 'solo';
+  private selectedMode: GameMode = 'solo';
   private lastConnected = false;
   private lastPingMs: number | null = null;
   private lastFps = 60;
@@ -114,6 +120,7 @@ export class UiController {
   constructor(private readonly actions: UiActions) {
     this.playerSelectModal = new PlayerSelectModal();
     this.languageSelector = new LanguageSelector();
+    this.restoreLobbyPreferences();
     this.bind();
     i18n.applyToDom();
     this.syncDefaultNickname();
@@ -124,6 +131,31 @@ export class UiController {
       this.syncDurationPills();
       this.syncTouchToggleUi();
       this.renderNetBadge();
+    });
+  }
+
+  private restoreLobbyPreferences(): void {
+    const prefs = loadLobbyPreferences();
+    this.selectedDuration = prefs.durationSec;
+    this.selectedDifficulty = prefs.difficulty;
+    this.selectedMode = prefs.mode;
+    if (prefs.nickname) {
+      this.el.nickname.value = prefs.nickname;
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('#duration-pills .pill').forEach((pill) => {
+      const sec = Number(pill.dataset.sec);
+      pill.classList.toggle('active', sec === this.selectedDuration);
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('#difficulty-pills .pill').forEach((pill) => {
+      pill.classList.toggle('active', pill.dataset.diff === this.selectedDifficulty);
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) => {
+      const active = btn.dataset.mode === this.selectedMode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
     });
   }
 
@@ -368,7 +400,11 @@ export class UiController {
     pills.forEach((pill) => pill.addEventListener('click', () => {
       pills.forEach((p) => p.classList.remove('active'));
       pill.classList.add('active');
-      this.selectedDuration = Number(pill.dataset.sec) || 60;
+      const sec = Number(pill.dataset.sec);
+      if (sec === 60 || sec === 90 || sec === 120) {
+        this.selectedDuration = sec;
+        saveLobbyPreferences({ durationSec: sec });
+      }
     }));
 
     const diffPills = document.querySelectorAll<HTMLButtonElement>('#difficulty-pills .pill');
@@ -376,7 +412,10 @@ export class UiController {
       diffPills.forEach((p) => p.classList.remove('active'));
       pill.classList.add('active');
       const d = pill.dataset.diff;
-      if (d === 'easy' || d === 'normal' || d === 'hard') this.selectedDifficulty = d;
+      if (d === 'easy' || d === 'normal' || d === 'hard') {
+        this.selectedDifficulty = d;
+        saveLobbyPreferences({ difficulty: d });
+      }
     }));
 
     const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
@@ -384,12 +423,20 @@ export class UiController {
       const m = btn.dataset.mode;
       if (m !== 'online' && m !== 'solo') return;
       this.selectedMode = m;
+      saveLobbyPreferences({ mode: m });
       modeBtns.forEach((b) => {
         const active = b.dataset.mode === m;
         b.classList.toggle('active', active);
         b.setAttribute('aria-pressed', String(active));
       });
     }));
+
+    this.el.nickname.addEventListener('input', () => {
+      saveLobbyPreferences({ nickname: this.el.nickname.value });
+    });
+    this.el.nickname.addEventListener('change', () => {
+      saveLobbyPreferences({ nickname: this.el.nickname.value });
+    });
 
     const getName = () => this.el.nickname.value.trim() || i18n.t('lobby.defaultName');
     const on = (id: string, fn: () => void) => document.getElementById(id)?.addEventListener('click', fn);
