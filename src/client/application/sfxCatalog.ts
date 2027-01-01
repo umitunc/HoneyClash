@@ -30,7 +30,7 @@ export interface SpriteSlice {
   readonly gainScale?: number;
 }
 
-export const AUDIO_VERSION = '20270101b';
+export const AUDIO_VERSION = '20270101c';
 export const MUSIC_URL = `/assets/audio/theme-music.mp3?v=${AUDIO_VERSION}`;
 export const SFX_SPRITE_URL = `/assets/audio/honeyclash_sfx.mp3?v=${AUDIO_VERSION}`;
 
