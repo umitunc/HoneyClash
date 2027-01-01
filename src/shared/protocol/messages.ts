@@ -7,11 +7,21 @@ import type {
 
 export type BotDifficulty = 'easy' | 'normal' | 'hard';
 
+function parsePreferredSide(raw: unknown): TeamSide | undefined {
+  return raw === 'left' || raw === 'right' ? raw : undefined;
+}
+
 export type ClientMessage =
-  | { type: 'join_queue'; name: string; durationSec?: number }
-  | { type: 'create_room'; name: string; durationSec?: number }
+  | { type: 'join_queue'; name: string; durationSec?: number; preferredSide?: TeamSide }
+  | { type: 'create_room'; name: string; durationSec?: number; preferredSide?: TeamSide }
   | { type: 'join_room'; name: string; code: string }
-  | { type: 'start_bot_match'; name: string; durationSec?: number; difficulty?: BotDifficulty }
+  | {
+      type: 'start_bot_match';
+      name: string;
+      durationSec?: number;
+      difficulty?: BotDifficulty;
+      preferredSide?: TeamSide;
+    }
   | { type: 'cancel_queue' }
   | { type: 'player_input'; input: PlayerInput }
   | { type: 'ping'; ts: number };
@@ -77,12 +87,14 @@ export function parseClientMessage(raw: string): ClientMessage | null {
           type: 'join_queue',
           name: sanitizeName(o.name),
           durationSec: isFiniteNum(o.durationSec) ? o.durationSec : undefined,
+          preferredSide: parsePreferredSide(o.preferredSide),
         };
       case 'create_room':
         return {
           type: 'create_room',
           name: sanitizeName(o.name),
           durationSec: isFiniteNum(o.durationSec) ? o.durationSec : undefined,
+          preferredSide: parsePreferredSide(o.preferredSide),
         };
       case 'join_room':
         if (typeof o.code !== 'string' || o.code.trim().length < 2) return null;
@@ -101,6 +113,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
           name: sanitizeName(o.name),
           durationSec: isFiniteNum(o.durationSec) ? o.durationSec : undefined,
           difficulty: diff,
+          preferredSide: parsePreferredSide(o.preferredSide),
         };
       }
       case 'cancel_queue':

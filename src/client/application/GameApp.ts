@@ -33,6 +33,7 @@ export class GameApp {
   private lastName = 'BalArısı';
   private lastDuration: number = GAMEPLAY_CONSTANTS.defaultDurationSec;
   private lastDifficulty: BotDifficulty = 'normal';
+  private lastPreferredSide: TeamSide = 'left';
   private inputAccum = 0;
   private lastFrameMs = 0;
   private simTime = 0;
@@ -44,19 +45,21 @@ export class GameApp {
     this.sceneManager = new SceneManager(canvas);
     this.devPanel = new DevPanel(this.sceneManager);
     this.ui = new UiController({
-      onQuickMatch: (name, durationSec) => {
+      onQuickMatch: (name, durationSec, preferredSide) => {
         this.audio.unlock();
         this.lastMode = 'queue';
         this.lastName = name;
         this.lastDuration = durationSec;
-        this.ws.send({ type: 'join_queue', name, durationSec });
+        this.lastPreferredSide = preferredSide;
+        this.ws.send({ type: 'join_queue', name, durationSec, preferredSide });
       },
-      onCreateRoom: (name, durationSec) => {
+      onCreateRoom: (name, durationSec, preferredSide) => {
         this.audio.unlock();
         this.lastMode = 'queue';
         this.lastName = name;
         this.lastDuration = durationSec;
-        this.ws.send({ type: 'create_room', name, durationSec });
+        this.lastPreferredSide = preferredSide;
+        this.ws.send({ type: 'create_room', name, durationSec, preferredSide });
       },
       onJoinRoom: (name, code) => {
         this.audio.unlock();
@@ -64,13 +67,14 @@ export class GameApp {
         this.lastName = name;
         this.ws.send({ type: 'join_room', name, code });
       },
-      onBotMatch: (name, durationSec, difficulty) => {
+      onBotMatch: (name, durationSec, difficulty, preferredSide) => {
         this.audio.unlock();
         this.lastMode = 'bot';
         this.lastName = name;
         this.lastDuration = durationSec;
         this.lastDifficulty = difficulty;
-        this.ws.send({ type: 'start_bot_match', name, durationSec, difficulty });
+        this.lastPreferredSide = preferredSide;
+        this.ws.send({ type: 'start_bot_match', name, durationSec, difficulty, preferredSide });
       },
       onCancelWait: () => {
         this.ws.send({ type: 'cancel_queue' });
@@ -84,12 +88,14 @@ export class GameApp {
             name: this.lastName,
             durationSec: this.lastDuration,
             difficulty: this.lastDifficulty,
+            preferredSide: this.lastPreferredSide,
           });
         } else {
           this.ws.send({
             type: 'join_queue',
             name: this.lastName,
             durationSec: this.lastDuration,
+            preferredSide: this.lastPreferredSide,
           });
         }
       },

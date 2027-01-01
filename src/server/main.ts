@@ -90,16 +90,22 @@ wss.on('connection', (socket) => {
 
     switch (msg.type) {
       case 'join_queue':
-        matchmaker.joinQueue(session, msg.name, msg.durationSec);
+        matchmaker.joinQueue(session, msg.name, msg.durationSec, msg.preferredSide);
         break;
       case 'create_room':
-        matchmaker.createPrivateRoom(session, msg.name, msg.durationSec);
+        matchmaker.createPrivateRoom(session, msg.name, msg.durationSec, msg.preferredSide);
         break;
       case 'join_room':
         matchmaker.joinPrivateRoom(session, msg.name, msg.code);
         break;
       case 'start_bot_match':
-        matchmaker.startBotMatch(session, msg.name, msg.durationSec, msg.difficulty);
+        matchmaker.startBotMatch(
+          session,
+          msg.name,
+          msg.durationSec,
+          msg.difficulty,
+          msg.preferredSide,
+        );
         break;
       case 'cancel_queue':
         matchmaker.cancelWaiting(playerId);

@@ -78,4 +78,49 @@ describe('Matchmaker', () => {
 
     mm.handleDisconnect('solo');
   });
+
+  it('assigns player to right side and bot to left side when right is preferred', () => {
+    const mm = new Matchmaker({ next: () => 0.5 });
+    const p = createFakeSession('solo-right');
+    const room = mm.startBotMatch(p.session, 'SagAri', 60, 'normal', 'right');
+
+    expect(room.left.isBot).toBe(true);
+    expect(room.right.id).toBe('solo-right');
+    const matchMsg = p.messages.find((m) => m.type === 'match_found');
+    expect(matchMsg && matchMsg.type === 'match_found' && matchMsg.side).toBe('right');
+
+    mm.handleDisconnect('solo-right');
+  });
+
+  it('places queued player on right side when preferredSide is right', () => {
+    const mm = new Matchmaker({ next: () => 0.25 });
+    const a = createFakeSession('p1');
+    const b = createFakeSession('p2');
+
+    mm.joinQueue(a.session, 'RightFirst', 60, 'right');
+    mm.joinQueue(b.session, 'LeftSecond', 60, 'left');
+
+    const aMatch = a.messages.find((m) => m.type === 'match_found');
+    const bMatch = b.messages.find((m) => m.type === 'match_found');
+    expect(aMatch && aMatch.type === 'match_found' && aMatch.side).toBe('right');
+    expect(bMatch && bMatch.type === 'match_found' && bMatch.side).toBe('left');
+
+    mm.handleDisconnect('p1');
+  });
+
+  it('places private room host on right side when preferredSide is right', () => {
+    const mm = new Matchmaker({ next: () => 0.15 });
+    const host = createFakeSession('host-r');
+    const guest = createFakeSession('guest-l');
+
+    const code = mm.createPrivateRoom(host.session, 'EvSahibi', 60, 'right');
+    expect(mm.joinPrivateRoom(guest.session, 'Misafir', code)).toBe(true);
+
+    const hostMatch = host.messages.find((m) => m.type === 'match_found');
+    const guestMatch = guest.messages.find((m) => m.type === 'match_found');
+    expect(hostMatch && hostMatch.type === 'match_found' && hostMatch.side).toBe('right');
+    expect(guestMatch && guestMatch.type === 'match_found' && guestMatch.side).toBe('left');
+
+    mm.handleDisconnect('host-r');
+  });
 });

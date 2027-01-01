@@ -17,10 +17,15 @@ import { PlayerSelectModal, type BeeAvatarId } from './PlayerSelectModal.js';
 import { ResultScreen } from './ResultScreen.js';
 
 export interface UiActions {
-  onQuickMatch: (name: string, durationSec: number) => void;
-  onCreateRoom: (name: string, durationSec: number) => void;
+  onQuickMatch: (name: string, durationSec: number, preferredSide: TeamSide) => void;
+  onCreateRoom: (name: string, durationSec: number, preferredSide: TeamSide) => void;
   onJoinRoom: (name: string, code: string) => void;
-  onBotMatch: (name: string, durationSec: number, difficulty: BotDifficulty) => void;
+  onBotMatch: (
+    name: string,
+    durationSec: number,
+    difficulty: BotDifficulty,
+    preferredSide: TeamSide,
+  ) => void;
   onCancelWait: () => void;
   onRematch: () => void;
   onBackToLobby: () => void;
@@ -173,6 +178,10 @@ export class UiController {
     return this.playerSelectModal.getSelected();
   }
 
+  getPreferredSide(): TeamSide {
+    return this.playerSelectModal.getSelected() === 'blue' ? 'right' : 'left';
+  }
+
   setAudioStates(sfxMuted: boolean, musicMuted: boolean): void {
     const sfxIcon = sfxMuted ? 'volume_off' : 'volume_up';
     const musicIcon = musicMuted ? 'music_off' : 'music_note';
@@ -272,14 +281,19 @@ export class UiController {
     }
   }
 
+  private applyWaitingSide(name: string): void {
+    const side = this.getPreferredSide();
+    this.el.vsLeftName.textContent = side === 'left' ? name : '???';
+    this.el.vsRightName.textContent = side === 'right' ? name : '???';
+    this.el.teamBadge.textContent = side === 'left' ? i18n.t('team.left') : i18n.t('team.right');
+    this.el.teamBadge.classList.toggle('right', side === 'right');
+  }
+
   showQueueWaiting(): void {
     this.hideAll();
     this.el.countdown.classList.remove('hidden', 'versus-enter');
     this.el.countdown.classList.add('vs-searching');
-    this.el.vsLeftName.textContent = this.el.nickname.value.trim() || i18n.t('lobby.defaultName');
-    this.el.vsRightName.textContent = '???';
-    this.el.teamBadge.textContent = i18n.t('team.left');
-    this.el.teamBadge.classList.remove('right');
+    this.applyWaitingSide(this.el.nickname.value.trim() || i18n.t('lobby.defaultName'));
     this.el.waiting.classList.remove('hidden');
     this.el.waiting.classList.add('waiting-docked');
     this.el.waitingTitle.textContent = i18n.t('wait.searchingTitle');
@@ -291,10 +305,7 @@ export class UiController {
     this.hideAll();
     this.el.countdown.classList.remove('hidden', 'versus-enter');
     this.el.countdown.classList.add('vs-searching');
-    this.el.vsLeftName.textContent = this.el.nickname.value.trim() || i18n.t('lobby.defaultName');
-    this.el.vsRightName.textContent = '???';
-    this.el.teamBadge.textContent = i18n.t('team.left');
-    this.el.teamBadge.classList.remove('right');
+    this.applyWaitingSide(this.el.nickname.value.trim() || i18n.t('lobby.defaultName'));
     this.el.waiting.classList.remove('hidden');
     this.el.waiting.classList.add('waiting-docked');
     this.el.waitingTitle.textContent = i18n.t('wait.roomTitle');
@@ -458,18 +469,23 @@ export class UiController {
 
     const getName = () => this.el.nickname.value.trim() || i18n.t('lobby.defaultName');
     const on = (id: string, fn: () => void) => document.getElementById(id)?.addEventListener('click', fn);
-    on('btn-quick-match', () => this.actions.onQuickMatch(getName(), this.selectedDuration));
-    on('btn-create-room', () => this.actions.onCreateRoom(getName(), this.selectedDuration));
+    on('btn-quick-match', () =>
+      this.actions.onQuickMatch(getName(), this.selectedDuration, this.getPreferredSide()),
+    );
+    on('btn-create-room', () =>
+      this.actions.onCreateRoom(getName(), this.selectedDuration, this.getPreferredSide()),
+    );
     on('btn-join-room', () => {
       const code = this.el.roomCodeInput.value.trim().toUpperCase();
       if (!code) { this.showLobby(i18n.t('lobby.enterCodeError')); return; }
       this.actions.onJoinRoom(getName(), code);
     });
     on('btn-bot-match', () => {
+      const side = this.getPreferredSide();
       if (this.selectedMode === 'online') {
-        this.actions.onQuickMatch(getName(), this.selectedDuration);
+        this.actions.onQuickMatch(getName(), this.selectedDuration, side);
       } else {
-        this.actions.onBotMatch(getName(), this.selectedDuration, this.selectedDifficulty);
+        this.actions.onBotMatch(getName(), this.selectedDuration, this.selectedDifficulty, side);
       }
     });
     on('btn-cancel-wait', () => this.actions.onCancelWait());
