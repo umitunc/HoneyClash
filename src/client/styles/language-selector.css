@@ -6,7 +6,7 @@
   justify-content: center;
   width: 156px;
   height: 47px;
-  padding: 0 33px 5px 36px;
+  padding: 0 28px 4px 36px;
   border: 0;
   border-radius: 0;
   background: url('/assets/ui/lang-pill-full.webp') center / contain no-repeat;
@@ -42,17 +42,19 @@
 
 .lang-badge-code {
   display: block;
-  max-width: 100%;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 13.5px;
+  font-size: 15.5px;
   line-height: 1.15;
   letter-spacing: 0.2px;
   color: #fff9de;
-  -webkit-text-stroke: 1.4px #4a2002;
+  -webkit-text-stroke: 1.6px #4a2002;
   paint-order: stroke fill;
   text-shadow: 0 1.5px 0 #4a2002;
 }
@@ -61,11 +63,11 @@
   .lang-badge-btn {
     width: 126px;
     height: 38px;
-    padding: 0 26px 4px 29px;
+    padding: 0 22px 3px 29px;
   }
   .lang-badge-code {
-    font-size: 11px;
-    -webkit-text-stroke: 1.1px #4a2002;
+    font-size: 12.5px;
+    -webkit-text-stroke: 1.2px #4a2002;
   }
 }
 
