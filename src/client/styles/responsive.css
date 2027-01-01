@@ -8,20 +8,32 @@
   .timer-pill { font-size: 20px; padding: 4px 12px; }
   .honey-frame-center { width: 196px; height: 196px; }
   .v-track { width: 12px; min-height: 48px; }
+  .joystick-zone {
+    left: 24px;
+    bottom: 204px;
+  }
   .action-btn {
-    width: 178px;
-    height: 68px;
+    width: 72px;
+    height: 72px;
     padding: 0;
   }
-  .action-key {
-    width: 24px;
-    height: 24px;
-    font-size: 13px;
-    top: -6px;
-    left: 6px;
+  .action-btn.sting {
+    width: 78px;
+    height: 78px;
   }
-  .action-title { font-size: 13px; -webkit-text-stroke: 1.6px #2b1200; }
-  .action-sub { font-size: 9px; }
+  .action-key {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+    top: -5px;
+    left: -5px;
+  }
+  .action-badge {
+    font-size: 10.5px;
+    min-width: 34px;
+    padding: 1px 7px;
+    bottom: -10px;
+  }
   .btn-icon { width: 40px; height: 40px; }
   .ui-icon { font-size: 21px; }
 }
@@ -39,6 +51,10 @@
     width: 162px;
     height: 162px;
   }
+  .joystick-zone {
+    left: 9px;
+    bottom: 244px;
+  }
   .honey-frame-inner {
     padding: 25% 18% 20%;
   }
@@ -52,39 +68,36 @@
   .inline-ms { font-size: 16px; }
 
   .hud-bottom-right {
-    left: 8px;
-    right: 8px;
-    bottom: 10px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-    align-items: stretch;
+    right: 12px;
+    bottom: 18px;
+    left: auto;
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
   }
   .action-btn {
-    width: 100%;
-    height: 50px;
+    width: 64px;
+    height: 64px;
     padding: 0;
-    justify-content: center;
-    text-align: center;
+  }
+  .action-btn.sting {
+    width: 70px;
+    height: 70px;
+  }
+  .action-ring {
+    inset: -6px;
+    width: calc(100% + 12px);
+    height: calc(100% + 12px);
   }
   .action-key { display: none; }
-  .action-copy {
-    left: 34%;
-    right: 5%;
-    top: 6%;
-    bottom: 14%;
-    align-items: center;
-    text-align: center;
+  .action-badge {
+    font-size: 9.5px;
+    min-width: 30px;
+    padding: 1px 6px;
+    bottom: -9px;
   }
-  .action-title {
-    font-size: 10.5px;
-    letter-spacing: 0.1px;
-    white-space: nowrap;
-    -webkit-text-stroke: 1.4px #2b1200;
-  }
-  .action-sub {
-    font-size: 8px;
-    white-space: nowrap;
+  .action-badge.is-idle {
+    font-size: 9px;
   }
   .icon-actions {
     position: fixed;
