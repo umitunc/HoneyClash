@@ -107,9 +107,9 @@ export class Matchmaker {
     session.name = name;
     const durationSec = createMatchConfig(requestedDuration).durationSec;
     const labelMap: Record<BotDifficulty, string> = {
-      easy: 'CPU (Easy)',
-      normal: 'CPU (Normal)',
-      hard: 'CPU (Hard)',
+      easy: 'Easy Bot',
+      normal: 'Bot',
+      hard: 'Pro Bot',
     };
     const bot = new BotPlayerController(
       `bot-${this.nextRoomSeq}`,

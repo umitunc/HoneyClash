@@ -60,9 +60,10 @@
   line-height: 1;
 }
 .res-plate-name {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   color: #fff6dc;
+  letter-spacing: 0.2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -138,62 +139,85 @@
   text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.7);
 }
 
-/* Sprite CTA Buttons */
+/* Equal 2-Column Honey Arcade CTA Buttons */
 .res-actions {
   position: relative;
   z-index: 2;
   width: 100%;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+  margin-top: 10px;
 }
 .res-btn-sprite {
+  position: relative;
+  width: 100%;
   min-width: 0;
-  border: none;
-  background-color: transparent;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 100% 100%;
+  height: 58px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 2.5px solid #4a2002;
   cursor: pointer;
   font-family: var(--font-display);
   font-weight: 800;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.65px;
   line-height: 1;
   white-space: nowrap;
-  color: #fff;
-  display: flex;
+  color: #fffdf5;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.1s ease, filter 0.14s ease;
+  gap: 7px;
+  overflow: hidden;
+  transition: transform 0.12s ease, filter 0.14s ease, box-shadow 0.12s ease;
 }
-.res-btn-sprite:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.res-btn-sprite::before {
+  content: '';
+  position: absolute;
+  inset: 3px 3px 50%;
+  border-radius: 11px 11px 8px 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.06) 100%);
+  pointer-events: none;
+}
+.res-btn-sprite > * {
+  position: relative;
+  z-index: 1;
+}
+.res-btn-icon {
+  font-size: 21px;
+  line-height: 1;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1.5px 0 rgba(0, 0, 0, 0.4));
+}
+.res-btn-sprite:hover { filter: brightness(1.07); transform: translateY(-2px); }
 .res-btn-sprite:active { transform: translateY(2px) scale(0.985); }
 
 .res-btn-rematch {
-  flex: 2429 1 0%;
-  aspect-ratio: 600 / 247;
-  height: auto;
-  padding: 0 9% 6.2%;
-  background-image: url('/assets/menu/btn-blue-drip.webp');
-  font-size: clamp(14px, 3.8vw, 22px);
-  -webkit-text-stroke: 3px #0a3456;
+  background: linear-gradient(180deg, #3ec4ff 0%, #1690eb 52%, #0d6bc4 100%);
+  border-color: #3f1c02;
+  box-shadow:
+    inset 0 0 0 2.5px #ffd24d,
+    inset 0 -3px 0 rgba(5, 38, 74, 0.42),
+    0 5px 0 #3f1c02,
+    0 10px 18px rgba(0, 0, 0, 0.42);
+  font-size: clamp(14px, 3.6vw, 17px);
+  -webkit-text-stroke: 2.2px #093254;
   paint-order: stroke fill;
-  text-shadow: 0 2.5px 0 #07223a;
-  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.45));
+  text-shadow: 0 2px 0 #07223a;
 }
 .res-btn-lobby {
-  flex: 1522 1 0%;
-  aspect-ratio: 280 / 184;
-  height: auto;
-  padding: 0 8%;
-  background-image: url('/assets/menu/btn-join.webp');
-  font-size: clamp(12px, 3vw, 17px);
-  -webkit-text-stroke: 2.4px #462004;
+  background: linear-gradient(180deg, #ffd457 0%, #f3a41c 54%, #c96f0a 100%);
+  border-color: #3f1c02;
+  box-shadow:
+    inset 0 0 0 2.5px #fff0a8,
+    inset 0 -3px 0 rgba(92, 42, 4, 0.38),
+    0 5px 0 #3f1c02,
+    0 10px 18px rgba(0, 0, 0, 0.42);
+  font-size: clamp(14px, 3.6vw, 17px);
+  -webkit-text-stroke: 2.2px #4a2002;
   paint-order: stroke fill;
-  text-shadow: 0 2px 0 #2e1402;
+  text-shadow: 0 2px 0 #3a1601;
 }
 
 @keyframes resCardIn {
@@ -217,12 +241,14 @@
 }
 
 @media (max-width: 480px) {
-  .result-card.sprite-result { padding: 16px 14px 18px; }
+  .result-card.sprite-result { padding: 16px 14px 20px; }
   .res-plate-avatar { flex: 0 0 32px; width: 32px; height: 32px; }
   .res-plate { padding: 6px 9px; gap: 5px; }
   .res-plate.right { padding: 6px 9px; }
   .res-vs-emblem { width: 26px; height: 26px; }
-  .res-actions { gap: 8px; }
-  .res-btn-rematch { font-size: clamp(13px, 4vw, 19px); -webkit-text-stroke-width: 2.6px; }
-  .res-btn-lobby { font-size: clamp(11px, 3.2vw, 15px); -webkit-text-stroke-width: 2.2px; }
+  .res-actions { gap: 12px; }
+  .res-btn-sprite { height: 52px; padding: 0 10px; gap: 5px; border-radius: 14px; }
+  .res-btn-icon { font-size: 18px; }
+  .res-btn-rematch,
+  .res-btn-lobby { font-size: clamp(12.5px, 3.4vw, 15px); -webkit-text-stroke-width: 2px; }
 }

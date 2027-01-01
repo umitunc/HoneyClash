@@ -59,26 +59,29 @@ export class ResultScreen {
         winner === 'left' ? i18n.t('result.leftWin') : i18n.t('result.rightWin');
     }
 
+    const leftDisplayName = this.formatPlayerName(summary.left.name);
+    const rightDisplayName = this.formatPlayerName(summary.right.name);
+
     // Centered Winner Visual
     if (isDraw) {
       this.el.winnerSingle.classList.add('hidden');
       this.el.winnerDraw.classList.remove('hidden');
       this.el.winnerTag.textContent = i18n.t('result.draw');
-      this.el.winnerName.textContent = `${summary.left.name} & ${summary.right.name}`;
+      this.el.winnerName.textContent = `${leftDisplayName} & ${rightDisplayName}`;
     } else {
       this.el.winnerDraw.classList.add('hidden');
       this.el.winnerSingle.classList.remove('hidden');
-      const winnerSide = winner === 'left' ? summary.left : summary.right;
+      const winnerName = winner === 'left' ? leftDisplayName : rightDisplayName;
       this.el.winnerImg.src =
         winner === 'left' ? '/assets/logo/left-bee.webp' : '/assets/logo/right-bee.webp';
-      this.el.winnerImg.alt = winnerSide.name;
+      this.el.winnerImg.alt = winnerName;
       this.el.winnerTag.textContent = i18n.t('result.winnerBadge');
-      this.el.winnerName.textContent = winnerSide.name;
+      this.el.winnerName.textContent = winnerName;
     }
 
     // Names & initial zeroed counters
-    this.el.leftName.textContent = summary.left.name;
-    this.el.rightName.textContent = summary.right.name;
+    this.el.leftName.textContent = leftDisplayName;
+    this.el.rightName.textContent = rightDisplayName;
     this.el.leftScore.textContent = '0';
     this.el.rightScore.textContent = '0';
     this.el.flowers.textContent = '0 - 0';
@@ -221,6 +224,20 @@ export class ResultScreen {
       this.el.leftPlate.classList.add('is-loser');
     }
     this.playLockChime(1.38);
+  }
+
+  private formatPlayerName(name: string): string {
+    const map: Record<string, 'bot.easy' | 'bot.normal' | 'bot.hard'> = {
+      'CPU (Easy)': 'bot.easy',
+      'Easy Bot': 'bot.easy',
+      'CPU (Normal)': 'bot.normal',
+      'Normal Bot': 'bot.normal',
+      Bot: 'bot.normal',
+      'CPU (Hard)': 'bot.hard',
+      'Pro Bot': 'bot.hard',
+    };
+    const key = map[name];
+    return key ? i18n.t(key) : name;
   }
 
   private isSfxMuted(): boolean {

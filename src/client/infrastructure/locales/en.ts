@@ -126,9 +126,9 @@ export const en = {
   'result.backLobby': 'BACK TO LOBBY',
 
   // Bot display labels
-  'bot.easy': 'CPU (Easy)',
-  'bot.normal': 'CPU (Normal)',
-  'bot.hard': 'CPU (Hard)',
+  'bot.easy': 'Easy Bot',
+  'bot.normal': 'Bot',
+  'bot.hard': 'Pro Bot',
 } as const;
 
 export type TranslationKey = keyof typeof en;

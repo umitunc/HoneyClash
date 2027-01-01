@@ -128,7 +128,7 @@ export const tr: Record<TranslationKey, string> = {
   'result.backLobby': 'LOBİYE DÖN',
 
   // Bot display labels
-  'bot.easy': 'Bilgisayar (Kolay)',
-  'bot.normal': 'Bilgisayar (Orta)',
-  'bot.hard': 'Bilgisayar (Zor)',
+  'bot.easy': 'Kolay Bot',
+  'bot.normal': 'Bot',
+  'bot.hard': 'Usta Bot',
 };
