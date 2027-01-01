@@ -36,6 +36,10 @@ export interface BadgerAnimState {
   prevY: number;
   prevZ: number;
   hasPrev: boolean;
+  lastPhase: RaiderState['phase'] | null;
+  stungAnchorX: number;
+  stungAnchorYaw: number;
+  stungWasApproaching: boolean;
 }
 
 const JOINT_NAMES: ReadonlyArray<keyof BadgerJoints> = [
@@ -126,6 +130,10 @@ export class BadgerKinematics {
       prevY: 0,
       prevZ: 0,
       hasPrev: false,
+      lastPhase: null,
+      stungAnchorX: 0,
+      stungAnchorYaw: 0,
+      stungWasApproaching: false,
     };
   }
 
@@ -175,7 +183,22 @@ export class BadgerKinematics {
     if (isEscaped) s.escapeTimer += dt;
     else s.escapeTimer = 0;
 
-    const targetQuad = isApproaching ? 1 : 0;
+    const climbYaw = -dir * (Math.PI / 2);
+    const approachTargetX = treePos.x + dir * (estimateTrunkRadius(0.2) + 0.45);
+    const crawlYaw = Math.atan2(approachTargetX - r.pos.x, 0.2 - r.pos.z);
+
+    // Push slightly outside the actual trunk surface so belly/claws hug the bark cleanly.
+    const trunkSurfaceX = treePos.x + dir * (estimateTrunkRadius(r.pos.y) + 0.46);
+
+    // Lock world anchor on the exact frame the badger transitions to 'stung'
+    // so approaching/climbing hits never teleport to the tree trunk or hive height.
+    if (isStung && s.lastPhase !== 'stung') {
+      s.stungWasApproaching = s.lastPhase === 'approaching';
+      s.stungAnchorX = s.stungWasApproaching ? r.pos.x : trunkSurfaceX;
+      s.stungAnchorYaw = s.stungWasApproaching ? crawlYaw : climbYaw;
+    }
+
+    const targetQuad = isApproaching || (isStung && s.stungWasApproaching) ? 1 : 0;
     const targetReach = isReaching || isStealing ? 1 : 0;
     s.quadBlend = damp(s.quadBlend, targetQuad, 8.5, dt);
     s.reachBlend = damp(s.reachBlend, targetReach, 10.0, dt);
@@ -193,14 +216,13 @@ export class BadgerKinematics {
 
     // --- 1. WORLD PLACEMENT & BODY ORIENTATION ---
     // Facing trunk while climbing: left tree (dir=+1) has trunk at -X so yaw = -PI/2.
-    const climbYaw = -dir * (Math.PI / 2);
-    const approachTargetX = treePos.x + dir * (estimateTrunkRadius(0.2) + 0.45);
-    const crawlYaw = Math.atan2(approachTargetX - r.pos.x, 0.2 - r.pos.z);
-    const desiredYaw = isApproaching ? crawlYaw : climbYaw;
-
-    // Push slightly outside the actual trunk surface so belly/claws hug the bark cleanly.
-    const trunkSurfaceX = treePos.x + dir * (estimateTrunkRadius(r.pos.y) + 0.46);
-    const posX = isApproaching ? r.pos.x : trunkSurfaceX;
+    const desiredYaw = isApproaching
+      ? crawlYaw
+      : isStung
+        ? s.stungAnchorYaw
+        : climbYaw;
+    const posX = isApproaching ? r.pos.x : isStung ? s.stungAnchorX : trunkSurfaceX;
+    s.lastPhase = r.phase;
     const bounceQuad = Math.abs(Math.sin(ph)) * 0.16;
     const posY = r.pos.y + s.quadBlend * (0.64 + bounceQuad) + (1 - s.quadBlend) * 0.08;
 

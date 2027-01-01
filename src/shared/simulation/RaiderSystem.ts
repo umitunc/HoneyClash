@@ -6,11 +6,13 @@ export class RaiderSystem {
   private nextSpawnTimer: number = GAMEPLAY_CONSTANTS.raiderFirstDelaySec;
   private nextSide: TeamSide = 'left';
   private nextId = 1;
+  private readonly stungStartY = new Map<string, number>();
 
   reset(): void {
     this.nextSpawnTimer = GAMEPLAY_CONSTANTS.raiderFirstDelaySec;
     this.nextSide = 'left';
     this.nextId = 1;
+    this.stungStartY.clear();
   }
 
   forceSpawn(raiders: RaiderState[], targetSide: TeamSide): RaiderState {
@@ -119,10 +121,14 @@ export class RaiderSystem {
         }
         case 'stung': {
           const t = Math.min(1, r.phaseTimer / GAMEPLAY_CONSTANTS.raiderStungSec);
-          r.pos.y = lerp(hivePos.y - 1.0, 0.2, t * t);
+          const startY = this.stungStartY.get(r.id) ?? r.pos.y;
+          r.pos.y = lerp(startY, Math.min(startY, 0.2), t * t);
           r.handPos.x = r.pos.x + dirToHive * 0.5;
           r.handPos.y = r.pos.y + 1.1;
-          if (t >= 1) raiders.splice(i, 1);
+          if (t >= 1) {
+            this.stungStartY.delete(r.id);
+            raiders.splice(i, 1);
+          }
           break;
         }
         case 'escaped': {
@@ -139,6 +145,7 @@ export class RaiderSystem {
 
   markStung(raider: RaiderState): boolean {
     if (raider.phase === 'stung' || raider.phase === 'escaped') return false;
+    this.stungStartY.set(raider.id, raider.pos.y);
     raider.phase = 'stung';
     raider.phaseTimer = 0;
     return true;
