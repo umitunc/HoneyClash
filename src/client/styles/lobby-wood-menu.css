@@ -75,14 +75,52 @@
   top: 11%;
   width: 19.5%;
   height: 72%;
+  padding: 0;
+  border: none;
+  background: transparent;
   border-radius: 50%;
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease;
+}
+.wood-avatar:hover {
+  transform: scale(1.07);
+  filter: brightness(1.08);
+}
+.wood-avatar:active {
+  transform: scale(0.96);
+}
+.wood-avatar img {
+  width: 108%;
+  height: 108%;
+  border-radius: 50%;
+  object-fit: cover;
+  transform: translateY(4%);
   pointer-events: none;
 }
-.wood-avatar img { width: 108%; height: 108%; object-fit: cover; transform: translateY(4%); }
+.wood-avatar-swap {
+  position: absolute;
+  right: -2%;
+  top: -2%;
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe35c 0%, #f59e0b 100%);
+  border: 2px solid #4a2002;
+  color: #4a2002;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.wood-avatar-swap .material-symbols-rounded {
+  font-size: clamp(11px, 3.1cqi, 16px);
+  font-weight: 900;
+}
 .wood-name-field {
   margin-left: 31%;
   margin-right: 13%;

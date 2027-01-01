@@ -6,6 +6,7 @@ import type {
 import type { BotDifficulty } from '../../shared/protocol/messages.js';
 import { i18n, type Locale } from '../infrastructure/i18n.js';
 import { renderMatchHud } from './HudRenderer.js';
+import { PlayerSelectModal, type BeeAvatarId } from './PlayerSelectModal.js';
 import { ResultScreen } from './ResultScreen.js';
 
 export interface UiActions {
@@ -104,10 +105,12 @@ export class UiController {
     return window.matchMedia('(pointer: coarse)').matches;
   })();
   private readonly resultScreen = new ResultScreen();
+  private readonly playerSelectModal: PlayerSelectModal;
   private introPlayed = false;
   private introTimer: number | null = null;
 
   constructor(private readonly actions: UiActions) {
+    this.playerSelectModal = new PlayerSelectModal();
     this.bind();
     i18n.applyToDom();
     this.syncDefaultNickname();
@@ -125,6 +128,10 @@ export class UiController {
     const icon = el.querySelector('.material-symbols-rounded');
     if (icon) icon.textContent = iconName;
     else el.innerHTML = `<span class="material-symbols-rounded ui-icon">${iconName}</span>`;
+  }
+
+  getSelectedBee(): BeeAvatarId {
+    return this.playerSelectModal.getSelected();
   }
 
   setAudioStates(sfxMuted: boolean, musicMuted: boolean): void {

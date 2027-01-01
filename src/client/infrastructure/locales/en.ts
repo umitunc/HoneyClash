@@ -29,6 +29,13 @@ export const en = {
   'lobby.playVsAi': "LET'S PLAY",
   'lobby.enterCodeError': 'Please enter a 4-character room code.',
 
+  // Player / Avatar Selection
+  'avatar.changeTitle': 'Change Player',
+  'avatar.modalTitle': 'CHOOSE YOUR BEE',
+  'avatar.goldBee': 'Gold Bee',
+  'avatar.blueBee': 'Blue Bee',
+  'avatar.selectBtn': 'SELECT',
+
   // Waiting
   'wait.searchingTitle': 'SEARCHING FOR OPPONENT...',
   'wait.searchingSub': 'The 3-2-1 duel starts automatically once two players connect.',

@@ -31,6 +31,13 @@ export const tr: Record<TranslationKey, string> = {
   'lobby.playVsAi': 'HAYDİ OYNA',
   'lobby.enterCodeError': 'Lütfen 4 haneli oda kodunu girin.',
 
+  // Player / Avatar Selection
+  'avatar.changeTitle': 'Oyuncuyu Değiştir',
+  'avatar.modalTitle': 'ARINI SEÇ',
+  'avatar.goldBee': 'Altın Arı',
+  'avatar.blueBee': 'Mavi Arı',
+  'avatar.selectBtn': 'SEÇ',
+
   // Waiting
   'wait.searchingTitle': 'RAKİP ARANIYOR...',
   'wait.searchingSub': 'İki oyuncu eşleştiğinde 3-2-1 ile düello başlayacak.',

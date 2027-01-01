@@ -64,9 +64,12 @@
       </div>
 
       <div class="wood-name-card">
-        <div class="wood-avatar">
-          <img src="/assets/logo/left-bee.webp" alt="" />
-        </div>
+        <button id="btn-avatar-select" type="button" class="wood-avatar" data-i18n-title="avatar.changeTitle" title="Change Player">
+          <img id="lobby-avatar-img" src="/assets/logo/left-bee.webp" alt="" />
+          <span class="wood-avatar-swap" aria-hidden="true">
+            <span class="material-symbols-rounded">swap_horiz</span>
+          </span>
+        </button>
         <div class="wood-name-field">
           <label for="nickname-input" class="sr-only" data-i18n="lobby.nicknameLabel">Bee Name</label>
           <input id="nickname-input" type="text" maxlength="16" data-i18n-placeholder="lobby.nicknamePlaceholder" placeholder="Player Name" value="HoneyBee" />
@@ -316,6 +319,37 @@
       </div>
     </div>
   </div>
+
+  <!-- Player / Bee Selection Modal (badge-sprite-honey & badge-sprite-colored) -->
+  <section id="player-select-modal" class="overlay modal-overlay player-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="player-select-title">
+    <div id="player-select-card" class="player-modal-card" data-theme="gold">
+      <button id="btn-player-select-close" type="button" class="player-modal-close" aria-label="Close">
+        <span class="material-symbols-rounded">close</span>
+      </button>
+
+      <h2 id="player-select-title" class="player-modal-title" data-i18n="avatar.modalTitle">CHOOSE YOUR BEE</h2>
+
+      <div class="player-pick-grid">
+        <button type="button" class="player-pick-card is-selected" data-bee="gold" aria-pressed="true">
+          <span class="player-pick-check" aria-hidden="true">
+            <span class="material-symbols-rounded">check</span>
+          </span>
+          <img class="player-pick-img" src="/assets/logo/left-bee.webp" alt="" draggable="false" />
+          <span class="player-pick-name" data-i18n="avatar.goldBee">Gold Bee</span>
+        </button>
+
+        <button type="button" class="player-pick-card" data-bee="blue" aria-pressed="false">
+          <span class="player-pick-check" aria-hidden="true">
+            <span class="material-symbols-rounded">check</span>
+          </span>
+          <img class="player-pick-img" src="/assets/logo/right-bee.webp" alt="" draggable="false" />
+          <span class="player-pick-name" data-i18n="avatar.blueBee">Blue Bee</span>
+        </button>
+      </div>
+
+      <button id="btn-player-select-confirm" type="button" class="player-modal-confirm" data-i18n="avatar.selectBtn">SELECT</button>
+    </div>
+  </section>
 
   <!-- Settings Modal -->
   <section id="settings-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
