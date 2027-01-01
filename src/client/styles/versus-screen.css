@@ -199,7 +199,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin-top: calc(var(--frame-size) * -0.195);
+  margin-top: calc(var(--frame-size) * -0.235);
   width: clamp(190px, 28vw, 320px);
   aspect-ratio: 720 / 213;
   padding: clamp(6px, 0.9vh, 10px) clamp(28px, 4.2vw, 48px) clamp(7px, 1vh, 11px);
