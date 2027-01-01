@@ -171,6 +171,44 @@
   50% { transform: translateY(3px) rotate(-1.2deg); }
 }
 
+.logo-version {
+  left: 306px;
+  top: 298px;
+  z-index: 6;
+  padding: 2px 10px 1px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe76e 0%, #ffb718 58%, #e08206 100%);
+  border: 2.5px solid #4a2002;
+  color: #fffdf2;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+  -webkit-text-stroke: 1.1px #4a2002;
+  paint-order: stroke fill;
+  text-shadow: 0 1.5px 0 #4a2002;
+  box-shadow:
+    0 3px 0 #4a2002,
+    0 6px 14px rgba(0, 0, 0, 0.38),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.68);
+  opacity: 0;
+  transform-origin: center center;
+  transform: scale(0.4) rotate(-8deg);
+  animation:
+    versionPop 0.42s cubic-bezier(0.34, 1.55, 0.64, 1) 1.04s forwards,
+    versionSway 3.8s ease-in-out 1.48s infinite;
+}
+@keyframes versionPop {
+  0% { opacity: 0; transform: scale(0.4) rotate(-14deg) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) rotate(-6deg) translateY(0); }
+}
+@keyframes versionSway {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(3px) rotate(-7.2deg); }
+}
+
 .glass-card {
   width: 100%;
   max-width: 440px;
