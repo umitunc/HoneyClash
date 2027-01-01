@@ -165,7 +165,7 @@ export class GameApp {
     }
 
     const merged = this.mergeInputs(this.kbInput.sample(), this.touchInput.sample());
-    if (this.sceneManager.getCameraMode() === 'wide') {
+    if (this.sceneManager.getCameraMode() !== 'follow') {
       merged.cameraYaw = 0;
     }
     if (this.inMatch && this.snapshot?.phase === 'playing') {

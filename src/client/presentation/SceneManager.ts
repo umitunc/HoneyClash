@@ -17,6 +17,8 @@ import { HiveBankFx } from './HiveBankFx.js';
 import { PollenHarvestFx } from './PollenHarvestFx.js';
 import { RaiderMeshFactory } from './RaiderMeshFactory.js';
 
+export type CameraMode = 'wide' | 'wideFollow' | 'follow';
+
 export class SceneManager implements IDisposable {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -135,18 +137,23 @@ export class SceneManager implements IDisposable {
     }
   }
 
-  private cameraMode: 'wide' | 'follow' = 'wide';
+  private cameraMode: CameraMode = 'wide';
   private aimTimer = 0;
   private aimYaw = 0;
   private readonly seenStingerIds = new Set<string>();
   private keyBound = false;
 
-  getCameraMode(): 'wide' | 'follow' {
+  getCameraMode(): CameraMode {
     return this.cameraMode;
   }
 
-  toggleCameraMode(): 'wide' | 'follow' {
-    this.cameraMode = this.cameraMode === 'wide' ? 'follow' : 'wide';
+  toggleCameraMode(): CameraMode {
+    this.cameraMode =
+      this.cameraMode === 'wide'
+        ? 'wideFollow'
+        : this.cameraMode === 'wideFollow'
+          ? 'follow'
+          : 'wide';
     return this.cameraMode;
   }
 
@@ -207,6 +214,25 @@ export class SceneManager implements IDisposable {
         this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-8 * dt));
         this._desiredTarget.set(0, 5.2, 0);
         this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-8 * dt));
+        this.camera.lookAt(this.camTarget);
+      } else if (this.cameraMode === 'wideFollow') {
+        const distFromCenter = Math.hypot(localPlayer.pos.x, localPlayer.pos.z);
+        const zoomIn = Math.min(
+          4.8,
+          distFromCenter * 0.2 + Math.max(0, -localPlayer.pos.z) * 0.18,
+        );
+        this._desiredCam.set(
+          localPlayer.pos.x * 0.26,
+          9.8 + (localPlayer.pos.y - 5.2) * 0.16,
+          30 - zoomIn,
+        );
+        this.camera.position.lerp(this._desiredCam, 1 - Math.exp(-5.5 * dt));
+        this._desiredTarget.set(
+          localPlayer.pos.x * 0.35,
+          5.2 + (localPlayer.pos.y - 5.2) * 0.22,
+          localPlayer.pos.z * 0.32,
+        );
+        this.camTarget.lerp(this._desiredTarget, 1 - Math.exp(-6.5 * dt));
         this.camera.lookAt(this.camTarget);
       } else {
         const me = snapshot.players[localSide === 'left' ? 0 : 1];
