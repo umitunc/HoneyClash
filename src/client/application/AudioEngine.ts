@@ -160,6 +160,17 @@ export class AudioEngine {
     this.playBuffer('pollen_sparkle', 0.34, pitch);
   }
 
+  /** Crisp confirmation chime when the bee's pollen basket reaches 100%. */
+  playPollenFull(): void {
+    this.playBuffer('logo_online', 0.58, 1.08);
+  }
+
+  /** Warm double cue when the Return-to-Hive ("Kovan") button reaches 100%. */
+  playHiveReady(): void {
+    this.playBuffer('honey_drip', 0.55, 1.05);
+    this.playBuffer('logo_sparkle', 0.45, 1.24, 0.08);
+  }
+
   playHoneyBank(): void {
     this.playBuffer('honey_bank', 0.68, 1.0);
     this.playBuffer('pollen_sparkle', 0.42, 1.22, 0.09);

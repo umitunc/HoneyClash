@@ -26,6 +26,8 @@ export class GameApp {
   private snapshot: MatchSnapshot | null = null;
   private localSide: TeamSide = 'left';
   private lastCarriedPollen = 0;
+  private wasPollenFull = false;
+  private wasHomeBoostReady = false;
   private inMatch = false;
   private lastMode: 'queue' | 'bot' = 'queue';
   private lastName = 'BalArısı';
@@ -213,6 +215,9 @@ export class GameApp {
       case 'match_found':
         this.localSide = msg.side;
         this.inMatch = true;
+        this.lastCarriedPollen = 0;
+        this.wasPollenFull = false;
+        this.wasHomeBoostReady = false;
         this.audio.setMusicMode('game');
         this.interpolator.reset();
         this.kbInput.setInitialYaw(SPAWN_CONFIG[msg.side].yaw);
@@ -224,10 +229,19 @@ export class GameApp {
         if (this.inMatch) {
           this.ui.updateHud(msg.data, this.localSide);
           const me = msg.data.players[this.localSide === 'left' ? 0 : 1];
-          if (me.carriedPollen > this.lastCarriedPollen + 0.5) {
+          const isPollenFull = me.carriedPollen >= me.maxCarry;
+          const isBoostReady = me.homeBoostCharge >= GAMEPLAY_CONSTANTS.homeBoostMax;
+          if (isPollenFull && !this.wasPollenFull) {
+            this.audio.playPollenFull();
+          } else if (me.carriedPollen > this.lastCarriedPollen + 0.5) {
             this.audio.playPollenSparkle(me.carriedPollen / me.maxCarry);
           }
+          if (isBoostReady && !this.wasHomeBoostReady) {
+            this.audio.playHiveReady();
+          }
           this.lastCarriedPollen = me.carriedPollen;
+          this.wasPollenFull = isPollenFull;
+          this.wasHomeBoostReady = isBoostReady;
         }
         break;
       case 'event':
