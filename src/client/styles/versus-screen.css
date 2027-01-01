@@ -301,6 +301,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-height: clamp(98px, 14.9vh, 143px);
   gap: 6px;
 }
 .vs-bottom .countdown-number {
@@ -319,6 +321,18 @@
   line-height: 1;
   color: #fff9df;
   text-shadow: 0 4px 0 #5f2d00, 0 8px 18px rgba(0, 0, 0, 0.6);
+}
+.vs-bottom .countdown-number.is-go {
+  width: clamp(248px, 36vw, 360px);
+  min-width: clamp(248px, 36vw, 360px);
+  aspect-ratio: 720 / 213;
+  padding: 0 clamp(32px, 4.6vw, 54px);
+  background-image: url('/assets/badges/badge-medium-gold.webp');
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.68)) drop-shadow(0 0 18px rgba(255, 200, 45, 0.5));
+  font-size: clamp(24px, min(4.2vw, 5vh), 42px);
+  letter-spacing: 2px;
+  white-space: nowrap;
+  text-shadow: 0 3px 0 #5f2d00, 0 6px 14px rgba(0, 0, 0, 0.6);
 }
 .vs-bottom .countdown-number.pop {
   animation: vsCountPop 0.36s cubic-bezier(0.22, 1.4, 0.36, 1);

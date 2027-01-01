@@ -256,6 +256,7 @@ export class UiController {
     const rightName = side === 'left' ? opponentName : myName;
     this.el.vsLeftName.textContent = leftName;
     this.el.vsRightName.textContent = rightName;
+    this.el.countdownNumber.classList.remove('is-go');
     this.el.countdownNumber.textContent = '3';
     this.el.countdownNames.textContent = `${leftName}  vs  ${rightName}`;
     this.syncTouchVisibility(true);
@@ -263,6 +264,8 @@ export class UiController {
 
   setCountdown(text: string): void {
     this.el.countdown.classList.remove('hidden');
+    const isGo = !/^\d+$/.test(text.trim());
+    this.el.countdownNumber.classList.toggle('is-go', isGo);
     this.el.countdownNumber.textContent = text;
     this.el.countdownNumber.classList.remove('pop');
     void this.el.countdownNumber.offsetWidth;
@@ -272,6 +275,7 @@ export class UiController {
   hideCountdown(): void {
     this.el.countdown.classList.add('hidden');
     this.el.countdown.classList.remove('versus-enter');
+    this.el.countdownNumber.classList.remove('is-go');
   }
 
   updateHud(snapshot: MatchSnapshot, localSide: TeamSide): void {
