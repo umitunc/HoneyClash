@@ -5,7 +5,8 @@ import type {
 } from '../../shared/domain/types.js';
 import type { BotDifficulty } from '../../shared/protocol/messages.js';
 import { i18n, type Locale } from '../infrastructure/i18n.js';
-import { renderMatchHud, renderResultSummary } from './HudRenderer.js';
+import { renderMatchHud } from './HudRenderer.js';
+import { ResultScreen } from './ResultScreen.js';
 
 export interface UiActions {
   onQuickMatch: (name: string, durationSec: number) => void;
@@ -102,6 +103,7 @@ export class UiController {
     }
     return window.matchMedia('(pointer: coarse)').matches;
   })();
+  private readonly resultScreen = new ResultScreen();
   private introPlayed = false;
   private introTimer: number | null = null;
 
@@ -279,8 +281,7 @@ export class UiController {
   showResult(summary: MatchSummary, localSide: TeamSide): void {
     this.el.countdown.classList.add('hidden');
     this.syncTouchVisibility(false);
-    this.el.result.classList.remove('hidden');
-    renderResultSummary(this.el, summary, localSide);
+    this.resultScreen.show(summary, localSide);
   }
 
   pushToast(message: string): void {
@@ -310,6 +311,7 @@ export class UiController {
   }
 
   private hideAll(): void {
+    this.resultScreen.cancel();
     this.el.lobby.classList.add('hidden');
     this.el.waiting.classList.add('hidden');
     this.el.countdown.classList.add('hidden');

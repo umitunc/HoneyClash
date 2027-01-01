@@ -2,7 +2,11 @@
 @import './lobby-intro.css';
 @import './controls.css';
 @import './hud-versus.css';
+@import './versus-screen.css';
+@import './hud-honey-gauge.css';
 @import './hud-actions.css';
 @import './modals.css';
+@import './result-screen.css';
+@import './result-counters.css';
 @import './lobby-wood-menu.css';
 @import './responsive.css';

@@ -419,34 +419,90 @@
   </section>
 
   <!-- Match Summary Overlay -->
-  <section id="result-overlay" class="overlay hidden">
-    <div class="glass-card result-card">
-      <div id="result-kicker" class="brand-tag" data-i18n="result.kicker">DUEL COMPLETE</div>
-      <h2 id="result-title" class="result-title">LEFT HIVE WINS!</h2>
+  <section id="result-overlay" class="overlay result-overlay hidden" data-winner="left" data-outcome="win">
+    <div id="result-card" class="result-card sprite-result">
+      <div id="result-kicker" class="res-kicker" data-i18n="result.kicker">DUEL COMPLETE</div>
 
-      <div class="result-scores">
-        <div class="res-box left">
-          <span id="res-left-name">LEFT</span>
-          <strong id="res-left-score">0</strong>
+      <div class="res-title-banner">
+        <h2 id="result-title" class="result-title">LEFT HIVE WINS!</h2>
+      </div>
+
+      <!-- Centered Winner Showcase -->
+      <div id="res-winner-stage" class="res-winner-stage">
+        <div class="res-sunburst" aria-hidden="true"></div>
+
+        <div id="res-winner-single" class="res-winner-single">
+          <div class="res-winner-crown" aria-hidden="true">
+            <span class="material-symbols-rounded">emoji_events</span>
+          </div>
+          <img id="res-winner-img" class="res-winner-img" src="/assets/logo/left-bee.webp" alt="Winner" />
         </div>
-        <span class="vs">VS</span>
-        <div class="res-box right">
-          <span id="res-right-name">RIGHT</span>
-          <strong id="res-right-score">0</strong>
+
+        <div id="res-winner-draw" class="res-winner-draw hidden">
+          <img class="res-draw-bee" src="/assets/logo/left-bee.webp" alt="Left Hive" />
+          <img class="res-draw-vs" src="/assets/logo/versus.webp" alt="VS" />
+          <img class="res-draw-bee" src="/assets/logo/right-bee.webp" alt="Right Hive" />
+        </div>
+
+        <div class="res-winner-nameplate">
+          <span id="res-winner-tag" class="res-winner-tag" data-i18n="result.winnerBadge">WINNER</span>
+          <strong id="res-winner-name" class="res-winner-name">HoneyBee</strong>
         </div>
       </div>
 
-      <div class="stats-grid">
-        <div class="stat-item"><span class="label-with-icon"><span class="material-symbols-rounded inline-ms">local_florist</span><span data-i18n="result.statFlowers">Flowers Harvested</span></span><strong id="res-flowers">0 - 0</strong></div>
-        <div class="stat-item"><span class="label-with-icon"><span class="material-symbols-rounded inline-ms">bolt</span><span data-i18n="result.statHands">Raider Hands Stung</span></span><strong id="res-hands">0 - 0</strong></div>
-        <div class="stat-item"><span class="label-with-icon"><span class="material-symbols-rounded inline-ms">timer</span><span data-i18n="result.statDuration">Match Duration</span></span><strong id="res-duration">01:00</strong></div>
+      <!-- Street Fighter Style Honeycomb Score Counters -->
+      <div class="res-scores-row">
+        <div id="res-plate-left" class="res-plate left">
+          <div class="res-plate-avatar">
+            <img src="/assets/logo/left-bee.webp" alt="" />
+          </div>
+          <div class="res-plate-info">
+            <span id="res-left-name" class="res-plate-name">LEFT</span>
+            <span class="res-score-line">
+              <strong id="res-left-score" class="res-score-num">0</strong>
+              <span class="res-score-unit" data-i18n="result.unitLabel">HONEY</span>
+            </span>
+          </div>
+        </div>
+
+        <img class="res-vs-emblem" src="/assets/logo/versus.webp" alt="VS" />
+
+        <div id="res-plate-right" class="res-plate right">
+          <div class="res-plate-avatar">
+            <img src="/assets/logo/right-bee.webp" alt="" />
+          </div>
+          <div class="res-plate-info">
+            <span id="res-right-name" class="res-plate-name">RIGHT</span>
+            <span class="res-score-line">
+              <strong id="res-right-score" class="res-score-num">0</strong>
+              <span class="res-score-unit" data-i18n="result.unitLabel">HONEY</span>
+            </span>
+          </div>
+        </div>
       </div>
 
-      <div class="result-actions">
-        <button id="btn-rematch" type="button" class="btn btn-primary btn-lg">
+      <!-- Sequential Arcade Stat Tallies -->
+      <div class="res-stats">
+        <div class="res-stat-row">
+          <span class="label-with-icon"><span class="material-symbols-rounded inline-ms">local_florist</span><span data-i18n="result.statFlowers">Flowers Harvested</span></span>
+          <strong id="res-flowers" class="res-stat-val">0 - 0</strong>
+        </div>
+        <div class="res-stat-row">
+          <span class="label-with-icon"><span class="material-symbols-rounded inline-ms">bolt</span><span data-i18n="result.statHands">Raider Hands Stung</span></span>
+          <strong id="res-hands" class="res-stat-val">0 - 0</strong>
+        </div>
+        <div class="res-stat-row">
+          <span class="label-with-icon"><span class="material-symbols-rounded inline-ms">timer</span><span data-i18n="result.statDuration">Match Duration</span></span>
+          <strong id="res-duration" class="res-stat-val">00:00</strong>
+        </div>
+      </div>
+
+      <!-- Sprite Action Buttons -->
+      <div class="res-actions">
+        <button id="btn-rematch" type="button" class="res-btn-sprite res-btn-rematch">
           <span data-i18n="result.rematch">PLAY AGAIN</span>
         </button>
-        <button id="btn-lobby" type="button" class="btn btn-secondary" data-i18n="result.backLobby">BACK TO LOBBY</button>
+        <button id="btn-lobby" type="button" class="res-btn-sprite res-btn-lobby" data-i18n="result.backLobby">BACK TO LOBBY</button>
       </div>
     </div>
   </section>

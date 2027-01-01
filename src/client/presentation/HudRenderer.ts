@@ -1,5 +1,17 @@
-import type { MatchSnapshot, MatchSummary, TeamSide } from '../../shared/domain/types.js';
+import { GAMEPLAY_CONSTANTS } from '../../shared/config/gameConfig.js';
+import type { MatchSnapshot, TeamSide } from '../../shared/domain/types.js';
 import { i18n } from '../infrastructure/i18n.js';
+
+const RING_RADIUS = 46;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+function setRingProgress(el: SVGCircleElement | null, pct: number): void {
+  if (!el) return;
+  const clamped = Math.max(0, Math.min(100, pct));
+  const offset = RING_CIRCUMFERENCE * (1 - clamped / 100);
+  el.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
+  el.style.strokeDashoffset = `${offset}`;
+}
 
 export interface HudDomRefs {
   leftCard: HTMLElement;
@@ -18,8 +30,13 @@ export interface HudDomRefs {
   pollenFill: HTMLElement;
   homeBtn: HTMLElement;
   homeFill: HTMLElement;
+  homeRing: SVGCircleElement | null;
   homeStatus: HTMLElement;
+  landBtn: HTMLElement;
+  landRing: SVGCircleElement | null;
+  landStatus: HTMLElement;
   stingChip: HTMLElement;
+  stingRing: SVGCircleElement | null;
   stingStatus: HTMLElement;
   resultTitle: HTMLElement;
   resLeftName: HTMLElement;
@@ -69,52 +86,54 @@ export function renderMatchHud(
   el.hpValue.textContent =
     me.respawnTimer > 0
       ? i18n.t('hud.respawning', { sec: me.respawnTimer.toFixed(1) })
-      : `${Math.round(me.hp)} / ${me.maxHp}`;
-  el.hpFill.style.width = `${hpPct}%`;
+      : `${Math.round(me.hp)}`;
+  el.hpFill.style.height = `${hpPct}%`;
 
   const pct = Math.min(100, Math.round((me.carriedPollen / me.maxCarry) * 100));
-  el.pollenValue.textContent = `${Math.round(me.carriedPollen)} / ${me.maxCarry}`;
-  el.pollenFill.style.width = `${pct}%`;
+  el.pollenValue.textContent = `${Math.round(me.carriedPollen)}`;
+  el.pollenFill.style.height = `${pct}%`;
 
-  const boostPct = Math.min(100, Math.round(me.homeBoostCharge));
+  const boostPct = Math.max(0, Math.min(100, Math.round(me.homeBoostCharge)));
   const boostReady = boostPct >= 100;
   el.homeBtn.classList.toggle('ready', boostReady);
-  el.homeBtn.classList.toggle('charging', !boostReady);
-  el.homeFill.style.width = `${boostPct}%`;
+  el.homeBtn.classList.toggle('charging', !boostReady && !me.isReturningHome);
+  el.homeBtn.classList.toggle('flying', me.isReturningHome);
+  setRingProgress(el.homeRing, me.isReturningHome ? 100 : boostPct);
   el.homeStatus.textContent = me.isReturningHome
-    ? i18n.t('action.homeFlying')
-    : boostReady
-      ? i18n.t('action.homeReady')
-      : i18n.t('action.homeCharging', { pct: boostPct });
+    ? i18n.t('touch.home')
+    : `${boostPct}%`;
 
-  const ready = me.stingCooldown <= 0.02;
-  el.stingChip.classList.toggle('ready', ready);
-  el.stingChip.classList.toggle('cooling', !ready);
-  el.stingStatus.textContent = ready
-    ? i18n.t('action.stingReady')
-    : `${me.stingCooldown.toFixed(1)}s`;
-}
-
-export function renderResultSummary(
-  el: HudDomRefs,
-  summary: MatchSummary,
-  localSide: TeamSide,
-): void {
-  if (summary.winner === 'draw') {
-    el.resultTitle.textContent = i18n.t('result.draw');
-  } else if (summary.winner === localSide) {
-    el.resultTitle.textContent =
-      localSide === 'left' ? i18n.t('result.leftWinYou') : i18n.t('result.rightWinYou');
+  // Land button ring: shows remaining pollen % of the flower being harvested
+  const activeFlower =
+    (me.isLanded || me.isLanding) && me.targetFlowerId
+      ? snapshot.flowers.find((f) => f.id === me.targetFlowerId)
+      : undefined;
+  if (activeFlower && activeFlower.maxPollen > 0) {
+    const flowerPct = Math.max(0, Math.min(100, Math.round((activeFlower.pollen / activeFlower.maxPollen) * 100)));
+    el.landBtn.classList.add('harvesting');
+    el.landBtn.classList.toggle('low-pollen', flowerPct < 25);
+    el.landStatus.classList.remove('is-idle');
+    el.landStatus.textContent = `${flowerPct}%`;
+    setRingProgress(el.landRing, flowerPct);
   } else {
-    el.resultTitle.textContent =
-      summary.winner === 'left' ? i18n.t('result.leftWin') : i18n.t('result.rightWin');
+    el.landBtn.classList.remove('harvesting', 'low-pollen');
+    el.landStatus.classList.add('is-idle');
+    el.landStatus.textContent = i18n.t('touch.land');
+    setRingProgress(el.landRing, 0);
   }
 
-  el.resLeftName.textContent = summary.left.name;
-  el.resRightName.textContent = summary.right.name;
-  el.resLeftScore.textContent = i18n.t('result.honeyUnit', { score: summary.left.honeyScore });
-  el.resRightScore.textContent = i18n.t('result.honeyUnit', { score: summary.right.honeyScore });
-  el.resFlowers.textContent = `${summary.left.flowersHarvested} - ${summary.right.flowersHarvested}`;
-  el.resHands.textContent = `${summary.left.handsStung} - ${summary.right.handsStung}`;
-  el.resDuration.textContent = formatMatchTime(summary.durationSec);
+  // Sting button ring: cooldown fill + remaining sting shots (based on HP vs self-cost)
+  const ready = me.stingCooldown <= 0.02;
+  const cdPct = ready
+    ? 100
+    : Math.max(0, Math.min(100, (1 - me.stingCooldown / GAMEPLAY_CONSTANTS.stingCooldownSec) * 100));
+  const shotsLeft =
+    me.respawnTimer > 0
+      ? 0
+      : Math.ceil(me.hp / GAMEPLAY_CONSTANTS.stingOpponentSelfHpCost);
+  el.stingChip.classList.toggle('ready', ready && shotsLeft > 0);
+  el.stingChip.classList.toggle('cooling', !ready);
+  el.stingChip.classList.toggle('low-ammo', shotsLeft <= 1);
+  setRingProgress(el.stingRing, cdPct);
+  el.stingStatus.textContent = ready ? String(shotsLeft) : `${me.stingCooldown.toFixed(1)}s`;
 }

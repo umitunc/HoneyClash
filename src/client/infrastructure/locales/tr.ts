@@ -119,6 +119,8 @@ export const tr: Record<TranslationKey, string> = {
   'result.leftWin': 'SOL KOVAN KAZANDI',
   'result.rightWin': 'SAĞ KOVAN KAZANDI',
   'result.honeyUnit': '{score} BAL',
+  'result.unitLabel': 'BAL',
+  'result.winnerBadge': 'KAZANAN',
   'result.statFlowers': 'Toplanan Çiçek',
   'result.statHands': 'Sokulan Hırsız Eli',
   'result.statDuration': 'Maç Süresi',

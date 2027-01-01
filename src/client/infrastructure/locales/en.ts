@@ -117,6 +117,8 @@ export const en = {
   'result.leftWin': 'LEFT HIVE WINS',
   'result.rightWin': 'RIGHT HIVE WINS',
   'result.honeyUnit': '{score} HONEY',
+  'result.unitLabel': 'HONEY',
+  'result.winnerBadge': 'WINNER',
   'result.statFlowers': 'Flowers Harvested',
   'result.statHands': 'Raider Hands Stung',
   'result.statDuration': 'Match Duration',
