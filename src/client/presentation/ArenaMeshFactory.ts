@@ -94,7 +94,7 @@ export class ArenaMeshFactory {
               mat.roughness = isHoney ? 0.24 : 0.62;
             }
             mat.metalness = 0.0;
-            mat.envMapIntensity = isHoney ? 0.85 : 0.52;
+            mat.envMapIntensity = 0.16;
             mat.flatShading = false;
             mat.needsUpdate = true;
             child.material = mat;
@@ -137,7 +137,7 @@ export class ArenaMeshFactory {
             child.castShadow = true;
             child.receiveShadow = true;
             if (child.material instanceof THREE.MeshStandardMaterial) {
-              child.material.envMapIntensity = 0.85;
+              child.material.envMapIntensity = 0.16;
               child.material.flatShading = false;
               child.material.needsUpdate = true;
             }

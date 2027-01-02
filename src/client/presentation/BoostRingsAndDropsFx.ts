@@ -148,9 +148,11 @@ export class BoostRingsAndDropsFx implements IDisposable {
       }
       const pulse = 0.85 + Math.sin(time * 5.2) * 0.25;
       for (let i = 0; i < rv.mats.length; i++) {
-        rv.mats[i].emissiveIntensity = ready ? rv.baseEmissive[i] * pulse + 0.12 : 0.02;
         if (rv.mats[i].name.includes('Wind')) {
-          rv.mats[i].opacity = ready ? 0.68 : 0.0;
+          rv.mats[i].emissiveIntensity = ready ? rv.baseEmissive[i] * pulse + 0.08 : 0.02;
+          rv.mats[i].opacity = ready ? 0.62 : 0.0;
+        } else {
+          rv.mats[i].emissiveIntensity = 0;
         }
       }
     }

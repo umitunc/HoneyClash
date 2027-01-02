@@ -30,7 +30,7 @@ function applySubwayRimPop(mat: THREE.MeshStandardMaterial): void {
       {
         vec3 rimViewDir = normalize(vViewPosition);
         float rimNdotV = clamp(abs(dot(normalize(normal), rimViewDir)), 0.0, 1.0);
-        float rimAmt = pow(1.0 - rimNdotV, 2.8) * 0.22;
+        float rimAmt = pow(1.0 - rimNdotV, 2.8) * 0.03;
         gl_FragColor.rgb += vec3(1.0, 0.91, 0.68) * rimAmt;
       }
       #include <tonemapping_fragment>
@@ -69,14 +69,14 @@ export function createGlbBeeRig(
         if (m instanceof THREE.MeshStandardMaterial) {
           m.flatShading = false;
           if (m.name === 'Mat_Wing') {
-            m.envMapIntensity = 0.65;
+            m.envMapIntensity = 0.28;
             m.side = THREE.DoubleSide;
             m.transparent = true;
             m.depthWrite = false;
           } else if (GLOSSY_HERO_MATS.has(m.name)) {
-            m.envMapIntensity = 1.12;
+            m.envMapIntensity = 0.24;
           } else {
-            m.envMapIntensity = 0.62;
+            m.envMapIntensity = 0.16;
             applySubwayRimPop(m);
           }
           m.needsUpdate = true;

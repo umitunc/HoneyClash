@@ -24,14 +24,14 @@ export function setupSkyAndLighting(
   const disposables: Array<{ dispose(): void }> = [];
 
   scene.background = new THREE.Color(0x88dcff);
-  scene.fog = new THREE.FogExp2(0xc9f1ff, 0.0042);
+  scene.fog = null;
 
-  // Vibrant warm golden-morning hemisphere lighting
-  const hemi = new THREE.HemisphereLight(0xfff9e8, 0x58c43e, 0.92);
+  // Balanced warm golden-morning hemisphere lighting (rich colors without white wash)
+  const hemi = new THREE.HemisphereLight(0xfff6e5, 0x4da836, 0.58);
   scene.add(hemi);
 
   // Crisp sunlit key light with soft PCF shadows
-  const sun = new THREE.DirectionalLight(0xfff5dc, 1.72);
+  const sun = new THREE.DirectionalLight(0xfff2d6, 1.05);
   sun.position.set(-22, 36, 20);
   sun.castShadow = true;
   const shadowSize = isMobile ? 1024 : 2048;
@@ -46,8 +46,8 @@ export function setupSkyAndLighting(
   sun.shadow.normalBias = 0.025;
   scene.add(sun);
 
-  // Warm peach backlight rim
-  const rim = new THREE.DirectionalLight(0xffcf87, 0.56);
+  // Subtle warm peach backlight rim
+  const rim = new THREE.DirectionalLight(0xffcf87, 0.18);
   rim.position.set(24, 18, -24);
   scene.add(rim);
 
@@ -66,15 +66,15 @@ export function setupSkyAndLighting(
       void main() {
         vec3 d = normalize(vWorldPos);
         float h = clamp(d.y, 0.0, 1.0);
-        vec3 horizon = vec3(1.00, 0.96, 0.80);
-        vec3 mid = vec3(0.42, 0.82, 1.00);
+        vec3 horizon = vec3(0.78, 0.90, 0.99);
+        vec3 mid = vec3(0.34, 0.74, 0.98);
         vec3 zenith = vec3(0.15, 0.57, 1.00);
         vec3 col = mix(horizon, mid, smoothstep(0.0, 0.28, h));
         col = mix(col, zenith, smoothstep(0.28, 0.92, h));
         vec3 sunDir = normalize(vec3(-0.48, 0.62, 0.42));
         float sunDot = max(dot(d, sunDir), 0.0);
-        col += vec3(1.0, 0.95, 0.72) * pow(sunDot, 10.0) * 0.34;
-        col += vec3(1.0, 0.99, 0.90) * pow(sunDot, 120.0) * 0.85;
+        col += vec3(1.0, 0.95, 0.72) * pow(sunDot, 10.0) * 0.06;
+        col += vec3(1.0, 0.99, 0.90) * pow(sunDot, 120.0) * 0.14;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
