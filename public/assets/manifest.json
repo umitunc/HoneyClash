@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "hdri": {
     "meadow": "/assets/hdri/meadow_sunrise_1k.hdr",
     "fallback": "procedural"
@@ -48,35 +48,35 @@
       "fallback": "procedural"
     },
     "flower_daisy": {
-      "url": "/assets/models/flower_daisy.glb?v=1.6.0",
+      "url": "/assets/models/flower_daisy.glb?v=1.10.0",
       "fallback": "procedural"
     },
     "flower_lavender": {
-      "url": "/assets/models/flower_lavender.glb?v=1.6.0",
+      "url": "/assets/models/flower_lavender.glb?v=1.10.0",
       "fallback": "procedural"
     },
     "flower_poppy": {
-      "url": "/assets/models/flower_poppy.glb?v=1.6.0",
+      "url": "/assets/models/flower_poppy.glb?v=1.10.0",
       "fallback": "procedural"
     },
     "flower_sunflower": {
-      "url": "/assets/models/flower_sunflower.glb?v=1.6.0",
+      "url": "/assets/models/flower_sunflower.glb?v=1.10.0",
       "fallback": "procedural"
     },
     "flower_rainbow": {
-      "url": "/assets/models/flower_rainbow.glb?v=1.6.0",
+      "url": "/assets/models/flower_rainbow.glb?v=1.10.0",
       "fallback": "procedural"
     },
     "flower_magnet": {
-      "url": "/assets/models/flower_magnet.glb?v=1.6.0",
+      "url": "/assets/models/flower_magnet.glb?v=1.10.0",
       "fallback": "procedural"
     },
     "flower_shield": {
-      "url": "/assets/models/flower_shield.glb?v=1.6.0",
+      "url": "/assets/models/flower_shield.glb?v=1.10.0",
       "fallback": "procedural"
     },
     "flower_carnivore": {
-      "url": "/assets/models/flower_carnivore.glb?v=1.6.0",
+      "url": "/assets/models/flower_carnivore.glb?v=1.10.0",
       "fallback": "procedural"
     },
     "hive": {
