@@ -17,19 +17,23 @@ from cute_bee_parts import (
     make_mat, make_textured_mat, add_sphere, add_cyl, add_torus,
     add_tube, add_smooth_veined_wing, add_bone_weighted_group, join_objects,
 )
-from subway_bake_utils import _view3d_override, remesh_and_unwrap_core, build_triplanar_ao_pbr_material
+from subway_bake_utils import _view3d_override, remesh_and_unwrap_core, build_triplanar_ao_pbr_material, bake_cycles_warm_ao_atlas
+from subway_bee_face_morphs import add_bee_face_morphs, build_sip_straw
 
 
 def _make_prop_mats() -> dict:
     return {
         "wing": make_textured_mat("Mat_Wing", bee_tex.make_wing_texture(), rough=0.34, sheen=0.0, coat=0.0,
                                   alpha_from_img=True),
-        "wood": make_textured_mat("Mat_WoodStaff", bee_tex.make_wood_texture(), rough=0.74, sheen=0.0),
-        "honey": make_mat("Mat_HoneyCap", "#E59404", rough=0.44),
-        "gold_trim": make_mat("Mat_GoldTrim", "#D89814", rough=0.48, metal=0.14),
-        "hex_bright": make_mat("Mat_HexBright", "#E59005", rough=0.46),
-        "strap": make_mat("Mat_ShieldStrap", "#4D220B", rough=0.74),
-        "hex_deep": make_mat("Mat_HexDeep", "#B54F04", rough=0.50),
+        "wood": make_textured_mat("Mat_WoodStaff", bee_tex.make_wood_texture(), rough=0.68, sheen=0.0),
+        "honey": make_mat("Mat_HoneyCap", "#F59E0B", rough=0.40),
+        "honey_deep": make_mat("Mat_HoneyDeep", "#C46204", rough=0.46),
+        "gold_trim": make_mat("Mat_GoldTrim", "#E5A014", rough=0.44, metal=0.22),
+        "bronze_rim": make_mat("Mat_BronzeRim", "#9C5B14", rough=0.52, metal=0.32),
+        "shield_bg": make_mat("Mat_ShieldBg", "#7A3B08", rough=0.64),
+        "hex_bright": make_mat("Mat_HexBright", "#FFB612", rough=0.42),
+        "strap": make_mat("Mat_ShieldStrap", "#4D220B", rough=0.72),
+        "hex_deep": make_mat("Mat_HexDeep", "#CC5A04", rough=0.48),
     }
 
 
@@ -185,11 +189,13 @@ def _build_coaxial_honey_cap(col, mat, base: Vector, axis: Vector, s: float) -> 
     d2 = make_drip("Cap_Drip2", 2.15 * s, 0.23, 0.84)
     tip = base + up * 1.22
     cap = join_objects([cap_main, d1, d2], "DipperHoneyCap")
+    bake_cycles_warm_ao_atlas(cap, "DipperHoneyCap", size=512, rough_base=0.44, coat=0.0, ao_samples=12)
     cur_bak = bpy.context.scene.cursor.location.copy()
     bpy.context.scene.cursor.location = tip
     bpy.ops.object.select_all(action="DESELECT"); cap.select_set(True)
     bpy.context.view_layer.objects.active = cap
-    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    with _view3d_override(cap):
+        bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
     bpy.context.scene.cursor.location = cur_bak
     return cap, tip
 
@@ -200,51 +206,73 @@ def _add_dipper(col, m: dict, grip: Vector, axis: Vector, s: float):
     along = lambda d: base + axis * d
     parts = [
         add_tube("Dipper_Shaft", col, m["wood"], [along(0.0), along(0.62), along(1.22)], [0.043, 0.045, 0.050], segs=18),
-        add_sphere("Dipper_Pommel", col, m["wood"], along(-0.05), (0.086, 0.086, 0.086), u=18, v=12),
+        add_sphere("Dipper_Pommel", col, m["wood"], along(-0.05), (0.088, 0.088, 0.088), u=18, v=12),
+        add_torus("Dipper_PommelRing", col, m["gold_trim"], along(0.02), rot_e, 0.062, 0.018, 22, 10),
+        # Leather grip wrap + dual brass collars framing the fist
+        add_cyl("Dipper_LeatherWrap", col, m["strap"], along(0.34), rot_e, 0.053, 0.053, 0.24, segs=18),
+        add_torus("Dipper_CollarLo", col, m["gold_trim"], along(0.21), rot_e, 0.054, 0.014, 22, 10),
+        add_torus("Dipper_CollarHi", col, m["gold_trim"], along(0.47), rot_e, 0.054, 0.014, 22, 10),
         add_cyl("Dipper_Core", col, m["wood"], along(1.11), rot_e, 0.102, 0.090, 0.30, segs=20),
     ]
     for i, (d, maj, min_r) in enumerate([(0.98, 0.122, 0.040), (1.06, 0.158, 0.042), (1.14, 0.174, 0.044), (1.22, 0.160, 0.042), (1.29, 0.132, 0.040)]):
         parts.append(add_torus(f"Dipper_Ring_{i}", col, m["wood"], along(d), rot_e, maj, min_r, 28, 14))
+    shaft_obj = join_objects(parts, "Dipper_Staff_AO")
+    bake_cycles_warm_ao_atlas(shaft_obj, "DipperStaff", size=512, rough_base=0.66, coat=0.0, ao_samples=12)
     cap, tip = _build_coaxial_honey_cap(col, m["honey"], base, axis, s)
-    return parts, cap, tip
+    return [shaft_obj], cap, tip
 
 
 def _add_shield(col, m: dict, fist_pos: Vector) -> list:
     import bmesh
-    # Seat shield backplate flush in front of Warrior's right fist with brown leather grip strap wrapping around fist
+    # Seat richly detailed beveled honeycomb heater shield with bronze rim, rivets, & Cycles Warm AO!
     piv, srot, parts = fist_pos + Vector((-0.02, -0.10, 0.06)), Euler((0.08, -0.10, 0.34), "XYZ").to_matrix(), []
     def place(o, loc=(0, 0, 0), rot=(0, 0, 0)):
         o.location = piv + srot @ Vector(loc)
         o.rotation_euler = (srot @ Euler(rot, "XYZ").to_matrix()).to_euler("XYZ")
         parts.append(o)
-    outline = [(0, 0.42), (0.30, 0.32), (0.32, 0.06), (0.22, -0.23), (0, -0.42), (-0.22, -0.23), (-0.32, 0.06), (-0.30, 0.32)]
+    outline = [(0, 0.43), (0.31, 0.33), (0.33, 0.06), (0.23, -0.24), (0, -0.43), (-0.23, -0.24), (-0.33, 0.06), (-0.31, 0.33)]
     bm = bmesh.new()
-    vf = [bm.verts.new((x, -0.036, z)) for x, z in outline]
-    vb = [bm.verts.new((x, 0.036, z)) for x, z in outline]
+    vf = [bm.verts.new((x, -0.034, z)) for x, z in outline]
+    vb = [bm.verts.new((x, 0.040, z)) for x, z in outline]
     bm.faces.new(vf); bm.faces.new(list(reversed(vb)))
     n = len(outline)
     for i in range(n): bm.faces.new((vf[i], vf[(i + 1) % n], vb[(i + 1) % n], vb[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     pmesh = bpy.data.meshes.new("Shield_Plate"); bm.to_mesh(pmesh); bm.free()
-    plate = bpy.data.objects.new("Shield_Plate", pmesh); plate.data.materials.append(m["gold_trim"])
+    plate = bpy.data.objects.new("Shield_Plate", pmesh); plate.data.materials.append(m["shield_bg"])
     for p in plate.data.polygons: p.use_smooth = True
     col.objects.link(plate); place(plate)
+
+    # Double-stepped bronze outer border + bright gold inner bevel trim + 6 corner rivets
     rim_pts = [(x, -0.036, z) for x, z in outline] + [(outline[0][0], -0.036, outline[0][1])]
-    place(add_tube("Shield_Rim", col, m["gold_trim"], rim_pts, [0.044] * len(rim_pts), segs=16, cap_ends=False))
+    place(add_tube("Shield_OuterRim", col, m["bronze_rim"], rim_pts, [0.052] * len(rim_pts), segs=16, cap_ends=False))
+    in_rim = [(x * 0.87, -0.042, z * 0.87) for x, z in outline] + [(outline[0][0] * 0.87, -0.042, outline[0][1] * 0.87)]
+    place(add_tube("Shield_InnerRim", col, m["gold_trim"], in_rim, [0.024] * len(in_rim), segs=12, cap_ends=False))
+    for ri, (rx, rz) in enumerate([(0, 0.40), (0.28, 0.30), (0.30, 0.05), (0, -0.40), (-0.30, 0.05), (-0.28, 0.30)]):
+        place(add_sphere(f"Shield_Rivet_{ri}", col, m["gold_trim"], (0, 0, 0), (0.028, 0.024, 0.028), u=12, v=8), loc=(rx, -0.068, rz))
+
     # Rear leather grip handle loop so fist visibly holds the shield
     strap_pts = [(-0.09, 0.03, -0.09), (-0.09, 0.185, -0.05), (0.0, 0.225, 0.02), (0.09, 0.185, 0.07), (0.09, 0.03, 0.09)]
     place(add_tube("Shield_GripStrap", col, m["strap"], strap_pts, [0.028] * len(strap_pts), segs=12, cap_ends=True))
-    # Recessed hex cells clipped safely inside tapered heater edges
+
+    # Deep beveled honeycomb hex cells with bright honey centers
     for ri in range(-2, 3):
         for ci in range(-2, 3):
-            cx, cz = ci * 0.142 + (0.071 if ri % 2 else 0.0), ri * 0.132
-            max_w = 0.21 * (1.0 - max(0.0, (-cz - 0.02) / 0.34))
+            cx, cz = ci * 0.138 + (0.069 if ri % 2 else 0.0), ri * 0.128
+            max_w = 0.215 * (1.0 - max(0.0, (-cz - 0.02) / 0.34))
             if abs(cx) > max_w or cz > 0.25 or cz < -0.26: continue
-            place(add_cyl(f"Hex_{ri}_{ci}", col, m["hex_bright"] if (ri + ci) % 2 == 0 else m["hex_deep"], r1=0.074, r2=0.069, depth=0.036, segs=6), loc=(cx, -0.042, cz), rot=(math.pi * 0.5, 0, 0))
-    # Single continuous teardrop honey drip matching dipper drips
-    drip_pts = [(0.21, -0.05, -0.07), (0.21, -0.065, -0.14), (0.21, -0.07, -0.21), (0.21, -0.07, -0.28), (0.21, -0.07, -0.34), (0.21, -0.07, -0.37)]
-    place(add_tube("Shield_Drip", col, m["honey"], drip_pts, [0.042, 0.028, 0.020, 0.036, 0.040, 0.012], segs=14, cap_ends=True))
-    return parts
+            place(add_cyl(f"HexOuter_{ri}_{ci}", col, m["hex_deep"], r1=0.072, r2=0.064, depth=0.042, segs=6), loc=(cx, -0.044, cz), rot=(math.pi * 0.5, 0, 0))
+            place(add_cyl(f"HexCore_{ri}_{ci}", col, m["hex_bright"] if (ri + ci) % 2 == 0 else m["honey_deep"], r1=0.050, r2=0.046, depth=0.026, segs=6), loc=(cx, -0.058, cz), rot=(math.pi * 0.5, 0, 0))
+
+    # Continuous sculpted honey drips off the shield rim
+    drip_pts = [(0.21, -0.055, -0.07), (0.21, -0.072, -0.14), (0.21, -0.076, -0.21), (0.21, -0.076, -0.28), (0.21, -0.076, -0.35), (0.21, -0.076, -0.38)]
+    place(add_tube("Shield_Drip1", col, m["honey"], drip_pts, [0.044, 0.028, 0.020, 0.038, 0.042, 0.012], segs=14, cap_ends=True))
+    drip2 = [(-0.17, -0.055, -0.15), (-0.17, -0.068, -0.24), (-0.17, -0.068, -0.31)]
+    place(add_tube("Shield_Drip2", col, m["honey"], drip2, [0.032, 0.020, 0.030], segs=12, cap_ends=True))
+
+    shield_obj = join_objects(parts, "Warrior_Shield_AO")
+    bake_cycles_warm_ao_atlas(shield_obj, "WarriorShield", size=512, rough_base=0.52, coat=0.0, ao_samples=12)
+    return [shield_obj]
 
 
 def _weight_core_mesh(core: bpy.types.Object, a: dict):
@@ -366,26 +394,41 @@ def build_subway_bee(kind: str, core_glb: str, front_png: str, side_png: str, ba
         dp, cap_obj, tip_pos = _add_dipper(col, pm, grip, axis, -1.0); add_bone_weighted_group(dp, "Arm_R"); body_parts.extend(dp)
 
     body_obj = join_objects(body_parts, "Bee_Body")
+    morph_stats = add_bee_face_morphs(body_obj, a)
+    straw_obj = build_sip_straw(col, a)
     _rig_and_animate(col, "WarriorBee_Rig" if is_warrior else "BrawlerBee_Rig", body_obj, wings_obj, cap_obj, tip_pos, a, 1.0 if is_warrior else -1.0)
+    # Parent SipStraw cleanly to Head bone
+    arm_obj = bpy.data.objects.get("WarriorBee_Rig" if is_warrior else "BrawlerBee_Rig")
+    wm_s = straw_obj.matrix_world.copy()
+    straw_obj.parent, straw_obj.parent_type, straw_obj.parent_bone = arm_obj, "BONE", "Head"
+    pb_h = arm_obj.pose.bones["Head"]
+    bm_h = (arm_obj.matrix_world @ pb_h.matrix).copy()
+    bm_h.translation = bm_h @ Vector((0, pb_h.length, 0))
+    straw_obj.matrix_parent_inverse, straw_obj.matrix_world = bm_h.inverted(), wm_s
 
     bpy.ops.file.pack_all()
     os.makedirs(os.path.dirname(out_blend), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=out_blend)
 
+    objs = list(col.objects)
     bpy.ops.object.select_all(action="DESELECT")
-    for o in col.objects: o.select_set(True)
-    exp_kw = dict(filepath=out_glb, export_format="GLB", use_selection=True, export_yup=True, export_animations=True, export_skins=True, export_materials="EXPORT")
-    try: bpy.ops.export_scene.gltf(**exp_kw, export_image_format="WEBP")
-    except TypeError: bpy.ops.export_scene.gltf(**exp_kw)
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    exp_kw = dict(filepath=out_glb, export_format="GLB", use_selection=False, export_yup=True,
+                  export_animations=True, export_skins=True, export_morph=True, export_materials="EXPORT")
+    with _view3d_override(objs[0]):
+        try: bpy.ops.export_scene.gltf(**exp_kw, export_image_format="WEBP")
+        except TypeError: bpy.ops.export_scene.gltf(**exp_kw)
 
+    straw_obj.hide_render = True
     os.makedirs(render_dir, exist_ok=True)
     cam, sc = studio.setup_studio(studio_col), bpy.context.scene
     sc.render.resolution_x, sc.render.resolution_y = 768, 768
     target, renders = Vector((0.0, 0.0, 1.08)), {}
-    for vname, loc in {"hero": (1.95 if is_warrior else -1.95, -4.8, 1.48), "front": (0.0, -5.2, 1.18), "side": (5.2, 0.0, 1.18), "back": (0.0, 5.2, 1.25)}.items():
+    for vname, loc in {"hero": (1.95 if is_warrior else -1.95, -4.8, 1.48), "front": (0.0, -5.2, 1.18)}.items():
         cam.location = Vector(loc)
         cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
         rp = os.path.join(render_dir, f"{kind}_{vname}.png")
         sc.render.filepath = rp; bpy.ops.render.render(write_still=True); renders[vname] = rp
 
-    return {"kind": kind, "topo": topo_info, "polys": len(body_obj.data.polygons), "glb_kb": round(os.path.getsize(out_glb) / 1024.0, 1), "renders": renders}
+    return {"kind": kind, "topo": topo_info, "polys": len(body_obj.data.polygons), "morphs": morph_stats, "glb_kb": round(os.path.getsize(out_glb) / 1024.0, 1), "renders": renders}
