@@ -201,6 +201,46 @@ function clearStage(): void {
   currentRoot = null;
 }
 
+const savedChildPos = new Map<THREE.Object3D, THREE.Vector3>();
+
+function layoutMultiPack(root: THREE.Group, pick: string): THREE.Object3D {
+  const children = root.children;
+  for (const c of children) {
+    if (!savedChildPos.has(c)) savedChildPos.set(c, c.position.clone());
+    const orig = savedChildPos.get(c)!;
+    c.position.copy(orig);
+    c.visible = pick === '__all__' || c.name === pick;
+  }
+  if (pick === '__all__' && children.length > 1) {
+    const cols = Math.ceil(Math.sqrt(children.length));
+    // Compute max footprint so items never overlap
+    let maxSpan = 1.6;
+    for (const c of children) {
+      const sz = new THREE.Box3().setFromObject(c).getSize(new THREE.Vector3());
+      maxSpan = Math.max(maxSpan, Math.max(sz.x, sz.z) + 0.9);
+    }
+    const spacing = Math.min(maxSpan, 4.4);
+    children.forEach((c, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const b = new THREE.Box3().setFromObject(c);
+      const ctr = b.getCenter(new THREE.Vector3());
+      const gx = (col - (cols - 1) * 0.5) * spacing;
+      const gz = (row - (Math.ceil(children.length / cols) - 1) * 0.5) * spacing;
+      c.position.x += gx - ctr.x;
+      c.position.y += -b.min.y;
+      c.position.z += gz - ctr.z;
+    });
+    root.position.set(0, 0, 0);
+    return root;
+  }
+  const target = pick === '__all__' ? root : root.getObjectByName(pick) ?? root;
+  const box = new THREE.Box3().setFromObject(target);
+  const center = box.getCenter(new THREE.Vector3());
+  root.position.set(-center.x, -box.min.y, -center.z);
+  return target;
+}
+
 async function loadModel(key: string, bustCache = false): Promise<void> {
   const entry = manifestModels[key];
   if (!entry?.url) return;
@@ -212,6 +252,7 @@ async function loadModel(key: string, bustCache = false): Promise<void> {
 
   loadingEl.style.display = 'block';
   clearStage();
+  savedChildPos.clear();
 
   try {
     const base = assetUrl(entry.url);
@@ -220,10 +261,6 @@ async function loadModel(key: string, bustCache = false): Promise<void> {
     const root = gltf.scene;
     currentRoot = root;
 
-    // Ground the model cleanly at Y=0 and center X/Z
-    const box = new THREE.Box3().setFromObject(root);
-    const center = box.getCenter(new THREE.Vector3());
-    root.position.set(-center.x, -box.min.y, -center.z);
     stage.rotation.y = 0;
     stage.add(root);
 
@@ -242,19 +279,23 @@ async function loadModel(key: string, bustCache = false): Promise<void> {
     skeletonHelper.visible = showSkeleton;
     scene.add(skeletonHelper);
 
-    // Populate single-item filter for multi-asset packs (env_scenery, fx_props)
+    // Populate single-item filter & neatly spread multi-asset packs into a grid!
     const multiChildren = root.children.filter((c) => c.name && (key === 'env_scenery' || key === 'fx_props'));
     if (multiChildren.length > 1) {
       subnodeWrap.style.display = 'flex';
-      subnodeSelect.innerHTML = `<option value="__all__">Tümü (${multiChildren.length} Parça)</option>`;
+      subnodeSelect.innerHTML = `<option value="__all__">Tümü — Izgara (${multiChildren.length} Parça)</option>`;
       for (const c of multiChildren) {
         const opt = document.createElement('option');
         opt.value = c.name;
         opt.textContent = c.name;
         subnodeSelect.appendChild(opt);
       }
+      layoutMultiPack(root, '__all__');
     } else {
       subnodeWrap.style.display = 'none';
+      const box = new THREE.Box3().setFromObject(root);
+      const center = box.getCenter(new THREE.Vector3());
+      root.position.set(-center.x, -box.min.y, -center.z);
     }
 
     frameObject(stage);
@@ -266,16 +307,7 @@ async function loadModel(key: string, bustCache = false): Promise<void> {
 
 subnodeSelect.addEventListener('change', () => {
   if (!currentRoot) return;
-  const pick = subnodeSelect.value;
-  for (const child of currentRoot.children) {
-    child.visible = pick === '__all__' || child.name === pick;
-  }
-  const target = pick === '__all__' ? currentRoot : currentRoot.getObjectByName(pick) ?? currentRoot;
-  const box = new THREE.Box3().setFromObject(target);
-  const c = box.getCenter(new THREE.Vector3());
-  currentRoot.position.x -= c.x;
-  currentRoot.position.y -= box.min.y;
-  currentRoot.position.z -= c.z;
+  const target = layoutMultiPack(currentRoot, subnodeSelect.value);
   frameObject(target);
   updateStats(currentRoot, currentKey, currentMixer ? 1 : 0);
 });
