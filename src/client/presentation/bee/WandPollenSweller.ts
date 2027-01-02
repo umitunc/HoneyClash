@@ -69,6 +69,52 @@ export function createWandPollenSweller(
   const cfg = DIPPER_CONFIG[side];
   const disposables: Array<{ dispose(): void }> = [];
 
+  // Fast-path for the new cute low-poly GLBs with a dedicated DipperHoneyCap mesh node
+  const capNode = clonedRoot.getObjectByName('DipperHoneyCap');
+  if (capNode) {
+    const baseCapScale = capNode.scale.clone();
+    const glowTex = createPollenGlowTexture();
+    const glowMat = new THREE.SpriteMaterial({
+      map: glowTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const glowSprite = new THREE.Sprite(glowMat);
+    glowSprite.scale.setScalar(0.001);
+    capNode.add(glowSprite);
+    disposables.push(glowTex, glowMat);
+
+    let dispRatio = 0;
+    return {
+      update(pollenRatio: number, dt: number, time: number): void {
+        const clamped = THREE.MathUtils.clamp(pollenRatio, 0, 1);
+        dispRatio += (clamped - dispRatio) * (1 - Math.exp(-8 * dt));
+        const pulse =
+          dispRatio > 0.85
+            ? Math.sin(time * 9.5) * 0.08 * ((dispRatio - 0.85) / 0.15)
+            : 0;
+        const mul = 0.65 + dispRatio * 0.95 + pulse;
+        capNode.scale.set(
+          baseCapScale.x * mul,
+          baseCapScale.y * mul,
+          baseCapScale.z * mul,
+        );
+        if (dispRatio > 0.03) {
+          glowSprite.visible = true;
+          glowSprite.scale.setScalar(0.6 + dispRatio * 1.15 + pulse * 1.4);
+          glowMat.opacity = 0.16 + dispRatio * 0.45 + pulse * 0.45;
+        } else {
+          glowSprite.visible = false;
+        }
+      },
+      dispose(): void {
+        for (const d of disposables) d.dispose();
+      },
+    };
+  }
+
   let targetGeo: THREE.BufferGeometry | null = null;
   let posAttr: THREE.BufferAttribute | null = null;
   let targetBone: THREE.Object3D | null = null;

@@ -1,223 +1,261 @@
-"""Build 4 charming, botanical-stylized 3D flowers (Daisy, Lavender, Poppy, Sunflower) in Blender 5.3."""
+"""Build all 8 cute chunky low-poly flowers (4 classic + 4 bonus/challenge) in Blender 5.3.
+
+Classic:   daisy, lavender, poppy, sunflower
+Bonus:     rainbow (Speed), magnet (Pull), shield (Royal Jelly Rose), carnivore (Snaptrap Venus)
+"""
 
 import math
 import os
 import sys
 import bpy
 import bmesh
-from mathutils import Vector, Euler
+from mathutils import Vector
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
-from materials import _new_mat, _set_input, _hex_rgba
-from mesh_utils import add_uv_sphere, add_tube, add_cylinder, assign_mat, set_smooth, link_obj
+from cute_bee_parts import make_mat, add_ico, add_tube, add_cyl, add_torus
 from build_all import _clear_scene_safely
 
 
-def _make_flower_mats() -> dict:
-    specs = {
-        "stem": ("#3D7A28", 0.65, 0.0, None, 0.0),
-        "leaf": ("#529E32", 0.60, 0.0, None, 0.0),
-        "daisy_petal": ("#FFFDF5", 0.42, 0.15, None, 0.0),
-        "daisy_core": ("#FFB703", 0.48, 0.20, "#FF9E00", 0.18),
-        "lav_bud1": ("#9368F8", 0.46, 0.15, "#7C3AED", 0.14),
-        "lav_bud2": ("#B794F4", 0.44, 0.15, "#9F7AEA", 0.12),
-        "poppy_petal": ("#E6263A", 0.34, 0.35, "#C8102E", 0.10),
-        "poppy_core": ("#24140B", 0.72, 0.0, None, 0.0),
-        "sun_petal": ("#FFC808", 0.38, 0.25, "#FF9F00", 0.22),
-        "sun_petal2": ("#FF9E00", 0.40, 0.20, "#FF8800", 0.18),
-        "sun_core": ("#42200C", 0.70, 0.0, "#703810", 0.12),
-        "pollen_gold": ("#FFD633", 0.30, 0.40, "#FFB700", 0.35),
+def _make_mats() -> dict:
+    return {
+        "stem": make_mat("Flw_Stem", "#47992D", rough=0.78),
+        "leaf": make_mat("Flw_Leaf", "#65CC38", rough=0.74),
+        "leaf_dk": make_mat("Flw_LeafDk", "#3D8F25", rough=0.80),
+        "daisy_p": make_mat("Flw_DaisyP", "#FFFDF4", rough=0.52),
+        "daisy_c": make_mat("Flw_DaisyC", "#FFC414", rough=0.45, em_c="#FFA600", em_s=0.18),
+        "lav_1": make_mat("Flw_Lav1", "#9368F8", rough=0.52, em_c="#7C3AED", em_s=0.14),
+        "lav_2": make_mat("Flw_Lav2", "#C4A8FF", rough=0.50, em_c="#A78BFA", em_s=0.12),
+        "poppy_p": make_mat("Flw_PoppyP", "#FF3D5A", rough=0.42, coat=0.25, em_c="#E11D48", em_s=0.10),
+        "poppy_c": make_mat("Flw_PoppyC", "#2A150D", rough=0.75),
+        "sun_p1": make_mat("Flw_SunP1", "#FFD212", rough=0.42, em_c="#FFA800", em_s=0.22),
+        "sun_p2": make_mat("Flw_SunP2", "#FF9E08", rough=0.44, em_c="#FF8200", em_s=0.18),
+        "sun_c": make_mat("Flw_SunC", "#592B10", rough=0.72),
+        "gold": make_mat("Flw_Gold", "#FFE033", rough=0.25, coat=0.7, em_c="#FFC300", em_s=0.42),
+        "rb_list": [
+            make_mat(f"Flw_RB_{i}", c, rough=0.35, coat=0.45, em_c=c, em_s=0.22)
+            for i, c in enumerate(["#FF6B9D", "#FFA057", "#FFE14D", "#6EE77B", "#4DD9FF", "#9B7DFF", "#FF7CE8", "#5CF2D6"])
+        ],
+        "mag_bell": make_mat("Flw_MagBell", "#1FC8FF", rough=0.30, coat=0.6, em_c="#0EA5E9", em_s=0.28),
+        "mag_core": make_mat("Flw_MagCore", "#88F5FF", rough=0.18, em_c="#22D3EE", em_s=0.55),
+        "mag_red": make_mat("Flw_MagRed", "#FF4E6B", rough=0.35, coat=0.4),
+        "sh_rose": make_mat("Flw_ShRose", "#FF7AB8", rough=0.36, coat=0.5, em_c="#EC4899", em_s=0.18),
+        "sh_gold": make_mat("Flw_ShGold", "#FFD13B", rough=0.26, metal=0.25, coat=0.7, em_c="#FFB703", em_s=0.32),
+        "car_out": make_mat("Flw_CarOut", "#7A28D4", rough=0.54, em_c="#6D28D9", em_s=0.10),
+        "car_in": make_mat("Flw_CarIn", "#FF3D77", rough=0.42, coat=0.4, em_c="#E11D48", em_s=0.20),
+        "car_lip": make_mat("Flw_CarLip", "#8EE62B", rough=0.50),
+        "car_tooth": make_mat("Flw_CarTooth", "#FFFCEE", rough=0.30),
+        "car_core": make_mat("Flw_CarCore", "#FFB703", rough=0.22, coat=0.8, em_c="#FF9F00", em_s=0.50),
     }
-    mats = {}
-    for k, (hex_c, rough, coat, em_c, em_s) in specs.items():
-        mat, _nt, bsdf = _new_mat(f"Mat_Flw_{k}")
-        _set_input(bsdf, "Base Color", _hex_rgba(hex_c))
-        _set_input(bsdf, "Roughness", rough)
-        if coat > 0:
-            _set_input(bsdf, "Coat Weight", coat)
-        if em_c and em_s > 0:
-            _set_input(bsdf, "Emission Color", _hex_rgba(em_c))
-            _set_input(bsdf, "Emission Strength", em_s)
-        mats[k] = mat
-    return mats
 
 
-def _add_curved_petal(name, col, mat, loc, rot, length=0.35, width=0.12, cup=0.05) -> bpy.types.Object:
-    """Create a smooth gently-cupped botanical petal or leaf blade."""
-    mesh = bpy.data.meshes.new(name)
+def _petal(name, col, mat, loc, rot, length=0.45, width=0.20, thick=0.055, cup=0.05):
+    """Chunky toy-box faceted cupped low-poly petal."""
     bm = bmesh.new()
-    u_steps, v_steps = 8, 4
-    grid = []
+    u_steps, v_steps = 4, 2
+    top, bot = [], []
     for i in range(u_steps + 1):
-        u = i / u_steps  # 0=base, 1=tip
-        prof = math.sin(math.pow(u, 0.72) * math.pi)
-        hw = width * 0.5 * (0.12 + 0.88 * prof)
-        z_curve = cup * math.sin(u * math.pi) - 0.04 * (u ** 2)
-        row = []
+        u = i / u_steps
+        prof = math.sin(math.pow(u, 0.65) * math.pi)
+        hw = width * 0.5 * (0.20 + 0.80 * prof)
+        zc = cup * math.sin(u * math.pi) - 0.03 * (u ** 2)
+        rt, rb = [], []
         for j in range(v_steps + 1):
-            v = (j / v_steps) * 2.0 - 1.0  # -1..1 across width
-            y_pos = u * length
-            x_pos = v * hw
-            z_pos = z_curve + cup * 0.45 * (v * v) * prof
-            row.append(bm.verts.new((x_pos, y_pos, z_pos)))
-        grid.append(row)
+            v = (j / v_steps) * 2 - 1
+            z = zc + cup * 0.4 * (v * v) * prof
+            rt.append(bm.verts.new((v * hw, u * length, z + thick * 0.5 * prof)))
+            rb.append(bm.verts.new((v * hw, u * length, z - thick * 0.5 * prof)))
+        top.append(rt)
+        bot.append(rb)
     for i in range(u_steps):
         for j in range(v_steps):
-            bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+            bm.faces.new((top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1]))
+            bm.faces.new((bot[i][j + 1], bot[i + 1][j + 1], bot[i + 1][j], bot[i][j]))
+    for i in range(u_steps):
+        bm.faces.new((top[i][0], bot[i][0], bot[i + 1][0], top[i + 1][0]))
+        bm.faces.new((top[i + 1][-1], bot[i + 1][-1], bot[i][-1], top[i][-1]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        f.smooth = False
+    mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
-
     obj = bpy.data.objects.new(name, mesh)
-    obj.location = loc
-    obj.rotation_euler = rot
-    assign_mat(obj, mat)
-    set_smooth(obj)
-    link_obj(obj, col)
+    obj.location, obj.rotation_euler = loc, rot
+    obj.data.materials.append(mat)
+    col.objects.link(obj)
     return obj
 
 
-def _add_stem_and_leaves(prefix, col, mats, height=1.0, stem_r=0.045, leaf_count=2):
-    add_tube(
-        f"{prefix}_Stem", col, mats["stem"],
-        [(0.0, 0.0, 0.0), (0.03, 0.02, height * 0.4), (-0.01, -0.01, height * 0.78), (0.0, 0.0, height)],
-        [stem_r * 1.25, stem_r, stem_r * 0.9, stem_r * 0.8], segments=10,
-    )
-    for i in range(leaf_count):
-        ang = i * (2.0 * math.pi / max(1, leaf_count)) + 0.5
-        z = height * (0.25 + 0.22 * i)
-        _add_curved_petal(
-            f"{prefix}_Leaf_{i}", col, mats["leaf"],
-            loc=(0.0, 0.0, z), rot=(0.45, 0.0, ang),
-            length=0.42, width=0.18, cup=0.04,
-        )
+def _stem_base(prefix, col, m, height=1.0, r=0.055):
+    # Grounded low-poly leaf rosette at z=0 so flowers look planted in the meadow!
+    for i in range(4):
+        a = (2 * math.pi * i) / 4 + 0.35
+        _petal(f"{prefix}_BaseLeaf_{i}", col, m["leaf"] if i % 2 == 0 else m["leaf_dk"],
+               (0, 0, 0.04), (0.18, 0, a), length=0.38, width=0.22, thick=0.05, cup=0.03)
+    add_tube(f"{prefix}_Stem", col, m["stem"],
+             [(0, 0, 0), (0.04, 0.02, height * 0.42), (-0.01, -0.02, height * 0.78), (0, 0, height)],
+             [r * 1.35, r, r * 0.92, r * 0.85], segs=7)
+    _petal(f"{prefix}_MidLeaf_0", col, m["leaf"], (0, 0, height * 0.40), (0.42, 0, 0.6), 0.38, 0.20, 0.045, 0.04)
+    _petal(f"{prefix}_MidLeaf_1", col, m["leaf_dk"], (0, 0, height * 0.56), (0.38, 0, 3.7), 0.34, 0.18, 0.045, 0.04)
 
 
-def build_daisy(col, mats):
-    _add_stem_and_leaves("Daisy", col, mats, height=1.0, stem_r=0.04, leaf_count=2)
-    # Green calyx cup
-    add_uv_sphere("Daisy_Calyx", col, mats["leaf"], loc=(0, 0, 0.96), scale=(0.15, 0.15, 0.08), segments=14, rings=8)
-    # Plump sunny golden pollen center (named FlowerCore for dynamic scaling in game!)
-    add_uv_sphere("FlowerCore", col, mats["daisy_core"], loc=(0, 0, 1.03), scale=(0.21, 0.21, 0.12), segments=20, rings=12)
-    # 14 alternating cupped white daisy petals
-    for i in range(14):
-        ang = (2.0 * math.pi * i) / 14.0
-        tilt = 0.14 if i % 2 == 0 else 0.26
-        _add_curved_petal(
-            f"Daisy_Petal_{i:02d}", col, mats["daisy_petal"],
-            loc=(math.cos(ang) * 0.12, math.sin(ang) * 0.12, 1.01),
-            rot=(tilt, 0.0, ang - math.pi * 0.5),
-            length=0.44, width=0.14, cup=0.035,
-        )
-
-
-def build_lavender(col, mats):
-    _add_stem_and_leaves("Lav", col, mats, height=1.05, stem_r=0.035, leaf_count=3)
-    # Central spire core (FlowerCore)
-    add_uv_sphere("FlowerCore", col, mats["lav_bud1"], loc=(0, 0, 1.12), scale=(0.13, 0.13, 0.34), segments=16, rings=12)
-    # 22 clustered purple & lilac lavender florets spiraling up the spire!
-    for i in range(22):
-        t = i / 21.0
-        ang = i * 2.39996  # golden angle spiral!
-        z = 0.72 + t * 0.68
-        r_ring = (0.14 * (1.0 - 0.55 * t)) + 0.03
-        mat = mats["lav_bud1"] if i % 2 == 0 else mats["lav_bud2"]
-        add_uv_sphere(
-            f"Lav_Floret_{i:02d}", col, mat,
-            loc=(math.cos(ang) * r_ring, math.sin(ang) * r_ring, z),
-            scale=(0.078 * (1.0 - 0.25 * t), 0.078 * (1.0 - 0.25 * t), 0.115 * (1.0 - 0.2 * t)),
-            rot=(0.45, 0.0, ang), segments=12, rings=8,
-        )
-
-
-def build_poppy(col, mats):
-    _add_stem_and_leaves("Poppy", col, mats, height=1.0, stem_r=0.042, leaf_count=2)
-    add_uv_sphere("Poppy_Calyx", col, mats["leaf"], loc=(0, 0, 0.96), scale=(0.14, 0.14, 0.08), segments=14, rings=8)
-    # Dark velvet center + golden pollen stamen ring
-    add_uv_sphere("FlowerCore", col, mats["poppy_core"], loc=(0, 0, 1.05), scale=(0.18, 0.18, 0.13), segments=18, rings=12)
+def build_daisy(col, m):
+    _stem_base("Daisy", col, m, 1.0, 0.05)
+    add_ico("FlowerCore", col, m["daisy_c"], (0, 0, 1.05), (0.24, 0.24, 0.15), subdiv=1)
     for i in range(10):
-        ang = (2.0 * math.pi * i) / 10.0
-        add_uv_sphere(
-            f"Poppy_Stamen_{i}", col, mats["pollen_gold"],
-            loc=(math.cos(ang) * 0.18, math.sin(ang) * 0.18, 1.09),
-            scale=(0.032, 0.032, 0.032), segments=8, rings=6,
-        )
-    # 6 lush cupped overlapping crimson silk petals!
-    for i in range(6):
-        ang = (2.0 * math.pi * i) / 6.0
-        tilt = 0.42 if i % 2 == 0 else 0.56
-        _add_curved_petal(
-            f"Poppy_Petal_{i}", col, mats["poppy_petal"],
-            loc=(math.cos(ang) * 0.08, math.sin(ang) * 0.08, 0.99),
-            rot=(tilt, 0.0, ang - math.pi * 0.5),
-            length=0.52, width=0.40, cup=0.09,
-        )
+        a = 2 * math.pi * i / 10
+        _petal(f"Daisy_P_{i}", col, m["daisy_p"], (math.cos(a) * 0.14, math.sin(a) * 0.14, 1.02),
+               (0.14 if i % 2 == 0 else 0.24, 0, a - math.pi * 0.5), 0.46, 0.21, 0.055, 0.04)
 
 
-def build_sunflower(col, mats):
-    _add_stem_and_leaves("Sun", col, mats, height=1.0, stem_r=0.062, leaf_count=2)
-    add_uv_sphere("Sun_Calyx", col, mats["leaf"], loc=(0, 0, 0.95), scale=(0.30, 0.30, 0.11), segments=18, rings=10)
-    # Rich chocolate seed disc + glowing golden pollen ring
-    add_uv_sphere("FlowerCore", col, mats["sun_core"], loc=(0, 0, 1.03), scale=(0.34, 0.34, 0.13), segments=24, rings=14)
+def build_lavender(col, m):
+    _stem_base("Lav", col, m, 1.0, 0.048)
+    add_ico("FlowerCore", col, m["lav_1"], (0, 0, 1.12), (0.16, 0.16, 0.34), subdiv=1)
     for i in range(14):
-        ang = (2.0 * math.pi * i) / 14.0
-        add_uv_sphere(
-            f"Sun_Pollen_{i}", col, mats["pollen_gold"],
-            loc=(math.cos(ang) * 0.28, math.sin(ang) * 0.28, 1.09),
-            scale=(0.038, 0.038, 0.030), segments=8, rings=6,
-        )
-    # 22 double-layered radiant golden sunflower petals
-    for layer, (count, z_off, tilt, p_len, p_mat) in enumerate([
-        (12, 1.01, 0.10, 0.52, mats["sun_petal"]),
-        (10, 0.99, 0.22, 0.48, mats["sun_petal2"]),
-    ]):
-        for i in range(count):
-            ang = (2.0 * math.pi * i) / count + (layer * 0.28)
-            _add_curved_petal(
-                f"Sun_Petal_{layer}_{i:02d}", col, p_mat,
-                loc=(math.cos(ang) * 0.24, math.sin(ang) * 0.24, z_off),
-                rot=(tilt, 0.0, ang - math.pi * 0.5),
-                length=p_len, width=0.17, cup=0.04,
-            )
+        t = i / 13.0
+        a = i * 2.39996
+        r = 0.16 * (1 - 0.48 * t) + 0.04
+        add_ico(f"Lav_B_{i}", col, m["lav_1"] if i % 2 == 0 else m["lav_2"],
+                (math.cos(a) * r, math.sin(a) * r, 0.72 + t * 0.68),
+                (0.105 * (1 - 0.25 * t), 0.105 * (1 - 0.25 * t), 0.135 * (1 - 0.2 * t)), subdiv=1)
 
 
-def build_and_export_all_flowers(models_dir: str) -> dict:
+def build_poppy(col, m):
+    _stem_base("Poppy", col, m, 1.0, 0.054)
+    add_ico("FlowerCore", col, m["poppy_c"], (0, 0, 1.08), (0.20, 0.20, 0.15), subdiv=1)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        add_ico(f"Poppy_S_{i}", col, m["gold"], (math.cos(a) * 0.19, math.sin(a) * 0.19, 1.13), (0.042, 0.042, 0.042), subdiv=1)
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        _petal(f"Poppy_P_{i}", col, m["poppy_p"], (math.cos(a) * 0.09, math.sin(a) * 0.09, 1.00),
+               (0.45 if i % 2 == 0 else 0.56, 0, a - math.pi * 0.5), 0.54, 0.44, 0.06, 0.09)
+
+
+def build_sunflower(col, m):
+    _stem_base("Sun", col, m, 1.0, 0.072)
+    add_ico("FlowerCore", col, m["sun_c"], (0, 0, 1.05), (0.36, 0.36, 0.15), subdiv=2)
+    for i in range(10):
+        a = 2 * math.pi * i / 10
+        add_ico(f"Sun_G_{i}", col, m["gold"], (math.cos(a) * 0.29, math.sin(a) * 0.29, 1.12), (0.05, 0.05, 0.04), subdiv=1)
+    for layer, (cnt, z, tilt, plen, pmat) in enumerate([(10, 1.02, 0.10, 0.54, m["sun_p1"]), (8, 0.99, 0.24, 0.50, m["sun_p2"])]):
+        for i in range(cnt):
+            a = 2 * math.pi * i / cnt + layer * 0.31
+            _petal(f"Sun_P_{layer}_{i}", col, pmat, (math.cos(a) * 0.24, math.sin(a) * 0.24, z),
+                   (tilt, 0, a - math.pi * 0.5), plen, 0.22, 0.06, 0.05)
+
+
+def build_rainbow(col, m):
+    """Rainbow Nectar Lotus (grants Speed Sugar Rush buff!)."""
+    _stem_base("Rainbow", col, m, 1.0, 0.062)
+    add_ico("FlowerCore", col, m["gold"], (0, 0, 1.10), (0.26, 0.26, 0.19), subdiv=1)
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        _petal(f"RB_P1_{i}", col, m["rb_list"][i], (math.cos(a) * 0.16, math.sin(a) * 0.16, 1.02),
+               (0.24, 0, a - math.pi * 0.5), 0.56, 0.28, 0.065, 0.07)
+        _petal(f"RB_P2_{i}", col, m["rb_list"][(i + 3) % 8], (math.cos(a + 0.39) * 0.14, math.sin(a + 0.39) * 0.14, 1.08),
+               (0.58, 0, a + 0.39 - math.pi * 0.5), 0.42, 0.22, 0.055, 0.06)
+
+
+def build_magnet(col, m):
+    """Magnet Bluebell (grants magnetic pull radius buff!)."""
+    _stem_base("Mag", col, m, 1.0, 0.058)
+    add_ico("FlowerCore", col, m["mag_core"], (0, 0, 1.18), (0.24, 0.24, 0.24), subdiv=1)
+    add_torus("Mag_Ring", col, m["mag_red"], (0, 0, 1.16), (0.18, 0.08, 0), 0.46, 0.065, 14, 6)
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        _petal(f"Mag_P_{i}", col, m["mag_bell"], (math.cos(a) * 0.12, math.sin(a) * 0.12, 1.05),
+               (0.46, 0, a - math.pi * 0.5), 0.48, 0.30, 0.06, 0.08)
+
+
+def build_shield(col, m):
+    """Royal Jelly Rose (heals +40 HP & grants Royal Shield bubble!)."""
+    _stem_base("Shield", col, m, 1.0, 0.060)
+    add_ico("FlowerCore", col, m["sh_gold"], (0, 0, 1.12), (0.25, 0.25, 0.20), subdiv=1)
+    add_torus("Shield_Crown", col, m["sh_gold"], (0, 0, 1.12), (0, 0, 0), 0.34, 0.055, 6, 6)
+    for i in range(7):
+        a = 2 * math.pi * i / 7
+        _petal(f"Sh_Outer_{i}", col, m["sh_rose"], (math.cos(a) * 0.16, math.sin(a) * 0.16, 1.00),
+               (0.32, 0, a - math.pi * 0.5), 0.48, 0.34, 0.065, 0.09)
+        _petal(f"Sh_Inner_{i}", col, m["sh_gold"] if i % 2 == 0 else m["sh_rose"],
+               (math.cos(a + 0.45) * 0.10, math.sin(a + 0.45) * 0.10, 1.09),
+               (0.68, 0, a + 0.45 - math.pi * 0.5), 0.34, 0.26, 0.055, 0.08)
+
+
+def build_carnivore(col, m):
+    """Playful Snaptrap Venus Flower with animatable CarnivoreJaw_L & CarnivoreJaw_R!"""
+    _stem_base("Car", col, m, 0.92, 0.072)
+    add_ico("FlowerCore", col, m["car_core"], (0, 0, 1.06), (0.24, 0.24, 0.18), subdiv=1)
+
+    for side, sx in (("L", -1.0), ("R", 1.0)):
+        jaw = bpy.data.objects.new(f"CarnivoreJaw_{side}", None)
+        jaw.location = (0, 0, 0.94)
+        col.objects.link(jaw)
+
+        shell = add_ico(f"Car_Shell_{side}", col, m["car_out"], (sx * 0.24, 0, 0.20), (0.19, 0.34, 0.28), rot=(0, -sx * 0.45, 0), subdiv=1)
+        inside = add_ico(f"Car_In_{side}", col, m["car_in"], (sx * 0.16, 0, 0.22), (0.10, 0.28, 0.22), rot=(0, -sx * 0.45, 0), subdiv=1)
+        lip = add_tube(f"Car_Lip_{side}", col, m["car_lip"],
+                       [(sx * 0.28, -0.30, 0.32), (sx * 0.34, 0.0, 0.46), (sx * 0.28, 0.30, 0.32)],
+                       [0.045, 0.055, 0.045], segs=6)
+        parts = [shell, inside, lip]
+        for ti, ty in enumerate((-0.20, -0.07, 0.07, 0.20)):
+            parts.append(add_cyl(f"Car_Tooth_{side}_{ti}", col, m["car_tooth"],
+                                 (sx * 0.26, ty, 0.44 - abs(ty) * 0.28),
+                                 (0, -sx * 0.72, 0), r1=0.045, r2=0.006, depth=0.14, segs=5))
+        for p in parts:
+            p.parent = jaw
+
+
+def build_all(models_dir: str, preview_path: str = ""):
     _clear_scene_safely()
-    mats = _make_flower_mats()
-    root_col = bpy.context.scene.collection
-
+    mats = _make_mats()
     builders = {
-        "daisy": build_daisy,
-        "lavender": build_lavender,
-        "poppy": build_poppy,
-        "sunflower": build_sunflower,
+        "daisy": build_daisy, "lavender": build_lavender, "poppy": build_poppy, "sunflower": build_sunflower,
+        "rainbow": build_rainbow, "magnet": build_magnet, "shield": build_shield, "carnivore": build_carnivore,
     }
-    exported = {}
+    root = bpy.context.scene.collection
     for kind, fn in builders.items():
         col = bpy.data.collections.new(f"Flower_{kind}")
-        root_col.children.link(col)
+        root.children.link(col)
         fn(col, mats)
-
         bpy.ops.object.select_all(action="DESELECT")
-        for obj in col.objects:
-            obj.select_set(True)
-        glb_path = os.path.join(models_dir, f"flower_{kind}.glb")
-        bpy.ops.export_scene.gltf(
-            filepath=glb_path,
-            export_format="GLB",
-            use_selection=True,
-            export_yup=True,
-        )
-        exported[kind] = round(os.path.getsize(glb_path) / 1024, 1)
+        for o in col.objects:
+            o.select_set(True)
+        out = os.path.join(models_dir, f"flower_{kind}.glb")
+        bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_yup=True)
+        print(f"BUILT flower {kind}: {round(os.path.getsize(out)/1024, 1)} KB")
 
-    # Lay flowers out side-by-side in the .blend showcase for visual inspection!
-    offsets = {"daisy": -2.1, "lavender": -0.7, "poppy": 0.7, "sunflower": 2.2}
-    for kind, x_off in offsets.items():
-        col = bpy.data.collections.get(f"Flower_{kind}")
-        for obj in col.objects:
-            obj.location.x += x_off
+    if preview_path:
+        studio_col = bpy.data.collections.new("Studio")
+        root.children.link(studio_col)
+        for idx, kind in enumerate(builders.keys()):
+            col = bpy.data.collections.get(f"Flower_{kind}")
+            col_x = (idx % 4 - 1.5) * 1.45
+            col_z = 0.0 if idx < 4 else -1.55
+            for o in col.objects:
+                if o.parent is None:
+                    o.location.x += col_x
+                    o.location.z += col_z
+        import studio
+        cam = studio.setup_studio(studio_col)
+        target = Vector((0, 0, 0.05))
+        cam.location = Vector((0, -7.2, 3.6))
+        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        sc = bpy.context.scene
+        sc.render.resolution_x, sc.render.resolution_y = 960, 560
+        sc.render.filepath = preview_path
+        bpy.ops.render.render(write_still=True)
 
-    return exported
+
+if __name__ == "__main__":
+    repo = os.path.dirname(SCRIPT_DIR)
+    models_dir = os.path.join(repo, "public", "assets", "models")
+    prev = ""
+    if "--preview-dir" in sys.argv:
+        pdir = sys.argv[sys.argv.index("--preview-dir") + 1]
+        os.makedirs(pdir, exist_ok=True)
+        prev = os.path.join(pdir, "preview_flowers.png")
+    build_all(models_dir, prev)

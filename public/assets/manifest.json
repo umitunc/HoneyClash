@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "hdri": {
     "meadow": "/assets/hdri/meadow_sunrise_1k.hdr",
     "fallback": "procedural"
@@ -51,12 +51,24 @@
       "url": "/assets/models/flower_sunflower.glb",
       "fallback": "procedural"
     },
-    "hive": {
-      "url": null,
+    "flower_rainbow": {
+      "url": "/assets/models/flower_rainbow.glb",
       "fallback": "procedural"
     },
-    "raider": {
-      "url": "/assets/models/honey_badger.glb",
+    "flower_magnet": {
+      "url": "/assets/models/flower_magnet.glb",
+      "fallback": "procedural"
+    },
+    "flower_shield": {
+      "url": "/assets/models/flower_shield.glb",
+      "fallback": "procedural"
+    },
+    "flower_carnivore": {
+      "url": "/assets/models/flower_carnivore.glb",
+      "fallback": "procedural"
+    },
+    "hive": {
+      "url": null,
       "fallback": "procedural"
     }
   }
