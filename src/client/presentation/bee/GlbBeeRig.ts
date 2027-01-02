@@ -9,6 +9,36 @@ import { createWandPollenSweller } from './WandPollenSweller.js';
 
 const BASE_SCALE = 0.88;
 
+const GLOSSY_HERO_MATS = new Set([
+  'Mat_HoneyCap',
+  'Mat_GoggleGlass',
+  'Mat_EyeWhite',
+  'Mat_EyeIris',
+  'Mat_EyePupil',
+  'Mat_GoldTrim',
+  'Mat_HexBright',
+  'Mat_HexDeep',
+  'Mat_BoxingGlove',
+]);
+
+function applySubwayRimPop(mat: THREE.MeshStandardMaterial): void {
+  mat.customProgramCacheKey = () => 'honeyclash-subway-rim-v1';
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <tonemapping_fragment>',
+      `
+      {
+        vec3 rimViewDir = normalize(vViewPosition);
+        float rimNdotV = clamp(abs(dot(normalize(normal), rimViewDir)), 0.0, 1.0);
+        float rimAmt = pow(1.0 - rimNdotV, 2.8) * 0.22;
+        gl_FragColor.rgb += vec3(1.0, 0.91, 0.68) * rimAmt;
+      }
+      #include <tonemapping_fragment>
+      `,
+    );
+  };
+}
+
 /**
  * Wraps a rigged & animated GLB character (e.g. warrior_bee.glb) as a HoneyClash BeeRig.
  * Drives its AnimationMixer (wingbeats, antenna wiggle, limb kinetics) from flight state.
@@ -38,11 +68,16 @@ export function createGlbBeeRig(
       for (const m of mats) {
         if (m instanceof THREE.MeshStandardMaterial) {
           m.flatShading = false;
-          m.envMapIntensity = 0.45;
           if (m.name === 'Mat_Wing') {
+            m.envMapIntensity = 0.65;
             m.side = THREE.DoubleSide;
             m.transparent = true;
             m.depthWrite = false;
+          } else if (GLOSSY_HERO_MATS.has(m.name)) {
+            m.envMapIntensity = 1.12;
+          } else {
+            m.envMapIntensity = 0.62;
+            applySubwayRimPop(m);
           }
           m.needsUpdate = true;
         }
