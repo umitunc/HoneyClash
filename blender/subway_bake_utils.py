@@ -186,15 +186,10 @@ def _build_triplanar_bake_material(
     w_b = mnode("POWER", mnode("MAXIMUM", sep_n.outputs["Y"], 0.001), 2.8)
     w_s = mnode("POWER", mnode("MAXIMUM", mnode("ABSOLUTE", sep_n.outputs["X"]), 0.001), 4.6)
 
-    # Keep the front face completely clean of side-profile eye sclera bleed
-    not_front_y = norm_axis(sep_p.outputs["Y"], ymin + 0.10 * (ymax - ymin), ymin + 0.42 * (ymax - ymin), 0.08, 1.0)
-    below_head = norm_axis(sep_p.outputs["Z"], zmin + 0.46 * (zmax - zmin), zmin + 0.56 * (zmax - zmin), 1.0, 0.0)
-    w_s = mnode("MULTIPLY", w_s, b_sock=mnode("MAXIMUM", not_front_y, b_sock=below_head))
-
-    # Universal A-pose arm/glove mask: prevent side-profile abdomen stripes from bleeding onto protruding arms/gloves
-    arm_x_mask = norm_axis(mnode("ABSOLUTE", sep_p.outputs["X"]), 0.28 * xmax, 0.44 * xmax, 1.0, 0.0)
-    above_neck = norm_axis(sep_p.outputs["Z"], zmin + 0.48 * (zmax - zmin), zmin + 0.58 * (zmax - zmin), 0.0, 1.0)
-    w_s = mnode("MULTIPLY", w_s, b_sock=mnode("MAXIMUM", arm_x_mask, b_sock=above_neck))
+    # Restrict side_png strictly to head/helmet/bandana/upper-collar so hanging side arms never ghost onto the striped ribcage
+    head_side_zone = norm_axis(sep_p.outputs["Z"], zmin + 0.43 * (zmax - zmin), zmin + 0.52 * (zmax - zmin), 0.0, 1.0)
+    not_front_face = norm_axis(sep_p.outputs["Y"], ymin + 0.12 * (ymax - ymin), ymin + 0.42 * (ymax - ymin), 0.04, 1.0)
+    w_s = mnode("MULTIPLY", w_s, b_sock=mnode("MULTIPLY", head_side_zone, b_sock=not_front_face))
 
     sum_fb = mnode("ADD", w_f, b_sock=w_b)
     mix_fb = nt.nodes.new("ShaderNodeMix")

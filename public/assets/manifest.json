@@ -28,11 +28,11 @@
       "fallback": "procedural"
     },
     "leftBee": {
-      "url": "/assets/models/warrior_bee.glb?v=1.4.0",
+      "url": "/assets/models/warrior_bee.glb?v=1.4.1",
       "fallback": "procedural"
     },
     "rightBee": {
-      "url": "/assets/models/brawler_bee.glb?v=1.4.0",
+      "url": "/assets/models/brawler_bee.glb?v=1.4.1",
       "fallback": "procedural"
     },
     "boost_ring": {

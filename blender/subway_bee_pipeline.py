@@ -28,6 +28,7 @@ def _make_prop_mats() -> dict:
         "honey": make_mat("Mat_HoneyCap", "#FFB80C", rough=0.06, coat=1.0, em_c="#FF9D00", em_s=0.34),
         "gold_trim": make_mat("Mat_GoldTrim", "#F7BA22", rough=0.22, metal=0.28, coat=0.65),
         "hex_bright": make_mat("Mat_HexBright", "#FFB008", rough=0.14, coat=0.95, em_c="#FF9500", em_s=0.22),
+        "strap": make_mat("Mat_ShieldStrap", "#5C2C10", rough=0.46),
         "hex_deep": make_mat("Mat_HexDeep", "#DF6E06", rough=0.16, coat=0.90),
     }
 
@@ -89,16 +90,17 @@ def _detect_anchors(core: bpy.types.Object) -> dict:
     h = zmax - zmin
     mean_v = lambda pts, fb: (sum(pts, Vector((0, 0, 0))) / float(len(pts))) if pts else Vector(fb)
 
-    hr = [v for v in vs if v.x < xmin + 0.14 * (xmax - xmin) and zmin + 0.18 * h < v.z < zmin + 0.55 * h]
-    hl = [v for v in vs if v.x > xmax - 0.14 * (xmax - xmin) and zmin + 0.18 * h < v.z < zmin + 0.55 * h]
+    # Lower closed fist centers strictly below wrist cuff (z in 0.20*h..0.30*h)
+    hr = [v for v in vs if v.x < -0.45 and zmin + 0.20 * h < v.z < zmin + 0.30 * h]
+    hl = [v for v in vs if v.x > 0.45 and zmin + 0.20 * h < v.z < zmin + 0.30 * h]
     back_hi = sorted(v.y for v in vs if abs(v.x) < 0.16 and zmin + 0.40 * h < v.z < zmin + 0.46 * h and v.y > 0.0)
     back_lo = sorted(v.y for v in vs if abs(v.x) < 0.16 and zmin + 0.32 * h < v.z < zmin + 0.39 * h and v.y > 0.0)
     abd_pts = sorted([v for v in vs if v.y > 0.18 and zmin + 0.10 * h < v.z < zmin + 0.34 * h], key=lambda p: p.y, reverse=True)[:24]
     pick_y = lambda arr, fb: min(0.28, arr[int(len(arr) * 0.75)]) if arr else fb
     return {
         "xmin": xmin, "xmax": xmax, "zmin": zmin, "zmax": zmax, "h": h,
-        "hand_r": mean_v(hr, (xmin * 0.85, -0.05, zmin + 0.34 * h)),
-        "hand_l": mean_v(hl, (xmax * 0.85, -0.05, zmin + 0.34 * h)),
+        "hand_r": mean_v(hr, (-0.60, -0.22, zmin + 0.26 * h)),
+        "hand_l": mean_v(hl, (0.60, -0.22, zmin + 0.26 * h)),
         "back_y_hi": pick_y(back_hi, 0.22),
         "back_y_lo": pick_y(back_lo, 0.22),
         "wing_z_hi": zmin + 0.43 * h, "wing_z_lo": zmin + 0.35 * h,
@@ -107,47 +109,115 @@ def _detect_anchors(core: bpy.types.Object) -> dict:
     }
 
 
-def _add_dipper(col, m: dict, hand_pos: Vector, s: float):
-    axis = Vector((s * 0.28, -0.14, 0.95)).normalized()
-    grip = Vector((hand_pos.x * 0.88, hand_pos.y - 0.06, hand_pos.z - 0.02))
-    base = grip - axis * 0.34
-    rot_e = Vector((0, 0, 1)).rotation_difference(axis).to_euler("XYZ")
-    along = lambda d: base + axis * d
-    parts = [
-        add_tube("Dipper_Shaft", col, m["wood"], [along(0.0), along(0.58), along(1.14)], [0.044, 0.046, 0.056], segs=18),
-        add_sphere("Dipper_Pommel", col, m["wood"], along(-0.05), (0.088, 0.088, 0.088), u=18, v=12),
-        add_cyl("Dipper_Core", col, m["wood"], along(1.14), rot_e, 0.105, 0.095, 0.34, segs=20),
-    ]
-    for i, (d, maj, min_r) in enumerate([(0.98, 0.125, 0.040), (1.06, 0.162, 0.042), (1.14, 0.178, 0.044), (1.22, 0.165, 0.042), (1.29, 0.138, 0.040)]):
-        parts.append(add_torus(f"Dipper_Ring_{i}", col, m["wood"], along(d), rot_e, maj, min_r, 26, 12))
-    tip = along(1.24)
-    d1_end = tip + Vector((s * 0.09, -0.07, -0.34))
-    d2_end = tip + Vector((-s * 0.05, -0.08, -0.22))
-    cap = join_objects([
-        add_sphere("Cap_Main", col, m["honey"], tip + Vector((0, 0, 0.01)), (0.205, 0.195, 0.185), u=28, v=18),
-        add_tube("Cap_Drip1", col, m["honey"], [tip + Vector((s * 0.09, -0.06, -0.02)), tip + Vector((s * 0.09, -0.07, -0.18)), d1_end], [0.052, 0.032, 0.028], segs=14),
-        add_sphere("Cap_Drop1", col, m["honey"], d1_end, (0.048, 0.048, 0.056), u=14, v=10),
-        add_tube("Cap_Drip2", col, m["honey"], [tip + Vector((-s * 0.05, -0.08, -0.03)), d2_end], [0.040, 0.024], segs=12),
-        add_sphere("Cap_Drop2", col, m["honey"], d2_end, (0.038, 0.038, 0.046), u=12, v=8),
-    ], "DipperHoneyCap")
+def _smoothstep(edge0: float, edge1: float, x: float) -> float:
+    t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0))) if abs(edge1 - edge0) > 1e-6 else 0.0
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _pose_fist_for_staff(core: bpy.types.Object, s: float) -> tuple[Vector, Vector]:
+    """Bend wand-arm fist slightly forward/outward (post-bake so UVs stay crisp) and return (grip_center, axis)."""
+    piv = Vector((s * 0.50, -0.14, 0.68))
+    for v in core.data.vertices:
+        if s * v.co.x > 0.36 and v.co.z < 0.78:
+            w = _smoothstep(0.74, 0.56, v.co.z) * _smoothstep(0.36, 0.48, s * v.co.x)
+            if w > 1e-4:
+                rot = Euler((-0.36 * w, s * 0.20 * w, -s * 0.16 * w), "XYZ").to_matrix()
+                v.co = piv + rot @ (v.co - piv)
+    core.data.update()
+    fpts = [v.co for v in core.data.vertices if s * v.co.x > 0.46 and v.co.z < 0.62]
+    grip_center = (sum(fpts, Vector((0, 0, 0))) / float(len(fpts))) if fpts else Vector((s * 0.61, -0.26, 0.52))
+    axis = Vector((s * 0.26, -0.40, 0.88)).normalized()
+    grip = grip_center + Vector((-s * 0.015, -0.025, 0.0))
+    return grip, axis
+
+
+def _build_coaxial_honey_cap(col, mat, base: Vector, axis: Vector, s: float) -> bpy.types.Object:
+    """Build a watertight coaxial viscous honey cap + 2 seamless single-piece teardrop drips along axis."""
+    import bmesh
+    up = axis.normalized()
+    ref = Vector((0, -1, 0)) if abs(up.dot(Vector((0, -1, 0)))) < 0.9 else Vector((1, 0, 0))
+    u_ax = up.cross(ref).normalized()
+    v_ax = up.cross(u_ax).normalized()
+    if v_ax.y > 0: u_ax, v_ax = -u_ax, -v_ax  # keep +v_ax facing front (-Y)
+
+    # Lathe profile wrapping smoothly from wavy hem (d~1.11, r=0.228) over Ring_3/Ring_4 to dome apex (d=1.355)
+    segs_t, rings_p = 36, 10
+    bm = bmesh.new()
+    ring_verts = []
+    for ri in range(rings_p + 1):
+        f = ri / float(rings_p)
+        row = []
+        for ti in range(segs_t):
+            th = 2.0 * math.pi * ti / float(segs_t)
+            wave = 0.032 * math.sin(3.0 * th + 0.6 * s) + 0.022 * math.cos(2.0 * th - 0.5)
+            d_hem = 1.125 + wave
+            if f < 0.12:
+                # Smooth tucked underside lip closing into Dipper_Core
+                lt = f / 0.12
+                r, d = 0.095 + lt * (0.228 - 0.095), 1.155 + lt * (d_hem - 1.155)
+            else:
+                st = (f - 0.12) / 0.88
+                ang = st * (math.pi * 0.5)
+                r = max(0.002, 0.236 * math.cos(ang) ** 0.52)
+                d = d_hem + (1.42 - d_hem) * math.sin(ang) ** 0.68
+            pt = base + up * d + (u_ax * math.cos(th) + v_ax * math.sin(th)) * r
+            row.append(bm.verts.new(pt))
+        ring_verts.append(row)
+    for ri in range(rings_p):
+        for ti in range(segs_t):
+            tn = (ti + 1) % segs_t
+            bm.faces.new((ring_verts[ri][ti], ring_verts[ri][tn], ring_verts[ri + 1][tn], ring_verts[ri + 1][ti]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for face in bm.faces: face.smooth = True
+    mesh = bpy.data.meshes.new("Cap_Main"); bm.to_mesh(mesh); bm.free()
+    cap_main = bpy.data.objects.new("Cap_Main", mesh); cap_main.data.materials.append(mat); col.objects.link(cap_main)
+
+    # Seamless single-piece teardrop honey drips rooted inside the wavy cap hem, curving straight down -Z
+    def make_drip(name: str, th: float, length: float, scale_r: float):
+        dir_r = (u_ax * math.cos(th) + v_ax * math.sin(th)).normalized()
+        top = base + up * 1.165 + dir_r * 0.206
+        p1 = top + dir_r * 0.014 + Vector((0, 0, -length * 0.14))
+        pts = [top, p1] + [p1 + Vector((0, 0, -length * t)) for t in (0.18, 0.38, 0.56, 0.70, 0.82)]
+        rads = [r * scale_r for r in (0.048, 0.040, 0.025, 0.022, 0.042, 0.050, 0.014)]
+        return add_tube(name, col, mat, pts, rads, segs=16, cap_ends=True)
+
+    d1 = make_drip("Cap_Drip1", 0.52 * s, 0.34, 1.0)
+    d2 = make_drip("Cap_Drip2", 2.15 * s, 0.23, 0.84)
+    tip = base + up * 1.22
+    cap = join_objects([cap_main, d1, d2], "DipperHoneyCap")
     cur_bak = bpy.context.scene.cursor.location.copy()
     bpy.context.scene.cursor.location = tip
     bpy.ops.object.select_all(action="DESELECT"); cap.select_set(True)
     bpy.context.view_layer.objects.active = cap
     bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
     bpy.context.scene.cursor.location = cur_bak
+    return cap, tip
+
+
+def _add_dipper(col, m: dict, grip: Vector, axis: Vector, s: float):
+    base = grip - axis * 0.34
+    rot_e = Vector((0, 0, 1)).rotation_difference(axis).to_euler("XYZ")
+    along = lambda d: base + axis * d
+    parts = [
+        add_tube("Dipper_Shaft", col, m["wood"], [along(0.0), along(0.62), along(1.22)], [0.043, 0.045, 0.050], segs=18),
+        add_sphere("Dipper_Pommel", col, m["wood"], along(-0.05), (0.086, 0.086, 0.086), u=18, v=12),
+        add_cyl("Dipper_Core", col, m["wood"], along(1.11), rot_e, 0.102, 0.090, 0.30, segs=20),
+    ]
+    for i, (d, maj, min_r) in enumerate([(0.98, 0.122, 0.040), (1.06, 0.158, 0.042), (1.14, 0.174, 0.044), (1.22, 0.160, 0.042), (1.29, 0.132, 0.040)]):
+        parts.append(add_torus(f"Dipper_Ring_{i}", col, m["wood"], along(d), rot_e, maj, min_r, 28, 14))
+    cap, tip = _build_coaxial_honey_cap(col, m["honey"], base, axis, s)
     return parts, cap, tip
 
 
-def _add_shield(col, m: dict, hand_pos: Vector) -> list:
+def _add_shield(col, m: dict, fist_pos: Vector) -> list:
     import bmesh
-    piv, srot, parts = hand_pos + Vector((0.02, -0.16, 0.04)), Euler((0.08, -0.12, 0.36), "XYZ").to_matrix(), []
+    # Seat shield backplate flush in front of Warrior's right fist with brown leather grip strap wrapping around fist
+    piv, srot, parts = fist_pos + Vector((-0.02, -0.10, 0.06)), Euler((0.08, -0.10, 0.34), "XYZ").to_matrix(), []
     def place(o, loc=(0, 0, 0), rot=(0, 0, 0)):
         o.location = piv + srot @ Vector(loc)
         o.rotation_euler = (srot @ Euler(rot, "XYZ").to_matrix()).to_euler("XYZ")
         parts.append(o)
     outline = [(0, 0.42), (0.30, 0.32), (0.32, 0.06), (0.22, -0.23), (0, -0.42), (-0.22, -0.23), (-0.32, 0.06), (-0.30, 0.32)]
-    # Exact heater-shaped extruded solid backplate (never pokes outside rim!)
     bm = bmesh.new()
     vf = [bm.verts.new((x, -0.036, z)) for x, z in outline]
     vb = [bm.verts.new((x, 0.036, z)) for x, z in outline]
@@ -159,16 +229,21 @@ def _add_shield(col, m: dict, hand_pos: Vector) -> list:
     plate = bpy.data.objects.new("Shield_Plate", pmesh); plate.data.materials.append(m["gold_trim"])
     for p in plate.data.polygons: p.use_smooth = True
     col.objects.link(plate); place(plate)
-    rim_pts = [(x, -0.038, z) for x, z in outline] + [(outline[0][0], -0.038, outline[0][1])]
+    rim_pts = [(x, -0.036, z) for x, z in outline] + [(outline[0][0], -0.036, outline[0][1])]
     place(add_tube("Shield_Rim", col, m["gold_trim"], rim_pts, [0.044] * len(rim_pts), segs=16, cap_ends=False))
+    # Rear leather grip handle loop so fist visibly holds the shield
+    strap_pts = [(-0.09, 0.03, -0.09), (-0.09, 0.185, -0.05), (0.0, 0.225, 0.02), (0.09, 0.185, 0.07), (0.09, 0.03, 0.09)]
+    place(add_tube("Shield_GripStrap", col, m["strap"], strap_pts, [0.028] * len(strap_pts), segs=12, cap_ends=True))
+    # Recessed hex cells clipped safely inside tapered heater edges
     for ri in range(-2, 3):
         for ci in range(-2, 3):
-            cx, cz = ci * 0.145 + (0.072 if ri % 2 else 0.0), ri * 0.136
-            if abs(cx) > 0.22 or cz > 0.26 or cz < -0.28: continue
-            place(add_cyl(f"Hex_{ri}_{ci}", col, m["hex_bright"] if (r_i := ri + ci) % 2 == 0 else m["hex_deep"], r1=0.076, r2=0.070, depth=0.056, segs=6), loc=(cx, -0.046, cz), rot=(math.pi * 0.5, 0, 0))
-    d_end = (0.21, -0.08, -0.34)
-    place(add_tube("Shield_Drip", col, m["honey"], [(0.21, -0.06, -0.08), (0.21, -0.08, -0.21), d_end], [0.040, 0.025, 0.022], segs=12))
-    place(add_sphere("Shield_Drop", col, m["honey"], d_end, (0.042, 0.042, 0.048), u=12, v=8))
+            cx, cz = ci * 0.142 + (0.071 if ri % 2 else 0.0), ri * 0.132
+            max_w = 0.21 * (1.0 - max(0.0, (-cz - 0.02) / 0.34))
+            if abs(cx) > max_w or cz > 0.25 or cz < -0.26: continue
+            place(add_cyl(f"Hex_{ri}_{ci}", col, m["hex_bright"] if (ri + ci) % 2 == 0 else m["hex_deep"], r1=0.074, r2=0.069, depth=0.036, segs=6), loc=(cx, -0.042, cz), rot=(math.pi * 0.5, 0, 0))
+    # Single continuous teardrop honey drip matching dipper drips
+    drip_pts = [(0.21, -0.05, -0.07), (0.21, -0.065, -0.14), (0.21, -0.07, -0.21), (0.21, -0.07, -0.28), (0.21, -0.07, -0.34), (0.21, -0.07, -0.37)]
+    place(add_tube("Shield_Drip", col, m["honey"], drip_pts, [0.042, 0.028, 0.020, 0.036, 0.040, 0.012], segs=14, cap_ends=True))
     return parts
 
 
@@ -282,10 +357,12 @@ def build_subway_bee(kind: str, core_glb: str, front_png: str, side_png: str, ba
 
     body_parts = [core]
     if is_warrior:
+        grip, axis = _pose_fist_for_staff(core, 1.0)
         shield = _add_shield(col, pm, a["hand_r"]); add_bone_weighted_group(shield, "Arm_R"); body_parts.extend(shield)
-        dp, cap_obj, tip_pos = _add_dipper(col, pm, a["hand_l"], 1.0); add_bone_weighted_group(dp, "Arm_L"); body_parts.extend(dp)
+        dp, cap_obj, tip_pos = _add_dipper(col, pm, grip, axis, 1.0); add_bone_weighted_group(dp, "Arm_L"); body_parts.extend(dp)
     else:
-        dp, cap_obj, tip_pos = _add_dipper(col, pm, a["hand_r"], -1.0); add_bone_weighted_group(dp, "Arm_R"); body_parts.extend(dp)
+        grip, axis = _pose_fist_for_staff(core, -1.0)
+        dp, cap_obj, tip_pos = _add_dipper(col, pm, grip, axis, -1.0); add_bone_weighted_group(dp, "Arm_R"); body_parts.extend(dp)
 
     body_obj = join_objects(body_parts, "Bee_Body")
     _rig_and_animate(col, "WarriorBee_Rig" if is_warrior else "BrawlerBee_Rig", body_obj, wings_obj, cap_obj, tip_pos, a, 1.0 if is_warrior else -1.0)
