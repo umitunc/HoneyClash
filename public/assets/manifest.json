@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "hdri": {
     "meadow": "/assets/hdri/meadow_sunrise_1k.hdr",
     "fallback": "procedural"
@@ -28,11 +28,11 @@
       "fallback": "procedural"
     },
     "leftBee": {
-      "url": "/assets/models/warrior_bee.glb?v=1.8.0",
+      "url": "/assets/models/warrior_bee.glb?v=1.9.0",
       "fallback": "procedural"
     },
     "rightBee": {
-      "url": "/assets/models/brawler_bee.glb?v=1.8.0",
+      "url": "/assets/models/brawler_bee.glb?v=1.9.0",
       "fallback": "procedural"
     },
     "boost_ring": {

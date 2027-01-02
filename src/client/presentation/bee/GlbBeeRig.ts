@@ -103,15 +103,27 @@ export function createGlbBeeRig(
 
   const wandSweller = createWandPollenSweller(cloned, side);
   const abdomenBone = cloned.getObjectByName('Abdomen');
-  const mouthGrin = cloned.getObjectByName('Mouth_Grin_Mesh');
-  const mouthSip = cloned.getObjectByName('Mouth_Sip_Mesh');
-  const eyelidR = cloned.getObjectByName('Eyelid_R');
-  const eyelidL = cloned.getObjectByName('Eyelid_L');
-  const browR = cloned.getObjectByName('Brow_R');
-  const browL = cloned.getObjectByName('Brow_L');
-  if (mouthSip) mouthSip.visible = false;
+  const sipStraw = cloned.getObjectByName('SipStraw');
+  if (sipStraw) sipStraw.visible = false;
+
+  const morphMeshes: THREE.Mesh[] = [];
+  cloned.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.morphTargetDictionary && obj.morphTargetInfluences) {
+      morphMeshes.push(obj);
+    }
+  });
+  const setMorph = (key: string, val: number): void => {
+    for (const m of morphMeshes) {
+      const idx = m.morphTargetDictionary?.[key];
+      if (idx !== undefined && m.morphTargetInfluences) {
+        m.morphTargetInfluences[idx] = val;
+      }
+    }
+  };
 
   let landedBlend = 0;
+  let blinkTimer = 1.8 + Math.random() * 1.8;
+  let blinkProg = -1;
 
   return {
     group,
@@ -171,25 +183,41 @@ export function createGlbBeeRig(
         abdomenBone.scale.set(squeeze, stretch, squeeze);
       }
 
-      // Modular mouth swap: cute pursed straw-sipping mouth when harvesting pollen on flower!
-      const isSipping = state.isLanded && !isDizzy && state.stingAnimTimer <= 0.05;
-      if (mouthGrin) mouthGrin.visible = !isSipping;
-      if (mouthSip) {
-        mouthSip.visible = isSipping;
-        if (isSipping) {
-          const sipPulse = Math.sin(time * 14.0);
-          mouthSip.scale.set(1.0 + sipPulse * 0.22, 1.0 + sipPulse * 0.22, 1.0 + sipPulse * 0.16);
-        }
+      // Natural periodic blinking via real 3D Blink Shape Key (morphTarget)
+      blinkTimer -= dt;
+      if (blinkTimer <= 0 && blinkProg < 0) {
+        blinkProg = 0;
+        blinkTimer = 2.4 + Math.random() * 1.8;
       }
-      // Subtle state-driven eyelid squint & brow attitude on top of baked natural blinking
-      if (state.stingAnimTimer > 0.05) {
-        if (eyelidR) eyelidR.rotation.x += 0.42;
-        if (eyelidL) eyelidL.rotation.x += 0.42;
-        if (browR) browR.rotation.z -= 0.18;
-        if (browL) browL.rotation.z += 0.18;
-      } else if (isSipping) {
-        if (browR) browR.rotation.x += 0.12;
-        if (browL) browL.rotation.x += 0.12;
+      let blinkVal = 0;
+      if (blinkProg >= 0) {
+        blinkProg += dt / 0.16;
+        if (blinkProg >= 1) blinkProg = -1;
+        else blinkVal = Math.sin(blinkProg * Math.PI);
+      }
+
+      const isSipping = state.isLanded && !isDizzy && state.stingAnimTimer <= 0.05;
+      const stingSquint = state.stingAnimTimer > 0.05 ? whipPeak * 0.42 : 0;
+      setMorph('Blink', Math.min(1, Math.max(blinkVal, stingSquint)));
+
+      if (isSipping) {
+        const sipPulse = Math.sin(time * 13.0);
+        setMorph('Mouth_Sip', 0.65 + sipPulse * 0.32);
+        setMorph('Mouth_Open', 0);
+        if (sipStraw) {
+          sipStraw.visible = true;
+          sipStraw.scale.set(1, 1, 1.0 + sipPulse * 0.14);
+        }
+      } else {
+        setMorph('Mouth_Sip', 0);
+        if (sipStraw) sipStraw.visible = false;
+        const talkOpen =
+          state.stingAnimTimer > 0.05
+            ? whipPeak * 0.88
+            : state.isReturningHome
+              ? 0.24 * (0.5 + 0.5 * Math.sin(time * 8.0))
+              : 0;
+        setMorph('Mouth_Open', talkOpen);
       }
 
       const pollenRatio = state.carriedPollen / Math.max(1, state.maxCarry);

@@ -107,6 +107,46 @@ let playAnim = true;
 let wireframe = false;
 let showSkeleton = false;
 
+// Interactive bee facial morph & tail-sting preview states
+let morphMeshes: THREE.Mesh[] = [];
+let sipStrawObj: THREE.Object3D | null = null;
+let abdomenBone: THREE.Object3D | null = null;
+let blinkTimer = 1.6;
+let blinkProg = -1;
+let sipMode = false;
+let talkMode = false;
+let stingTimer = 0;
+
+interface DemoDart {
+  mesh: THREE.Mesh;
+  vel: THREE.Vector3;
+  life: number;
+}
+const demoDarts: DemoDart[] = [];
+const dartGeo = new THREE.ConeGeometry(0.065, 0.42, 10);
+dartGeo.rotateX(Math.PI / 2);
+const dartMat = new THREE.MeshStandardMaterial({ color: 0x3b1204, emissive: 0xff9f0a, emissiveIntensity: 0.45, roughness: 0.35 });
+
+function setMorph(name: string, val: number): void {
+  for (const m of morphMeshes) {
+    const idx = m.morphTargetDictionary?.[name];
+    if (idx !== undefined && m.morphTargetInfluences) m.morphTargetInfluences[idx] = val;
+  }
+}
+
+function fireDemoSting(): void {
+  stingTimer = 0.65;
+  if (!currentRoot) return;
+  // Spawn glowing stinger dart straight out of the bee's abdomen (+Z in Blender->glTF local space is rear!)
+  const dart = new THREE.Mesh(dartGeo, dartMat);
+  const backDir = new THREE.Vector3(0, 0, -1).applyQuaternion(stage.quaternion).normalize();
+  const origin = new THREE.Vector3(0, 0.62, 0).addScaledVector(backDir, 0.72);
+  dart.position.copy(origin);
+  dart.lookAt(origin.clone().add(backDir));
+  scene.add(dart);
+  demoDarts.push({ mesh: dart, vel: backDir.multiplyScalar(7.5), life: 1.1 });
+}
+
 function frameObject(obj: THREE.Object3D): void {
   const box = new THREE.Box3().setFromObject(obj);
   if (box.isEmpty()) return;
@@ -205,6 +245,16 @@ async function loadModel(key: string, bustCache = false): Promise<void> {
 
     applyMaterialFlags(root);
 
+    morphMeshes = [];
+    root.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.morphTargetDictionary && o.morphTargetInfluences) {
+        morphMeshes.push(o);
+      }
+    });
+    sipStrawObj = root.getObjectByName('SipStraw') ?? null;
+    if (sipStrawObj) sipStrawObj.visible = sipMode;
+    abdomenBone = root.getObjectByName('Abdomen') ?? null;
+
     if (gltf.animations.length > 0) {
       currentMixer = new THREE.AnimationMixer(root);
       for (const clip of gltf.animations) {
@@ -300,6 +350,25 @@ bindRange('inp-hemi', 'val-hemi', (v) => (hemi.intensity = v));
 (document.getElementById('btn-reload') as HTMLButtonElement).addEventListener('click', () => {
   void loadModel(currentKey, true);
 });
+(document.getElementById('btn-blink') as HTMLButtonElement).addEventListener('click', () => {
+  blinkProg = 0;
+});
+const btnSip = document.getElementById('btn-sip') as HTMLButtonElement;
+const btnTalk = document.getElementById('btn-talk') as HTMLButtonElement;
+btnSip.addEventListener('click', () => {
+  sipMode = !sipMode;
+  if (sipMode) { talkMode = false; btnTalk.classList.remove('active'); }
+  btnSip.classList.toggle('active', sipMode);
+  if (sipStrawObj) sipStrawObj.visible = sipMode;
+});
+btnTalk.addEventListener('click', () => {
+  talkMode = !talkMode;
+  if (talkMode) { sipMode = false; btnSip.classList.remove('active'); if (sipStrawObj) sipStrawObj.visible = false; }
+  btnTalk.classList.toggle('active', talkMode);
+});
+(document.getElementById('btn-sting') as HTMLButtonElement).addEventListener('click', () => {
+  fireDemoSting();
+});
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -311,8 +380,48 @@ const clock = new THREE.Clock();
 function animate(): void {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, clock.getDelta());
-  if (autoSpin) stage.rotation.y += dt * 0.45;
+  const t = clock.elapsedTime;
+  if (autoSpin && stingTimer <= 0) stage.rotation.y += dt * 0.45;
   if (currentMixer && playAnim) currentMixer.update(dt);
+
+  // Drive live Blink, Mouth_Sip, Mouth_Open, and Abdomen tail-sting!
+  if (morphMeshes.length > 0) {
+    blinkTimer -= dt;
+    if (blinkTimer <= 0 && blinkProg < 0) { blinkProg = 0; blinkTimer = 2.6 + Math.random() * 1.6; }
+    let blinkVal = 0;
+    if (blinkProg >= 0) {
+      blinkProg += dt / 0.16;
+      if (blinkProg >= 1) blinkProg = -1;
+      else blinkVal = Math.sin(blinkProg * Math.PI);
+    }
+    const whip = stingTimer > 0 ? Math.sin((stingTimer / 0.65) * Math.PI) : 0;
+    setMorph('Blink', Math.min(1, Math.max(blinkVal, whip * 0.45)));
+    if (sipMode) {
+      const p = Math.sin(t * 12);
+      setMorph('Mouth_Sip', 0.68 + p * 0.30);
+      setMorph('Mouth_Open', 0);
+      if (sipStrawObj) { sipStrawObj.visible = true; sipStrawObj.scale.set(1, 1, 1 + p * 0.15); }
+    } else {
+      setMorph('Mouth_Sip', 0);
+      if (sipStrawObj) sipStrawObj.visible = false;
+      setMorph('Mouth_Open', talkMode ? 0.5 + 0.5 * Math.sin(t * 9) : whip * 0.85);
+    }
+  }
+  if (stingTimer > 0) {
+    stingTimer = Math.max(0, stingTimer - dt);
+    const whip = Math.sin((stingTimer / 0.65) * Math.PI);
+    if (abdomenBone) {
+      abdomenBone.rotation.x += -whip * 0.45;
+      abdomenBone.scale.set(1 - whip * 0.15, 1 + whip * 0.25, 1 - whip * 0.15);
+    }
+  }
+  for (let i = demoDarts.length - 1; i >= 0; i--) {
+    const d = demoDarts[i];
+    d.mesh.position.addScaledVector(d.vel, dt);
+    d.life -= dt;
+    if (d.life <= 0) { scene.remove(d.mesh); demoDarts.splice(i, 1); }
+  }
+
   controls.update();
   renderer.render(scene, camera);
 }
