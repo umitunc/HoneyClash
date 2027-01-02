@@ -1,0 +1,313 @@
+"""Subway Surfers Hybrid Bee Pipeline: Hunyuan3D core + Triplanar AO PBR + modular props + 13-bone rig."""
+
+from __future__ import annotations
+
+import math, os, sys
+import bpy
+from mathutils import Vector, Euler
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+import textures as bee_tex
+import studio
+from build_all import _clear_scene_safely
+from cute_bee_parts import (
+    make_mat, make_textured_mat, add_sphere, add_cyl, add_torus,
+    add_tube, add_smooth_veined_wing, add_bone_weighted_group, join_objects,
+)
+from subway_bake_utils import remesh_and_unwrap_core, build_triplanar_ao_pbr_material
+
+
+def _make_prop_mats() -> dict:
+    return {
+        "wing": make_textured_mat("Mat_Wing", bee_tex.make_wing_texture(), rough=0.14, coat=0.72,
+                                  em_c="#BBEAFF", em_s=0.12, alpha_from_img=True),
+        "wood": make_textured_mat("Mat_WoodStaff", bee_tex.make_wood_texture(), rough=0.40),
+        "honey": make_mat("Mat_HoneyCap", "#FFB80C", rough=0.06, coat=1.0, em_c="#FF9D00", em_s=0.34),
+        "gold_trim": make_mat("Mat_GoldTrim", "#F7BA22", rough=0.22, metal=0.28, coat=0.65),
+        "hex_bright": make_mat("Mat_HexBright", "#FFB008", rough=0.14, coat=0.95, em_c="#FF9500", em_s=0.22),
+        "hex_deep": make_mat("Mat_HexDeep", "#DF6E06", rough=0.16, coat=0.90),
+    }
+
+
+def _import_core_normalized(glb_path: str, col, obj_name: str, yaw_deg: float, height: float = 2.38, z_base: float = -0.08):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=glb_path)
+    imported = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in imported if o.type == "MESH"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for m in meshes: m.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1: bpy.ops.object.join()
+    core = bpy.context.view_layer.objects.active
+    for o in imported:
+        if o != core and o.name in bpy.data.objects: bpy.data.objects.remove(o, do_unlink=True)
+
+    core.name, core.parent = obj_name, None
+    for c in list(core.users_collection): c.objects.unlink(core)
+    col.objects.link(core)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    core.select_set(True)
+    bpy.context.view_layer.objects.active = core
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if abs(yaw_deg) > 1e-3:
+        core.rotation_euler = (0.0, 0.0, math.radians(yaw_deg))
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+
+    vs = [v.co for v in core.data.vertices]
+    cx = (min(v.x for v in vs) + max(v.x for v in vs)) * 0.5
+    cy = (min(v.y for v in vs) + max(v.y for v in vs)) * 0.5
+    zmin, zmax = min(v.z for v in vs), max(v.z for v in vs)
+    scale = height / max(1e-5, zmax - zmin)
+    for v in core.data.vertices:
+        v.co.x, v.co.y, v.co.z = (v.co.x - cx) * scale, (v.co.y - cy) * scale, (v.co.z - zmin) * scale + z_base
+    # Re-center Y on the head/upper body first so rear tail length never offsets tuck or wing roots!
+    head_ys = [v.co.y for v in core.data.vertices if v.co.z > z_base + 0.55 * height]
+    if head_ys:
+        hy_mid = (min(head_ys) + max(head_ys)) * 0.5
+        for v in core.data.vertices:
+            v.co.y -= hy_mid
+    if "Warrior" in obj_name:
+        for v in core.data.vertices:
+            if v.co.y > 0.24 and v.co.z < 1.02:
+                extra = v.co.y - 0.24
+                t = max(0.0, min(1.0, (1.02 - v.co.z) / 0.22))
+                compressed = 0.24 + 0.28 * math.tanh(extra / 0.28)
+                v.co.y = v.co.y * (1.0 - t) + compressed * t
+                v.co.z += 0.05 * t * math.tanh(extra / 0.28)
+    core.data.update()
+    return core
+
+
+def _detect_anchors(core: bpy.types.Object) -> dict:
+    vs = [v.co for v in core.data.vertices]
+    xmin, xmax = min(v.x for v in vs), max(v.x for v in vs)
+    zmin, zmax = min(v.z for v in vs), max(v.z for v in vs)
+    h = zmax - zmin
+    mean_v = lambda pts, fb: (sum(pts, Vector((0, 0, 0))) / float(len(pts))) if pts else Vector(fb)
+
+    hr = [v for v in vs if v.x < xmin + 0.14 * (xmax - xmin) and zmin + 0.18 * h < v.z < zmin + 0.55 * h]
+    hl = [v for v in vs if v.x > xmax - 0.14 * (xmax - xmin) and zmin + 0.18 * h < v.z < zmin + 0.55 * h]
+    back_hi = sorted(v.y for v in vs if abs(v.x) < 0.16 and zmin + 0.40 * h < v.z < zmin + 0.46 * h and v.y > 0.0)
+    back_lo = sorted(v.y for v in vs if abs(v.x) < 0.16 and zmin + 0.32 * h < v.z < zmin + 0.39 * h and v.y > 0.0)
+    abd_pts = sorted([v for v in vs if v.y > 0.18 and zmin + 0.10 * h < v.z < zmin + 0.34 * h], key=lambda p: p.y, reverse=True)[:24]
+    pick_y = lambda arr, fb: min(0.28, arr[int(len(arr) * 0.75)]) if arr else fb
+    return {
+        "xmin": xmin, "xmax": xmax, "zmin": zmin, "zmax": zmax, "h": h,
+        "hand_r": mean_v(hr, (xmin * 0.85, -0.05, zmin + 0.34 * h)),
+        "hand_l": mean_v(hl, (xmax * 0.85, -0.05, zmin + 0.34 * h)),
+        "back_y_hi": pick_y(back_hi, 0.22),
+        "back_y_lo": pick_y(back_lo, 0.22),
+        "wing_z_hi": zmin + 0.43 * h, "wing_z_lo": zmin + 0.35 * h,
+        "neck_z": zmin + 0.47 * h, "head_top_z": zmin + 0.84 * h,
+        "abd_tail": mean_v(abd_pts, (0.0, 0.72, zmin + 0.18 * h)),
+    }
+
+
+def _add_dipper(col, m: dict, hand_pos: Vector, s: float):
+    axis = Vector((s * 0.28, -0.14, 0.95)).normalized()
+    grip = Vector((hand_pos.x * 0.88, hand_pos.y - 0.06, hand_pos.z - 0.02))
+    base = grip - axis * 0.34
+    rot_e = Vector((0, 0, 1)).rotation_difference(axis).to_euler("XYZ")
+    along = lambda d: base + axis * d
+    parts = [
+        add_tube("Dipper_Shaft", col, m["wood"], [along(0.0), along(0.58), along(1.14)], [0.044, 0.046, 0.056], segs=18),
+        add_sphere("Dipper_Pommel", col, m["wood"], along(-0.05), (0.088, 0.088, 0.088), u=18, v=12),
+        add_cyl("Dipper_Core", col, m["wood"], along(1.14), rot_e, 0.105, 0.095, 0.34, segs=20),
+    ]
+    for i, (d, maj, min_r) in enumerate([(0.98, 0.125, 0.040), (1.06, 0.162, 0.042), (1.14, 0.178, 0.044), (1.22, 0.165, 0.042), (1.29, 0.138, 0.040)]):
+        parts.append(add_torus(f"Dipper_Ring_{i}", col, m["wood"], along(d), rot_e, maj, min_r, 26, 12))
+    tip = along(1.24)
+    d1_end = tip + Vector((s * 0.09, -0.07, -0.34))
+    d2_end = tip + Vector((-s * 0.05, -0.08, -0.22))
+    cap = join_objects([
+        add_sphere("Cap_Main", col, m["honey"], tip + Vector((0, 0, 0.01)), (0.205, 0.195, 0.185), u=28, v=18),
+        add_tube("Cap_Drip1", col, m["honey"], [tip + Vector((s * 0.09, -0.06, -0.02)), tip + Vector((s * 0.09, -0.07, -0.18)), d1_end], [0.052, 0.032, 0.028], segs=14),
+        add_sphere("Cap_Drop1", col, m["honey"], d1_end, (0.048, 0.048, 0.056), u=14, v=10),
+        add_tube("Cap_Drip2", col, m["honey"], [tip + Vector((-s * 0.05, -0.08, -0.03)), d2_end], [0.040, 0.024], segs=12),
+        add_sphere("Cap_Drop2", col, m["honey"], d2_end, (0.038, 0.038, 0.046), u=12, v=8),
+    ], "DipperHoneyCap")
+    cur_bak = bpy.context.scene.cursor.location.copy()
+    bpy.context.scene.cursor.location = tip
+    bpy.ops.object.select_all(action="DESELECT"); cap.select_set(True)
+    bpy.context.view_layer.objects.active = cap
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    bpy.context.scene.cursor.location = cur_bak
+    return parts, cap, tip
+
+
+def _add_shield(col, m: dict, hand_pos: Vector) -> list:
+    import bmesh
+    piv, srot, parts = hand_pos + Vector((0.02, -0.16, 0.04)), Euler((0.08, -0.12, 0.36), "XYZ").to_matrix(), []
+    def place(o, loc=(0, 0, 0), rot=(0, 0, 0)):
+        o.location = piv + srot @ Vector(loc)
+        o.rotation_euler = (srot @ Euler(rot, "XYZ").to_matrix()).to_euler("XYZ")
+        parts.append(o)
+    outline = [(0, 0.42), (0.30, 0.32), (0.32, 0.06), (0.22, -0.23), (0, -0.42), (-0.22, -0.23), (-0.32, 0.06), (-0.30, 0.32)]
+    # Exact heater-shaped extruded solid backplate (never pokes outside rim!)
+    bm = bmesh.new()
+    vf = [bm.verts.new((x, -0.036, z)) for x, z in outline]
+    vb = [bm.verts.new((x, 0.036, z)) for x, z in outline]
+    bm.faces.new(vf); bm.faces.new(list(reversed(vb)))
+    n = len(outline)
+    for i in range(n): bm.faces.new((vf[i], vf[(i + 1) % n], vb[(i + 1) % n], vb[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    pmesh = bpy.data.meshes.new("Shield_Plate"); bm.to_mesh(pmesh); bm.free()
+    plate = bpy.data.objects.new("Shield_Plate", pmesh); plate.data.materials.append(m["gold_trim"])
+    for p in plate.data.polygons: p.use_smooth = True
+    col.objects.link(plate); place(plate)
+    rim_pts = [(x, -0.038, z) for x, z in outline] + [(outline[0][0], -0.038, outline[0][1])]
+    place(add_tube("Shield_Rim", col, m["gold_trim"], rim_pts, [0.044] * len(rim_pts), segs=16, cap_ends=False))
+    for ri in range(-2, 3):
+        for ci in range(-2, 3):
+            cx, cz = ci * 0.145 + (0.072 if ri % 2 else 0.0), ri * 0.136
+            if abs(cx) > 0.22 or cz > 0.26 or cz < -0.28: continue
+            place(add_cyl(f"Hex_{ri}_{ci}", col, m["hex_bright"] if (r_i := ri + ci) % 2 == 0 else m["hex_deep"], r1=0.076, r2=0.070, depth=0.056, segs=6), loc=(cx, -0.046, cz), rot=(math.pi * 0.5, 0, 0))
+    d_end = (0.21, -0.08, -0.34)
+    place(add_tube("Shield_Drip", col, m["honey"], [(0.21, -0.06, -0.08), (0.21, -0.08, -0.21), d_end], [0.040, 0.025, 0.022], segs=12))
+    place(add_sphere("Shield_Drop", col, m["honey"], d_end, (0.042, 0.042, 0.048), u=12, v=8))
+    return parts
+
+
+def _weight_core_mesh(core: bpy.types.Object, a: dict):
+    vgs = {n: core.vertex_groups.get(n) or core.vertex_groups.new(name=n) for n in ("Body", "Head", "Antenna_R", "Antenna_L", "Abdomen", "Arm_R", "Arm_L")}
+    half_w = max(0.35, (a["xmax"] - a["xmin"]) * 0.5)
+    for v in core.data.vertices:
+        x, y, z = v.co.x, v.co.y, v.co.z
+        w_head = max(0.0, min(1.0, (z - (a["neck_z"] - 0.08)) / 0.16))
+        w_ant = max(0.0, min(1.0, (z - a["head_top_z"]) / 0.12))
+        w_ar, w_al = (w_ant if x < 0.0 else 0.0), (w_ant if x >= 0.0 else 0.0)
+        w_ho = w_head * (1.0 - w_ant)
+        w_az = max(0.0, min(1.0, (abs(x) - half_w * 0.48) / (half_w * 0.24))) * (1.0 - w_head) * max(0.0, min(1.0, (z - (a["zmin"] + 0.16 * a["h"])) / 0.14))
+        w_armr, w_arml = (w_az if x < 0.0 else 0.0), (w_az if x >= 0.0 else 0.0)
+        w_abd = max(0.0, min(1.0, (y - 0.14) / 0.26)) * (1.0 - w_head) * (1.0 - w_az)
+        w_body = max(0.02, 1.0 - min(0.98, w_ho + w_ar + w_al + w_armr + w_arml + w_abd))
+        tot = w_body + w_ho + w_ar + w_al + w_armr + w_arml + w_abd
+        for k, val in (("Body", w_body), ("Head", w_ho), ("Antenna_R", w_ar), ("Antenna_L", w_al), ("Abdomen", w_abd), ("Arm_R", w_armr), ("Arm_L", w_arml)):
+            if val / tot > 0.01: vgs[k].add([v.index], val / tot, "REPLACE")
+
+
+def _rig_and_animate(col, rig_name: str, body_obj, wings_obj, cap_obj, tip_pos: Vector, a: dict, dipper_side: float):
+    arm_data = bpy.data.armatures.new(f"{rig_name}_ArmData")
+    arm_obj = bpy.data.objects.new(rig_name, arm_data)
+    col.objects.link(arm_obj)
+    bpy.context.view_layer.objects.active = arm_obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm_data.edit_bones
+    def b(name, head, tail, parent=None):
+        bn = eb.new(name); bn.head, bn.tail = Vector(head), Vector(tail)
+        if parent: bn.parent = eb[parent]
+    wy_hi, wy_lo = a["back_y_hi"] - 0.11, a["back_y_lo"] - 0.11
+    b("Root", (0, 0, 0), (0, 0, 0.24))
+    b("Body", (0, 0.04, a["neck_z"] - 0.42), (0, 0.04, a["neck_z"] - 0.05), "Root")
+    b("Head", (0, -0.02, a["neck_z"]), (0, -0.02, a["head_top_z"]), "Body")
+    b("Antenna_R", (-0.16, -0.04, a["head_top_z"] + 0.05), (-0.36, 0.0, a["zmax"]), "Head")
+    b("Antenna_L", (0.16, -0.04, a["head_top_z"] + 0.05), (0.36, 0.0, a["zmax"]), "Head")
+    b("Abdomen", (0, 0.14, a["neck_z"] - 0.42), a["abd_tail"], "Body")
+    b("Wing_Upper_R", (-0.16, wy_hi, a["wing_z_hi"]), (-1.10, wy_hi + 0.48, a["wing_z_hi"] + 0.56), "Body")
+    b("Wing_Upper_L", (0.16, wy_hi, a["wing_z_hi"]), (1.10, wy_hi + 0.48, a["wing_z_hi"] + 0.56), "Body")
+    b("Wing_Lower_R", (-0.16, wy_lo, a["wing_z_lo"]), (-0.82, wy_lo + 0.46, a["wing_z_lo"] + 0.14), "Body")
+    b("Wing_Lower_L", (0.16, wy_lo, a["wing_z_lo"]), (0.82, wy_lo + 0.46, a["wing_z_lo"] + 0.14), "Body")
+    b("Arm_R", (-0.34, 0.02, a["neck_z"] - 0.14), a["hand_r"], "Body")
+    b("Arm_L", (0.34, 0.02, a["neck_z"] - 0.14), a["hand_l"], "Body")
+    b("DipperTip", tip_pos, tip_pos + Vector((0, 0, 0.25)), "Arm_L" if dipper_side > 0 else "Arm_R")
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    for obj in (body_obj, wings_obj):
+        obj.parent = arm_obj
+        mod = obj.modifiers.new("Armature", "ARMATURE"); mod.object = arm_obj
+    wm = cap_obj.matrix_world.copy()
+    cap_obj.parent, cap_obj.parent_type, cap_obj.parent_bone = arm_obj, "BONE", "DipperTip"
+    pb_tip = arm_obj.pose.bones["DipperTip"]
+    bm = (arm_obj.matrix_world @ pb_tip.matrix).copy()
+    bm.translation = bm @ Vector((0, pb_tip.length, 0))
+    cap_obj.matrix_parent_inverse, cap_obj.matrix_world = bm.inverted(), wm
+
+    sc = bpy.context.scene
+    sc.render.fps, sc.frame_start, sc.frame_end = 30, 1, 60
+    arm_obj.animation_data_create()
+    arm_obj.animation_data.action = bpy.data.actions.new(f"{rig_name}_HoverIdle")
+    pb = arm_obj.pose.bones
+    for bone in pb: bone.rotation_mode = "XYZ"
+    for f in range(1, 62):
+        t = (f - 1) / 60.0
+        w1, w2, wf = 2 * math.pi * t, 4 * math.pi * t, 16 * math.pi * t
+        pb["Body"].location = (0, 0, 0.075 * math.sin(w1))
+        pb["Body"].rotation_euler = (0.04 * math.cos(w1), 0.03 * math.sin(w1), 0.03 * math.sin(w1))
+        pb["Body"].keyframe_insert("location", frame=f); pb["Body"].keyframe_insert("rotation_euler", frame=f)
+        pb["Head"].rotation_euler = (-0.04 * math.sin(w1), 0.04 * math.cos(w1), 0.04 * math.sin(w1))
+        pb["Head"].keyframe_insert("rotation_euler", frame=f)
+        pb["Abdomen"].rotation_euler = (0.08 * math.sin(w1 - 0.5), 0, 0)
+        pb["Abdomen"].keyframe_insert("rotation_euler", frame=f)
+        fu, fl = 0.52 * math.sin(wf), 0.42 * math.sin(wf - 0.4)
+        for n, rx, rz in (("Wing_Upper_R", fu, 0.16 * math.sin(wf)), ("Wing_Upper_L", fu, -0.16 * math.sin(wf)),
+                          ("Wing_Lower_R", fl, 0.12 * math.sin(wf - 0.4)), ("Wing_Lower_L", fl, -0.12 * math.sin(wf - 0.4))):
+            pb[n].rotation_euler = (rx, 0, rz); pb[n].keyframe_insert("rotation_euler", frame=f)
+        pb["Antenna_R"].rotation_euler = (0.14 * math.sin(w2), 0.06 * math.cos(w1), 0.07 * math.sin(w2))
+        pb["Antenna_L"].rotation_euler = (0.14 * math.sin(w2 + 0.6), -0.06 * math.cos(w1), -0.07 * math.sin(w2 + 0.6))
+        pb["Antenna_R"].keyframe_insert("rotation_euler", frame=f); pb["Antenna_L"].keyframe_insert("rotation_euler", frame=f)
+        pb["Arm_R"].rotation_euler = (0.07 * math.sin(w1), 0, 0.04 * math.cos(w1))
+        pb["Arm_L"].rotation_euler = (-0.07 * math.sin(w1), 0, -0.04 * math.cos(w1))
+        pb["Arm_R"].keyframe_insert("rotation_euler", frame=f); pb["Arm_L"].keyframe_insert("rotation_euler", frame=f)
+    sc.frame_set(1)
+
+
+def build_subway_bee(kind: str, core_glb: str, front_png: str, side_png: str, back_png: str,
+                     out_blend: str, out_glb: str, render_dir: str, yaw_deg: float = 0.0, bake_size: int = 2048) -> dict:
+    _clear_scene_safely()
+    is_warrior = kind == "warrior"
+    col, studio_col = bpy.data.collections.new("SubwayBee"), bpy.data.collections.new("Studio")
+    bpy.context.scene.collection.children.link(col); bpy.context.scene.collection.children.link(studio_col)
+
+    core = _import_core_normalized(core_glb, col, "Warrior_Core" if is_warrior else "Brawler_Core", yaw_deg=yaw_deg)
+    topo_info = remesh_and_unwrap_core(core, target_faces=9000)
+    build_triplanar_ao_pbr_material(core, front_png, side_png, back_png, "WarriorBee" if is_warrior else "BrawlerBee", size=bake_size, asym_gloves=not is_warrior)
+    a = _detect_anchors(core)
+    _weight_core_mesh(core, a)
+
+    pm = _make_prop_mats()
+    wy_hi, wy_lo = a["back_y_hi"] - 0.11, a["back_y_lo"] - 0.11
+    # Sweep wings heroically BACKWARD (+Y) instead of forward across the cheeks!
+    wing_objs = {
+        "Wing_Upper_R": [add_smooth_veined_wing("WU_R", col, pm["wing"], (-0.16, wy_hi, a["wing_z_hi"]), (1.16, 0.44, -0.58), 1.38, 0.60, -1)],
+        "Wing_Upper_L": [add_smooth_veined_wing("WU_L", col, pm["wing"], (0.16, wy_hi, a["wing_z_hi"]), (1.16, -0.44, 0.58), 1.38, 0.60, 1)],
+        "Wing_Lower_R": [add_smooth_veined_wing("WL_R", col, pm["wing"], (-0.16, wy_lo, a["wing_z_lo"]), (1.10, 0.12, -0.66), 0.96, 0.42, -1)],
+        "Wing_Lower_L": [add_smooth_veined_wing("WL_L", col, pm["wing"], (0.16, wy_lo, a["wing_z_lo"]), (1.10, -0.12, 0.66), 0.96, 0.42, 1)],
+    }
+    for bname, objs in wing_objs.items(): add_bone_weighted_group(objs, bname)
+    wings_obj = join_objects([o for v in wing_objs.values() for o in v], "Bee_Wings")
+
+    body_parts = [core]
+    if is_warrior:
+        shield = _add_shield(col, pm, a["hand_r"]); add_bone_weighted_group(shield, "Arm_R"); body_parts.extend(shield)
+        dp, cap_obj, tip_pos = _add_dipper(col, pm, a["hand_l"], 1.0); add_bone_weighted_group(dp, "Arm_L"); body_parts.extend(dp)
+    else:
+        dp, cap_obj, tip_pos = _add_dipper(col, pm, a["hand_r"], -1.0); add_bone_weighted_group(dp, "Arm_R"); body_parts.extend(dp)
+
+    body_obj = join_objects(body_parts, "Bee_Body")
+    _rig_and_animate(col, "WarriorBee_Rig" if is_warrior else "BrawlerBee_Rig", body_obj, wings_obj, cap_obj, tip_pos, a, 1.0 if is_warrior else -1.0)
+
+    bpy.ops.file.pack_all()
+    os.makedirs(os.path.dirname(out_blend), exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=out_blend)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in col.objects: o.select_set(True)
+    exp_kw = dict(filepath=out_glb, export_format="GLB", use_selection=True, export_yup=True, export_animations=True, export_skins=True, export_materials="EXPORT")
+    try: bpy.ops.export_scene.gltf(**exp_kw, export_image_format="WEBP")
+    except TypeError: bpy.ops.export_scene.gltf(**exp_kw)
+
+    os.makedirs(render_dir, exist_ok=True)
+    cam, sc = studio.setup_studio(studio_col), bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y = 768, 768
+    target, renders = Vector((0.0, 0.0, 1.08)), {}
+    for vname, loc in {"hero": (1.95 if is_warrior else -1.95, -4.8, 1.48), "front": (0.0, -5.2, 1.18), "side": (5.2, 0.0, 1.18), "back": (0.0, 5.2, 1.25)}.items():
+        cam.location = Vector(loc)
+        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        rp = os.path.join(render_dir, f"{kind}_{vname}.png")
+        sc.render.filepath = rp; bpy.ops.render.render(write_still=True); renders[vname] = rp
+
+    return {"kind": kind, "topo": topo_info, "polys": len(body_obj.data.polygons), "glb_kb": round(os.path.getsize(out_glb) / 1024.0, 1), "renders": renders}
