@@ -139,6 +139,23 @@ export class BotPlayerController implements IPlayerController {
       };
     }
 
+    // Priority 2.5: Scoop nearby collectible nectar drops!
+    const nearDrop = snapshot.nectarDrops.find((d) => dist(me.pos, d.pos) < 8.5);
+    if (nearDrop && me.carriedPollen < me.maxCarry) {
+      const move = this.steerToward(me.pos, nearDrop.pos);
+      return {
+        moveForward: move.fwd * this.profile.speedScale,
+        moveRight: 0,
+        moveUp: move.up * this.profile.speedScale,
+        turbo: true,
+        landPressed: false,
+        stingPressed: false,
+        returnHomePressed: false,
+        cameraYaw: move.yaw,
+        aimPitch: 0,
+      };
+    }
+
     // Priority 3: Harvest best-value available flower
     const flower = this.pickFlower(me.pos, snapshot.flowers);
     if (flower) {
@@ -188,8 +205,14 @@ export class BotPlayerController implements IPlayerController {
     let bestScore = -Infinity;
     for (const f of flowers) {
       if (f.pollen < 5) continue;
+      // Avoid snapping Snaptrap Venus on Normal/Hard
+      if (f.kind === 'carnivore' && this.profile.defend && f.trapPhase && f.trapPhase !== 'open') {
+        continue;
+      }
       const d = dist(pos, f.pos);
-      const score = f.pointsPerPollen * 18 - d * 0.9;
+      const bonusBoost =
+        f.kind === 'rainbow' ? 22 : f.kind === 'magnet' || f.kind === 'shield' ? 14 : 0;
+      const score = f.pointsPerPollen * 18 + bonusBoost - d * 0.9;
       if (score > bestScore) {
         bestScore = score;
         best = f;

@@ -6,8 +6,18 @@ export interface Vec3 {
 
 export type TeamSide = 'left' | 'right';
 export type MatchPhase = 'waiting' | 'countdown' | 'playing' | 'finished';
-export type FlowerKind = 'daisy' | 'lavender' | 'poppy' | 'sunflower';
+export type FlowerKind =
+  | 'daisy'
+  | 'lavender'
+  | 'poppy'
+  | 'sunflower'
+  | 'rainbow'
+  | 'magnet'
+  | 'shield'
+  | 'carnivore';
+export type CarnivorePhase = 'open' | 'warning' | 'snap';
 export type RaiderPhase = 'approaching' | 'climbing' | 'reaching' | 'stealing' | 'stung' | 'escaped';
+export type BuffKind = 'speed' | 'magnet' | 'shield';
 
 export interface PlayerInput {
   moveForward: number; // -1..1
@@ -49,6 +59,15 @@ export interface PlayerState {
   stingCooldown: number;
   stingAnimTimer: number;
   isBot: boolean;
+  // Addictive bonus mechanics
+  comboCount: number;
+  comboMultiplier: number;
+  comboTimer: number;
+  speedBuffTimer: number;
+  magnetBuffTimer: number;
+  shieldTimer: number;
+  slowDebuffTimer: number;
+  ringBoostTimer: number;
 }
 
 export interface HiveState {
@@ -69,6 +88,25 @@ export interface FlowerState {
   pointsPerPollen: number;
   harvestRate: number;
   respawnTimer: number;
+  trapPhase?: CarnivorePhase;
+  trapTimer?: number;
+}
+
+export interface NectarDropState {
+  id: string;
+  pos: Vec3;
+  pollen: number;
+  value: number;
+  ttl: number;
+  colorHex: number;
+}
+
+export interface BoostRingState {
+  id: string;
+  pos: Vec3;
+  yaw: number;
+  cooldownLeft: number;
+  cooldownRight: number;
 }
 
 export interface RaiderState {
@@ -125,13 +163,16 @@ export interface MatchSnapshot {
   flowers: FlowerState[];
   raiders: RaiderState[];
   stingers: StingerState[];
+  nectarDrops: NectarDropState[];
+  boostRings: BoostRingState[];
+  isFrenzy: boolean;
   summary: MatchSummary | null;
 }
 
 export type GameEvent =
   | { type: 'countdown_tick'; value: number }
   | { type: 'match_start' }
-  | { type: 'honey_banked'; side: TeamSide; amount: number; pos: Vec3 }
+  | { type: 'honey_banked'; side: TeamSide; amount: number; pos: Vec3; comboMult?: number; frenzy?: boolean }
   | { type: 'sting_fired'; ownerId: string; side: TeamSide; pos: Vec3 }
   | { type: 'raider_spawn'; targetSide: TeamSide; raiderId: string }
   | { type: 'raider_stung'; side: TeamSide; bonus: number; pos: Vec3 }
@@ -153,4 +194,10 @@ export type GameEvent =
       pos: Vec3;
     }
   | { type: 'home_boost_activated'; side: TeamSide; pos: Vec3 }
+  | { type: 'buff_activated'; side: TeamSide; buff: BuffKind; durationSec: number; pos: Vec3 }
+  | { type: 'carnivore_snapped'; side: TeamSide; blocked: boolean; droppedPollen: number; pos: Vec3 }
+  | { type: 'shield_blocked'; side: TeamSide; pos: Vec3 }
+  | { type: 'nectar_orb_picked'; side: TeamSide; pollen: number; pos: Vec3 }
+  | { type: 'boost_ring_passed'; side: TeamSide; ringId: string; pos: Vec3 }
+  | { type: 'frenzy_started' }
   | { type: 'match_end'; summary: MatchSummary };

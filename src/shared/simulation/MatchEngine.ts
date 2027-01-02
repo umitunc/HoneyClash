@@ -7,6 +7,7 @@ import {
 } from '../config/gameConfig.js';
 import { dist } from '../domain/math.js';
 import type {
+  BoostRingState,
   FlowerState,
   GameEvent,
   HiveState,
@@ -14,12 +15,14 @@ import type {
   MatchPhase,
   MatchSnapshot,
   MatchSummary,
+  NectarDropState,
   PlayerInput,
   PlayerState,
   RaiderState,
   StingerState,
   TeamSide,
 } from '../domain/types.js';
+import { ArenaBonusSystem, incrementCombo } from './ArenaBonusSystem.js';
 import { CombatSystem } from './CombatSystem.js';
 import { FlightPhysics } from './FlightPhysics.js';
 import { FlowerSystem } from './FlowerSystem.js';
@@ -38,17 +41,21 @@ export class MatchEngine {
   private readonly flowerSystem = new FlowerSystem();
   readonly raiderSystem = new RaiderSystem();
   private readonly combat = new CombatSystem();
+  private readonly bonusSystem = new ArenaBonusSystem();
 
   private phase: MatchPhase = 'countdown';
   private tickCount = 0;
   private countdownRemaining: number = GAMEPLAY_CONSTANTS.countdownSec;
   private lastCountdownInt = 4;
   private timeRemaining: number;
+  private isFrenzy = false;
   private players: [PlayerState, PlayerState];
   private hives: [HiveState, HiveState];
   private flowers: FlowerState[];
   private raiders: RaiderState[] = [];
   private stingers: StingerState[] = [];
+  private nectarDrops: NectarDropState[] = [];
+  private boostRings: BoostRingState[];
   private summary: MatchSummary | null = null;
   private eventQueue: GameEvent[] = [];
 
@@ -58,6 +65,7 @@ export class MatchEngine {
     this.players = [this.createPlayer(left), this.createPlayer(right)];
     this.hives = [this.createHive('left'), this.createHive('right')];
     this.flowers = this.flowerSystem.createInitialFlowers();
+    this.boostRings = this.bonusSystem.createInitialRings();
   }
 
   getPhase(): MatchPhase {
@@ -88,8 +96,17 @@ export class MatchEngine {
 
     this.timeRemaining = Math.max(0, this.timeRemaining - dt);
 
-    // 1. Flight & Sting launch
+    if (!this.isFrenzy && this.timeRemaining <= GAMEPLAY_CONSTANTS.frenzyThresholdSec) {
+      this.isFrenzy = true;
+      this.emit({ type: 'frenzy_started' });
+    }
+
+    const onDrop = (pos: { x: number; y: number; z: number }, pollen: number, value: number, count: number) =>
+      this.bonusSystem.spawnNectarDrops(this.nectarDrops, pos, pollen, value, count);
+
+    // 1. Timers, Flight & Sting launch
     for (let i = 0; i < 2; i++) {
+      this.bonusSystem.updatePlayerTimers(this.players[i], dt);
       this.flight.updatePlayer(this.players[i], inputs[i], this.flowers, dt, (e) =>
         this.emit(e),
       );
@@ -100,27 +117,41 @@ export class MatchEngine {
         (e) => this.emit(e),
         this.raiders,
         this.players[1 - i],
+        onDrop,
       );
     }
 
-    // 2. Flower pollen harvest & regeneration
-    this.flowerSystem.update(this.flowers, this.players, dt);
+    // 2. Flower pollen harvest, bonus buffs, Snaptrap Venus & regeneration
+    this.flowerSystem.update(this.flowers, this.players, dt, {
+      isFrenzy: this.isFrenzy,
+      emit: (e) => this.emit(e),
+      onCarnivoreDrop: (pos, pollen, value) => onDrop(pos, pollen, value, 1),
+    });
 
-    // 3. Hive banking & health regeneration at own hive
+    // 3. Collectible nectar orbs & Breeze Boost Rings
+    this.bonusSystem.updateDrops(this.nectarDrops, this.players, dt, (e) => this.emit(e));
+    this.bonusSystem.updateRings(this.boostRings, this.players, dt, (e) => this.emit(e));
+
+    // 4. Hive banking & health regeneration at own hive
     for (let i = 0; i < 2; i++) {
       this.tryBankPollen(this.players[i], this.hives[i], dt);
     }
 
-    // 4. Hive raiders climbing & stealing
+    // 5. Hive raiders climbing & stealing
     this.raiderSystem.update(
       this.raiders,
       this.hives,
       this.config.raiderIntervalSec,
       dt,
-      (e) => this.emit(e),
+      (e) => {
+        if (e.type === 'raider_stung') {
+          incrementCombo(this.players[e.side === 'left' ? 0 : 1]);
+        }
+        this.emit(e);
+      },
     );
 
-    // 5. Stinger projectiles & collisions
+    // 6. Stinger projectiles & collisions
     this.combat.updateStingers(
       this.stingers,
       this.players,
@@ -128,14 +159,23 @@ export class MatchEngine {
       this.raiders,
       this.raiderSystem,
       dt,
-      (e) => this.emit(e),
+      (e) => {
+        if (e.type === 'raider_stung') {
+          incrementCombo(this.players[e.side === 'left' ? 0 : 1]);
+        } else if (e.type === 'bee_stung') {
+          incrementCombo(this.players[e.attackerSide === 'left' ? 0 : 1]);
+        } else if (e.type === 'bee_killed') {
+          incrementCombo(this.players[e.killerSide === 'left' ? 0 : 1]);
+        }
+        this.emit(e);
+      },
+      onDrop,
     );
 
-    // 6. Sync live hive scores
+    // 7. Sync live hive scores
     this.players[0].honeyScore = Math.round(this.hives[0].honeyStored);
     this.players[1].honeyScore = Math.round(this.hives[1].honeyStored);
 
-    // 7. Check match end
     if (this.timeRemaining <= 0) {
       this.finishMatch();
     }
@@ -151,37 +191,20 @@ export class MatchEngine {
       timeRemaining: this.timeRemaining,
       durationSec: this.config.durationSec,
       players: [
-        {
-          ...this.players[0],
-          pos: { ...this.players[0].pos },
-          vel: { ...this.players[0].vel },
-        },
-        {
-          ...this.players[1],
-          pos: { ...this.players[1].pos },
-          vel: { ...this.players[1].vel },
-        },
+        { ...this.players[0], pos: { ...this.players[0].pos }, vel: { ...this.players[0].vel } },
+        { ...this.players[1], pos: { ...this.players[1].pos }, vel: { ...this.players[1].vel } },
       ],
-      hives: [
-        { ...this.hives[0] },
-        { ...this.hives[1] },
-      ],
+      hives: [{ ...this.hives[0] }, { ...this.hives[1] }],
       flowers: this.flowers.map((f) => ({ ...f, pos: { ...f.pos } })),
-      raiders: this.raiders.map((r) => ({
-        ...r,
-        pos: { ...r.pos },
-        handPos: { ...r.handPos },
-      })),
-      stingers: this.stingers.map((s) => ({
-        ...s,
-        pos: { ...s.pos },
-        vel: { ...s.vel },
-      })),
+      raiders: this.raiders.map((r) => ({ ...r, pos: { ...r.pos }, handPos: { ...r.handPos } })),
+      stingers: this.stingers.map((s) => ({ ...s, pos: { ...s.pos }, vel: { ...s.vel } })),
+      nectarDrops: this.nectarDrops.map((d) => ({ ...d, pos: { ...d.pos } })),
+      boostRings: this.boostRings.map((r) => ({ ...r, pos: { ...r.pos } })),
+      isFrenzy: this.isFrenzy,
       summary: this.summary,
     };
   }
 
-  /** Helper used by tests/debug to trigger an immediate raid. */
   spawnRaiderNow(side: TeamSide): RaiderState {
     const r = this.raiderSystem.forceSpawn(this.raiders, side);
     this.emit({ type: 'raider_spawn', targetSide: side, raiderId: r.id });
@@ -195,7 +218,9 @@ export class MatchEngine {
         player.hp = Math.min(player.maxHp, player.hp + GAMEPLAY_CONSTANTS.hiveHealPerSec * dt);
       }
       if (player.carriedPollen >= 1) {
-        const gained = Math.round(player.carriedValue);
+        const comboMult = player.comboMultiplier;
+        const frenzyMult = this.isFrenzy ? GAMEPLAY_CONSTANTS.frenzyBankMul : 1.0;
+        const gained = Math.round(player.carriedValue * comboMult * frenzyMult);
         hive.honeyStored += gained;
         player.carriedPollen = 0;
         player.carriedValue = 0;
@@ -205,6 +230,8 @@ export class MatchEngine {
           side: player.side,
           amount: gained,
           pos: { ...hive.hivePos },
+          comboMult,
+          frenzy: this.isFrenzy,
         });
       }
     }
@@ -219,7 +246,6 @@ export class MatchEngine {
       this.hives[i].honeyStored += leftoverBonus;
       this.players[i].honeyScore = Math.round(this.hives[i].honeyStored);
     }
-
     const leftScore = this.players[0].honeyScore;
     const rightScore = this.players[1].honeyScore;
     const winner: TeamSide | 'draw' =
@@ -274,6 +300,14 @@ export class MatchEngine {
       stingCooldown: 0,
       stingAnimTimer: 0,
       isBot: Boolean(seed.isBot),
+      comboCount: 0,
+      comboMultiplier: 1.0,
+      comboTimer: 0,
+      speedBuffTimer: 0,
+      magnetBuffTimer: 0,
+      shieldTimer: 0,
+      slowDebuffTimer: 0,
+      ringBoostTimer: 0,
     };
   }
 

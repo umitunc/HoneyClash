@@ -20,9 +20,11 @@ export const HIVE_POSITIONS: Record<TeamSide, Vec3> = {
 };
 
 export const SPAWN_CONFIG: Record<TeamSide, { pos: Vec3; yaw: number }> = {
-  left: { pos: { x: -13.5, y: 4.8, z: 3.6 }, yaw: -1.15 },  // clear meadow sightline facing +X/-Z
-  right: { pos: { x: 13.5, y: 4.8, z: 3.6 }, yaw: 1.15 },   // clear meadow sightline facing -X/-Z
+  left: { pos: { x: -13.5, y: 4.8, z: 3.6 }, yaw: -1.15 },
+  right: { pos: { x: 13.5, y: 4.8, z: 3.6 }, yaw: 1.15 },
 };
+
+export const COMBO_MULTIPLIERS = [1.0, 1.2, 1.4, 1.65, 1.9, 2.2, 2.5] as const;
 
 export const GAMEPLAY_CONSTANTS = {
   defaultDurationSec: 60,
@@ -65,7 +67,7 @@ export const GAMEPLAY_CONSTANTS = {
   hiveBankHealHp: 20,
   hiveHealPerSec: 25,
   beeStunSec: 1.1,
-  beeStingDropPollen: 15,
+  beeStingDropPollen: 10,
 
   raiderFirstDelaySec: 9.5,
   raiderIntervalSec: 13.5,
@@ -78,6 +80,33 @@ export const GAMEPLAY_CONSTANTS = {
   raiderHandHitRadius: 1.9,
   raiderHomingRadius: 3.6,
   raiderDefenseBonus: 15,
+
+  // Bonus flowers, combo chain, drops, rings & Golden Frenzy
+  comboTimeoutSec: 8.0,
+  speedBuffDurationSec: 6.0,
+  speedBuffMul: 1.35,
+  magnetBuffDurationSec: 7.0,
+  magnetHarvestMul: 2.1,
+  magnetOrbMul: 2.6,
+  shieldDurationSec: 8.0,
+  shieldHealHp: 40,
+  carnivoreOpenSec: 4.6,
+  carnivoreWarningSec: 1.2,
+  carnivoreSnapSec: 1.3,
+  carnivoreSlowSec: 3.2,
+  carnivoreSlowMul: 0.62,
+  carnivoreDropPollen: 14,
+  nectarDropTtlSec: 14.0,
+  nectarPickupRadius: 2.4,
+  nectarOverflowMul: 1.25,
+  ringPassRadius: 2.2,
+  ringCooldownSec: 5.5,
+  ringBoostSec: 1.6,
+  ringBoostMul: 1.4,
+  ringHomeCharge: 18,
+  frenzyThresholdSec: 15.0,
+  frenzyHarvestMul: 1.45,
+  frenzyBankMul: 1.35,
 
   leftoverPollenCarryBonus: 0.5,
 } as const;

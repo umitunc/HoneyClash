@@ -56,7 +56,7 @@ export const SUPPORTED_LOCALES: readonly LocaleOption[] = [
 ];
 
 const STORAGE_KEY = 'honeyclash_locale';
-const DICTIONARIES: Record<Locale, Record<TranslationKey, string>> = {
+const DICTIONARIES: Record<Locale, Partial<Record<TranslationKey, string>>> = {
   en, tr, de, ru, ar,
   es, fr, pt, zh, ja,
   ko, hi, it, nl, pl,
@@ -91,7 +91,9 @@ export class I18nService {
   }
 
   getDefaultNames(): readonly string[] {
-    return SUPPORTED_LOCALES.map((item) => DICTIONARIES[item.code]['lobby.defaultName']);
+    return SUPPORTED_LOCALES.map(
+      (item) => DICTIONARIES[item.code]['lobby.defaultName'] ?? en['lobby.defaultName'],
+    );
   }
 
   setLocale(next: Locale): void {
@@ -111,7 +113,7 @@ export class I18nService {
   }
 
   t(key: TranslationKey, params?: Record<string, string | number>): string {
-    const raw = DICTIONARIES[this.locale][key] ?? DICTIONARIES.en[key] ?? key;
+    const raw = DICTIONARIES[this.locale][key] ?? en[key] ?? key;
     if (!params) return raw;
     return raw.replace(/\{(\w+)\}/g, (_, k: string) =>
       k in params ? String(params[k]) : `{${k}}`,

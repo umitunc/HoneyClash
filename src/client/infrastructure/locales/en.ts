@@ -117,6 +117,18 @@ export const en = {
   'toast.beeKilledByMe': 'Opponent Eliminated! (-{hp} HP)',
   'toast.beeKilledMe': 'Dizzy! You will recover in a few seconds...',
   'toast.homeBoost': 'TURBO RETURN TO HIVE!',
+  'toast.buffSpeed': 'RAINBOW RUSH! +35% Speed!',
+  'toast.buffMagnet': 'NECTAR MAGNET! 2x Harvest Range!',
+  'toast.buffShield': 'ROYAL SHIELD! +40 HP & Block!',
+  'toast.shieldBlocked': 'Royal Shield blocked the hit!',
+  'toast.carnivoreSnapped': 'SNAP! Sticky sap slowed you down!',
+  'toast.ringBoost': 'BREEZE RING! Combo & Speed Up!',
+  'toast.frenzyStarted': 'GOLDEN FRENZY! Bonus Honey & Speed!',
+  'hud.frenzy': 'FRENZY x1.35',
+  'hud.buffSpeed': 'RUSH',
+  'hud.buffMagnet': 'MAGNET',
+  'hud.buffShield': 'SHIELD',
+  'hud.debuffSlow': 'STICKY',
 
   // Results
   'result.kicker': 'DUEL COMPLETE',

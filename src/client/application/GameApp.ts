@@ -345,6 +345,48 @@ export class GameApp {
           });
         }
         break;
+      case 'buff_activated':
+        if (evt.side === this.localSide) {
+          this.audio.playPollenFull();
+          const key =
+            evt.buff === 'speed'
+              ? 'toast.buffSpeed'
+              : evt.buff === 'magnet'
+                ? 'toast.buffMagnet'
+                : 'toast.buffShield';
+          this.ui.pushToast(i18n.t(key), { variant: 'gold', icon: 'auto_awesome' });
+        }
+        break;
+      case 'carnivore_snapped':
+        if (evt.side === this.localSide) {
+          this.audio.playBeeStung(false);
+          this.ui.pushToast(
+            i18n.t(evt.blocked ? 'toast.shieldBlocked' : 'toast.carnivoreSnapped'),
+            { variant: evt.blocked ? 'blue' : 'danger', icon: evt.blocked ? 'shield' : 'warning' },
+          );
+        }
+        break;
+      case 'shield_blocked':
+        if (evt.side === this.localSide) {
+          this.audio.playPollenFull();
+          this.ui.pushToast(i18n.t('toast.shieldBlocked'), { variant: 'blue', icon: 'shield' });
+        }
+        break;
+      case 'boost_ring_passed':
+        if (evt.side === this.localSide) {
+          this.audio.playTurboBoost();
+          this.ui.pushToast(i18n.t('toast.ringBoost'), { variant: 'blue', icon: 'air' });
+        }
+        break;
+      case 'nectar_orb_picked':
+        if (evt.side === this.localSide) {
+          this.audio.playPollenSparkle(0.95);
+        }
+        break;
+      case 'frenzy_started':
+        this.audio.playStart();
+        this.ui.pushToast(i18n.t('toast.frenzyStarted'), { variant: 'gold', icon: 'local_fire_department' });
+        break;
       case 'match_end':
         this.inMatch = false;
         this.audio.setMusicMode('lobby');

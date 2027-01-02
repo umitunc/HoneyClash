@@ -30,6 +30,10 @@ const FLOWER_ORB_COLOR: Record<FlowerKind, number> = {
   lavender: 0xc4b5fd,
   poppy: 0xfb923c,
   sunflower: 0xffd60a,
+  rainbow: 0xff8ce6,
+  magnet: 0x22d3ee,
+  shield: 0xff7ab8,
+  carnivore: 0xa855f7,
 };
 
 const ORB_POOL_SIZE = 72;

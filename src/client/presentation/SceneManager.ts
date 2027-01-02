@@ -10,12 +10,18 @@ import { FlowerSystem } from '../../shared/simulation/FlowerSystem.js';
 import type { IAssetProvider } from '../infrastructure/AssetRegistry.js';
 import { ArenaMeshFactory, type ArenaHandle } from './ArenaMeshFactory.js';
 import { BeeMeshFactory, type BeeRig } from './BeeMeshFactory.js';
+import { BoostRingsAndDropsFx } from './BoostRingsAndDropsFx.js';
 import { EffectsPool } from './EffectsPool.js';
 import { FlowerPollenGauge } from './FlowerPollenGauge.js';
 import { GrassFieldFactory, type GrassFieldHandle } from './GrassFieldFactory.js';
 import { HiveBankFx } from './HiveBankFx.js';
+import {
+  buildMeadowEnvironment,
+  type MeadowEnvironmentHandle,
+} from './MeadowEnvironmentBuilder.js';
 import { PollenHarvestFx } from './PollenHarvestFx.js';
 import { RaiderMeshFactory } from './RaiderMeshFactory.js';
+import { setupSkyAndLighting, type SkyAndLightingHandle } from './SkyAndLighting.js';
 
 export type CameraMode = 'wide' | 'wideFollow' | 'follow';
 
@@ -32,10 +38,13 @@ export class SceneManager implements IDisposable {
   private readonly hiveBankFx = new HiveBankFx();
   private readonly flowerGauge = new FlowerPollenGauge();
   private readonly pollenHarvestFx = new PollenHarvestFx();
+  private readonly bonusFx = new BoostRingsAndDropsFx();
   private lastSnapshot: MatchSnapshot | null = null;
 
   private grassHandle: GrassFieldHandle | null = null;
   private arenaHandle: ArenaHandle | null = null;
+  private skyHandle: SkyAndLightingHandle | null = null;
+  private meadowEnv: MeadowEnvironmentHandle | null = null;
   private bees: [BeeRig, BeeRig] | null = null;
   private beeNames: [string, string] = ['', ''];
 
@@ -71,12 +80,15 @@ export class SceneManager implements IDisposable {
     this.scene.background = new THREE.Color(0x52b2ff);
     this.scene.fog = null;
 
-    this.setupLighting();
+    const isMobile =
+      window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+    this.skyHandle = setupSkyAndLighting(this.scene, isMobile);
     this.scene.add(this.raiderFactory.group);
     this.scene.add(this.effects.group);
     this.scene.add(this.hiveBankFx.group);
     this.scene.add(this.flowerGauge.group);
     this.scene.add(this.pollenHarvestFx.group);
+    this.scene.add(this.bonusFx.group);
 
     this.onResize = () => {
       const aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -95,9 +107,8 @@ export class SceneManager implements IDisposable {
     const envMap = await assets.getMeadowEnvMap(this.renderer);
     if (envMap) {
       this.scene.environment = envMap;
-      this.scene.environmentIntensity = 0.42;
+      this.scene.environmentIntensity = 0.36;
     }
-    this.addSkyDome();
 
     const previewFlowers = new FlowerSystem().createInitialFlowers();
     const [grass, arena, leftBeeModel, rightBeeModel] = await Promise.all([
@@ -112,7 +123,9 @@ export class SceneManager implements IDisposable {
     this.beeFactory.setRightBeeModel(rightBeeModel);
     this.grassHandle = grass;
     this.arenaHandle = arena;
+    this.meadowEnv = buildMeadowEnvironment(isMobile);
     this.scene.add(grass.group);
+    this.scene.add(this.meadowEnv.group);
     this.scene.add(arena.group);
   }
 
@@ -133,6 +146,18 @@ export class SceneManager implements IDisposable {
       this.effects.spawnBurst(event.pos, 0xffd60a);
     } else if (event.type === 'home_boost_activated') {
       this.effects.spawnBurst(event.pos, 0x34d399);
+    } else if (event.type === 'buff_activated') {
+      const col = event.buff === 'speed' ? 0xff8ce6 : event.buff === 'magnet' ? 0x22d3ee : 0xff7ab8;
+      this.effects.spawnBurst(event.pos, col);
+    } else if (event.type === 'nectar_orb_picked') {
+      this.effects.spawnBurst(event.pos, 0xffd60a);
+    } else if (event.type === 'boost_ring_passed') {
+      this.effects.spawnBurst(event.pos, 0x7ef3ff);
+    } else if (event.type === 'shield_blocked') {
+      this.effects.spawnBurst(event.pos, 0xff9ec7);
+    } else if (event.type === 'carnivore_snapped') {
+      this.effects.spawnBurst(event.pos, event.blocked ? 0xff9ec7 : 0xa855f7);
+      this.shakeStrength = Math.max(this.shakeStrength, 0.35);
     } else if (event.type === 'sting_fired') {
       this.effects.spawnBurst(event.pos, 0xffa824);
       this.shakeStrength = Math.max(this.shakeStrength, 0.22);
@@ -196,7 +221,9 @@ export class SceneManager implements IDisposable {
     time: number,
   ): void {
     this.bindCameraHotkey();
+    this.skyHandle?.update(time);
     this.grassHandle?.update(time);
+    this.meadowEnv?.update(time);
 
     if (snapshot) {
       this.lastSnapshot = snapshot;
@@ -207,6 +234,14 @@ export class SceneManager implements IDisposable {
       this.arenaHandle?.sync(snapshot.flowers, snapshot.hives, time);
       this.raiderFactory.sync(snapshot.raiders, time);
       this.effects.sync(snapshot.stingers, dt, time);
+      this.bonusFx.group.visible = true;
+      this.bonusFx.sync(
+        snapshot.boostRings,
+        snapshot.nectarDrops,
+        snapshot.players,
+        localSide,
+        time,
+      );
       this.hiveBankFx.update(dt, time, snapshot.players);
       this.flowerGauge.group.visible = true;
       this.pollenHarvestFx.group.visible = true;
@@ -330,6 +365,7 @@ export class SceneManager implements IDisposable {
       this.hiveBankFx.update(dt, time);
       this.flowerGauge.group.visible = false;
       this.pollenHarvestFx.group.visible = false;
+      this.bonusFx.group.visible = false;
       this.pollenHarvestFx.reset();
       const af = this.getAspectFactor();
       const orbit = Math.sin(time * 0.16) * 5;
@@ -412,57 +448,18 @@ export class SceneManager implements IDisposable {
     this.beeNames = [leftName, rightName];
   }
 
-  private setupLighting(): void {
-    const hemi = new THREE.HemisphereLight(0xe6f4ff, 0x2f5e1c, 0.68);
-    this.scene.add(hemi);
-
-    const sun = new THREE.DirectionalLight(0xfff2d6, 1.65);
-    sun.position.set(-22, 34, 18);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.near = 4;
-    sun.shadow.camera.far = 88;
-    sun.shadow.camera.left = -32;
-    sun.shadow.camera.right = 32;
-    sun.shadow.camera.top = 24;
-    sun.shadow.camera.bottom = -24;
-    sun.shadow.bias = -0.0008;
-    this.scene.add(sun);
-
-    const rim = new THREE.DirectionalLight(0xffd089, 0.45);
-    rim.position.set(24, 18, -22);
-    this.scene.add(rim);
-  }
-
-  private addSkyDome(): void {
-    const skyGeo = new THREE.SphereGeometry(180, 20, 12);
-    const skyMat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      vertexShader: `varying vec3 vPos; void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `varying vec3 vPos;
-        void main() {
-          float h = clamp(normalize(vPos).y, 0.0, 1.0);
-          vec3 horizon = vec3(0.62, 0.87, 1.00);
-          vec3 mid = vec3(0.24, 0.66, 0.98);
-          vec3 zenith = vec3(0.08, 0.42, 0.92);
-          vec3 col = mix(horizon, mid, smoothstep(0.0, 0.35, h));
-          col = mix(col, zenith, smoothstep(0.35, 0.95, h));
-          gl_FragColor = vec4(col, 1.0);
-        }`,
-    });
-    this.scene.add(new THREE.Mesh(skyGeo, skyMat));
-  }
-
   dispose(): void {
     window.removeEventListener('resize', this.onResize);
+    this.skyHandle?.dispose();
     this.grassHandle?.dispose();
+    this.meadowEnv?.dispose();
     this.arenaHandle?.dispose();
     this.raiderFactory.dispose();
     this.effects.dispose();
     this.hiveBankFx.dispose();
     this.flowerGauge.dispose();
     this.pollenHarvestFx.dispose();
+    this.bonusFx.dispose();
     if (this.bees) {
       this.bees[0].dispose();
       this.bees[1].dispose();

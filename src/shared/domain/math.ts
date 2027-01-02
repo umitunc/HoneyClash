@@ -54,3 +54,20 @@ export function normalize(v: Vec3): Vec3 {
   if (len < 1e-6) return { x: 0, y: 0, z: -1 };
   return { x: v.x / len, y: v.y / len, z: v.z / len };
 }
+
+export function pointToSegmentDist(p: Vec3, a: Vec3, b: Vec3): number {
+  const abx = b.x - a.x;
+  const aby = b.y - a.y;
+  const abz = b.z - a.z;
+  const abLenSq = abx * abx + aby * aby + abz * abz;
+  if (abLenSq < 1e-8) return dist(p, a);
+  const t = clamp(
+    ((p.x - a.x) * abx + (p.y - a.y) * aby + (p.z - a.z) * abz) / abLenSq,
+    0,
+    1,
+  );
+  const cx = a.x + abx * t;
+  const cy = a.y + aby * t;
+  const cz = a.z + abz * t;
+  return Math.hypot(p.x - cx, p.y - cy, p.z - cz);
+}

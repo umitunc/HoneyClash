@@ -205,3 +205,39 @@
     font-size: 17px;
   }
 }
+
+/* Compact non-intrusive active power-up, combo & frenzy pill strip */
+.powerup-strip {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  z-index: 24;
+  pointer-events: none;
+}
+.pw-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.4px;
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  font-variant-numeric: tabular-nums;
+}
+.pw-pill.is-frenzy { background: linear-gradient(135deg, #ff5f00, #ffb703); animation: pwPulse 0.7s ease-in-out infinite alternate; }
+.pw-pill.is-combo { background: linear-gradient(135deg, #7c3aed, #ec4899); }
+.pw-pill.is-speed { background: linear-gradient(135deg, #06b6d4, #a855f7); }
+.pw-pill.is-magnet { background: linear-gradient(135deg, #0284c7, #22d3ee); }
+.pw-pill.is-shield { background: linear-gradient(135deg, #ec4899, #f59e0b); }
+.pw-pill.is-slow { background: linear-gradient(135deg, #6d28d9, #4c1d95); }
+@keyframes pwPulse { from { transform: scale(1); } to { transform: scale(1.07); } }

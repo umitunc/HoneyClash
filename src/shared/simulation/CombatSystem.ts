@@ -20,6 +20,7 @@ export class CombatSystem {
     emit: (event: GameEvent) => void,
     raiders: RaiderState[] = [],
     opponent?: PlayerState,
+    onDropPollen?: (pos: { x: number; y: number; z: number }, pollen: number, value: number, count: number) => void,
   ): void {
     if (
       !input.stingPressed ||
@@ -75,7 +76,7 @@ export class CombatSystem {
         side: player.side,
         pos: { ...tailPos },
       });
-      this.applyOpponentHit(player, opponent, dir, emit);
+      this.applyOpponentHit(player, opponent, dir, emit, onDropPollen);
       return;
     } else if (opponentAlive && distToOpponent <= GAMEPLAY_CONSTANTS.beeHomingRadius * 1.4) {
       // Soft aim-assist toward nearby opponent bee
@@ -131,6 +132,7 @@ export class CombatSystem {
     raiderSystem: RaiderSystem,
     dt: number,
     emit: (event: GameEvent) => void,
+    onDropPollen?: (pos: { x: number; y: number; z: number }, pollen: number, value: number, count: number) => void,
   ): void {
     for (let i = stingers.length - 1; i >= 0; i--) {
       const s = stingers[i];
@@ -194,7 +196,7 @@ export class CombatSystem {
         opponent.respawnTimer <= 0 &&
         pointToSegmentDist(opponent.pos, prevPos, s.pos) <= GAMEPLAY_CONSTANTS.beeHitRadius
       ) {
-        this.applyOpponentHit(shooter, opponent, normalize(s.vel), emit);
+        this.applyOpponentHit(shooter, opponent, normalize(s.vel), emit, onDropPollen);
         stingers.splice(i, 1);
       }
     }
@@ -205,7 +207,24 @@ export class CombatSystem {
     opponent: PlayerState,
     pushDir: { x: number; y: number; z: number },
     emit: (event: GameEvent) => void,
+    onDropPollen?: (pos: { x: number; y: number; z: number }, pollen: number, value: number, count: number) => void,
   ): void {
+    // Shooter loses HP on stinging an opponent unless Royal Shield absorbs self-cost!
+    const hpCost = shooter.shieldTimer > 0 ? 0 : GAMEPLAY_CONSTANTS.stingOpponentSelfHpCost;
+    if (shooter.shieldTimer > 0) shooter.shieldTimer = 0;
+
+    if (opponent.shieldTimer > 0) {
+      opponent.shieldTimer = 0;
+      opponent.vel.x = pushDir.x * 3.5;
+      opponent.vel.z = pushDir.z * 3.5;
+      emit({
+        type: 'shield_blocked',
+        side: opponent.side,
+        pos: { ...opponent.pos },
+      });
+      return;
+    }
+
     const damage = GAMEPLAY_CONSTANTS.beeStingDamage;
     opponent.hp = Math.max(0, opponent.hp - damage);
     opponent.isLanding = false;
@@ -213,8 +232,6 @@ export class CombatSystem {
     opponent.isReturningHome = false;
     opponent.targetFlowerId = null;
 
-    // Shooter loses HP on stinging an opponent (honeybee trade-off!)
-    const hpCost = GAMEPLAY_CONSTANTS.stingOpponentSelfHpCost;
     shooter.hp = Math.max(0, shooter.hp - hpCost);
     if (shooter.hp <= 0 && shooter.respawnTimer <= 0) {
       shooter.respawnTimer = GAMEPLAY_CONSTANTS.beeRespawnSec;
@@ -227,6 +244,9 @@ export class CombatSystem {
 
     if (opponent.hp <= 0) {
       const droppedPollen = Math.round(opponent.carriedPollen);
+      if (opponent.carriedPollen >= 2 && onDropPollen) {
+        onDropPollen(opponent.pos, opponent.carriedPollen * 0.8, opponent.carriedValue * 0.8, 3);
+      }
       opponent.respawnTimer = GAMEPLAY_CONSTANTS.beeRespawnSec;
       opponent.carriedPollen = 0;
       opponent.carriedValue = 0;
@@ -246,7 +266,16 @@ export class CombatSystem {
       return;
     }
 
-    // Non-lethal sting: knockback + brief stun so opponent can retaliate or heal at hive
+    // Non-lethal sting drops a collectible nectar orb + knockback!
+    const dropPollen = Math.min(opponent.carriedPollen, GAMEPLAY_CONSTANTS.beeStingDropPollen);
+    if (dropPollen >= 2 && onDropPollen) {
+      const dropVal =
+        opponent.carriedPollen > 0 ? opponent.carriedValue * (dropPollen / opponent.carriedPollen) : 0;
+      opponent.carriedPollen = Math.max(0, opponent.carriedPollen - dropPollen);
+      opponent.carriedValue = Math.max(0, opponent.carriedValue - dropVal);
+      onDropPollen(opponent.pos, dropPollen, dropVal, 1);
+    }
+
     opponent.stunTimer = Math.max(opponent.stunTimer, GAMEPLAY_CONSTANTS.beeHitStunSec);
     opponent.vel.x = pushDir.x * 6.5;
     opponent.vel.y = 2.2;

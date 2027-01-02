@@ -246,12 +246,15 @@ export class FlightPhysics {
       mz /= ml;
     }
 
-    const maxSpeed = input.turbo
-      ? GAMEPLAY_CONSTANTS.turboSpeed
-      : GAMEPLAY_CONSTANTS.baseSpeed;
-    const maxVert = input.turbo
-      ? GAMEPLAY_CONSTANTS.turboVertSpeed
-      : GAMEPLAY_CONSTANTS.baseVertSpeed;
+    const buffMul =
+      (player.speedBuffTimer > 0 ? GAMEPLAY_CONSTANTS.speedBuffMul : 1.0) *
+      (player.ringBoostTimer > 0 ? GAMEPLAY_CONSTANTS.ringBoostMul : 1.0) *
+      (player.slowDebuffTimer > 0 ? GAMEPLAY_CONSTANTS.carnivoreSlowMul : 1.0);
+    const maxSpeed =
+      (input.turbo ? GAMEPLAY_CONSTANTS.turboSpeed : GAMEPLAY_CONSTANTS.baseSpeed) * buffMul;
+    const maxVert =
+      (input.turbo ? GAMEPLAY_CONSTANTS.turboVertSpeed : GAMEPLAY_CONSTANTS.baseVertSpeed) *
+      buffMul;
     const accel = hasMoveInput
       ? input.turbo
         ? GAMEPLAY_CONSTANTS.accelTurbo

@@ -119,6 +119,18 @@ export const tr: Record<TranslationKey, string> = {
   'toast.beeKilledByMe': 'Rakip Vuruldu! (-{hp} Can)',
   'toast.beeKilledMe': 'Sersemledin! Birkaç saniye sonra devam edeceksin...',
   'toast.homeBoost': 'KOVANA TURBO DÖNÜŞ!',
+  'toast.buffSpeed': 'GÖKKUŞAĞI HIZI! +%35 Hız!',
+  'toast.buffMagnet': 'NEKTAR MIKNATISI! 2x Toplama Alanı!',
+  'toast.buffShield': 'ARI SÜTÜ KALKANI! +40 Can & Kalkan!',
+  'toast.shieldBlocked': 'Arı Sütü Kalkanı saldırıyı engelledi!',
+  'toast.carnivoreSnapped': 'KAPANKAPAN! Yapışkan öz seni yavaşlattı!',
+  'toast.ringBoost': 'RÜZGAR HALKASI! Kombo ve Hız Artışı!',
+  'toast.frenzyStarted': 'ALTIN ÇILGINLIK! Bonus Bal & Hız!',
+  'hud.frenzy': 'ÇILGINLIK x1.35',
+  'hud.buffSpeed': 'HIZ',
+  'hud.buffMagnet': 'MIKNATIS',
+  'hud.buffShield': 'KALKAN',
+  'hud.debuffSlow': 'YAVAŞ',
 
   // Results
   'result.kicker': 'DÜELLO BİTTİ',

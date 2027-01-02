@@ -1,6 +1,7 @@
 import { GAMEPLAY_CONSTANTS } from '../../shared/config/gameConfig.js';
 import type { MatchSnapshot, TeamSide } from '../../shared/domain/types.js';
 import { i18n } from '../infrastructure/i18n.js';
+import { renderPowerupHudStrip } from './PowerupHudStrip.js';
 
 const RING_RADIUS = 46;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -81,6 +82,7 @@ export function renderMatchHud(
 
   const anyAttackOnMine = snapshot.hives[localSide === 'left' ? 0 : 1].underAttack;
   el.raiderAlert.classList.toggle('hidden', !anyAttackOnMine);
+  renderPowerupHudStrip(document.getElementById('powerup-strip'), snapshot, localSide);
 
   const hpPct = Math.max(0, Math.min(100, Math.round((me.hp / me.maxHp) * 100)));
   el.hpValue.textContent =

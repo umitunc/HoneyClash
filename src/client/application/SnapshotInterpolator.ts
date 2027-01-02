@@ -40,6 +40,9 @@ export class SnapshotInterpolator {
     vis.durationSec = snap.durationSec;
     vis.hives = [{ ...snap.hives[0] }, { ...snap.hives[1] }];
     vis.flowers = snap.flowers.map((f) => ({ ...f, pos: { ...f.pos } }));
+    vis.nectarDrops = snap.nectarDrops.map((d) => ({ ...d, pos: { ...d.pos } }));
+    vis.boostRings = snap.boostRings.map((r) => ({ ...r, pos: { ...r.pos } }));
+    vis.isFrenzy = snap.isFrenzy;
     vis.summary = snap.summary;
 
     // Sync discrete non-positional state for both players without hard-snapping pos
@@ -177,6 +180,14 @@ function copyGameplayFields(dst: PlayerState, src: PlayerState): void {
   dst.stunTimer = src.stunTimer;
   dst.stingCooldown = src.stingCooldown;
   dst.stingAnimTimer = src.stingAnimTimer;
+  dst.comboCount = src.comboCount;
+  dst.comboMultiplier = src.comboMultiplier;
+  dst.comboTimer = src.comboTimer;
+  dst.speedBuffTimer = src.speedBuffTimer;
+  dst.magnetBuffTimer = src.magnetBuffTimer;
+  dst.shieldTimer = src.shieldTimer;
+  dst.slowDebuffTimer = src.slowDebuffTimer;
+  dst.ringBoostTimer = src.ringBoostTimer;
 }
 
 function copyKinematics(dst: PlayerState, src: PlayerState): void {
@@ -198,5 +209,8 @@ function cloneSnapshot(snap: MatchSnapshot): MatchSnapshot {
     flowers: snap.flowers.map((f) => ({ ...f, pos: { ...f.pos } })),
     raiders: snap.raiders.map((r) => ({ ...r, pos: { ...r.pos }, handPos: { ...r.handPos } })),
     stingers: snap.stingers.map((s) => ({ ...s, pos: { ...s.pos }, vel: { ...s.vel } })),
+    nectarDrops: snap.nectarDrops.map((d) => ({ ...d, pos: { ...d.pos } })),
+    boostRings: snap.boostRings.map((r) => ({ ...r, pos: { ...r.pos } })),
+    isFrenzy: snap.isFrenzy,
   };
 }

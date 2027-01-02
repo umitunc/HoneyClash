@@ -1,6 +1,6 @@
 import type { TranslationKey } from './en.js';
 
-export const th: Record<TranslationKey, string> = {
+export const th: Partial<Record<TranslationKey, string>> = {
   'page.title': 'HoneyClash Online — ศึกดวลรังผึ้ง 3D 1v1',
   'brand.tag': 'ศึกดวลรังผึ้ง 1v1 เรียลไทม์',
   'brand.titleMain': 'HONEYCLASH',
