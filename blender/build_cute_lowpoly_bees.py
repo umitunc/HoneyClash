@@ -52,8 +52,8 @@ def _make_mats() -> dict:
         "silver": make_mat("Mat_Silver", "#D0CCC4", rough=0.20, metal=0.88),
         "hex_bright": make_mat("Mat_HexBright", "#FFB008", rough=0.14, coat=0.95, em_c="#FF9500", em_s=0.22),
         "hex_deep": make_mat("Mat_HexDeep", "#DF6E06", rough=0.16, coat=0.9),
-        "bandana": make_mat("Mat_BandanaRed", "#E6481E", rough=0.58, sheen=0.48),
-        "bandana_dk": make_mat("Mat_BandanaDk", "#B82E0F", rough=0.60, sheen=0.40),
+        "bandana": make_mat("Mat_BandanaRed", "#D93829", rough=0.54, sheen=0.45),
+        "bandana_dk": make_mat("Mat_BandanaDk", "#A82418", rough=0.58, sheen=0.38),
         "turq": make_mat("Mat_TeamTurq", "#14B8E8", rough=0.38, coat=0.4),
         "coral": make_mat("Mat_BoxingGlove", "#F26518", rough=0.18, coat=0.88),
         "coral_dk": make_mat("Mat_BoxingDk", "#C83B12", rough=0.34, coat=0.4),
@@ -122,21 +122,37 @@ def _build_chibi_core(col, m: dict, is_warrior: bool) -> dict:
         club = add_sphere(f"AntClub_{side}", col, m["brown"], pts[-1], (0.068, 0.064, 0.066), u=18, v=12)
         groups[f"Antenna_{side}"].extend([ant, club])
 
-    # 2. Plush double-layer cream-gold fur ruff (18 pillowy smooth tufts!)
+    # 2. Metaball-fused plush cream-gold fur collar ruff + soft sculpted overlapping locks!
+    mb = bpy.data.metaballs.new("BeeRuff_MB")
+    mb.resolution = 0.085
+    mb.render_resolution = 0.085
+    mb.threshold = 0.62
     for i in range(12):
         ang = (2 * math.pi * i) / 12
-        cx, cy = math.sin(ang) * 0.38, -math.cos(ang) * 0.35 + 0.03
-        tuft = add_tube(f"RuffO_{i:02d}", col, m["fur"],
-                        [(cx * 0.72, cy * 0.72, 0.96), (cx * 1.18, cy * 1.18, 0.89),
-                         (cx * 1.44, cy * 1.44, 0.74 - 0.03 * (i % 2))],
-                        [0.095, 0.105, 0.018], segs=14)
-        groups["Body"].append(tuft)
-    for i in range(6):
-        ang = (2 * math.pi * (i + 0.5)) / 6
-        cx, cy = math.sin(ang) * 0.35, -math.cos(ang) * 0.32 + 0.03
-        tuft = add_tube(f"RuffI_{i:02d}", col, m["fur_in"],
-                        [(cx * 0.78, cy * 0.78, 1.00), (cx * 1.20, cy * 1.20, 0.91)],
-                        [0.088, 0.032], segs=12)
+        el = mb.elements.new(type="ELLIPSOID")
+        el.co = (math.sin(ang) * 0.43, -math.cos(ang) * 0.40 + 0.04, 0.90 - 0.03 * (i % 2))
+        el.radius = 0.145
+        el.size_x = 1.15
+        el.size_y = 1.15
+        el.size_z = 0.85
+    mobj = bpy.data.objects.new("BeeRuff_MBobj", mb)
+    col.objects.link(mobj)
+    bpy.context.view_layer.update()
+    rmesh = bpy.data.meshes.new_from_object(mobj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(mobj, do_unlink=True)
+    bpy.data.metaballs.remove(mb, do_unlink=True)
+    ruff_base = bpy.data.objects.new("Ruff_Fused", rmesh)
+    ruff_base.data.materials.append(m["fur"])
+    for p in ruff_base.data.polygons:
+        p.use_smooth = True
+    col.objects.link(ruff_base)
+    groups["Body"].append(ruff_base)
+    for i in range(10):
+        ang = (2 * math.pi * (i + 0.5)) / 10
+        cx, cy = math.sin(ang) * 0.44, -math.cos(ang) * 0.41 + 0.04
+        tuft = add_tube(f"RuffLock_{i:02d}", col, m["fur_in"] if i % 2 == 0 else m["fur"],
+                        [(cx * 0.86, cy * 0.86, 0.92), (cx * 1.15, cy * 1.15, 0.81), (cx * 1.24, cy * 1.24, 0.72)],
+                        [0.088, 0.078, 0.022], segs=12)
         groups["Body"].append(tuft)
 
     # 3. Smooth plump striped torso & abdomen + fuzzy-edged bee stripes texture!
@@ -240,10 +256,12 @@ def _build_warrior_gear(col, m: dict, g: dict):
                                   [0.042, 0.038, 0.026], segs=12))
     g["Head"].append(add_torus("Buckle", col, m["silver"], (-0.51, -0.18, 1.09), (0.12, 1.45, -0.22), 0.05, 0.016, 12, 8))
 
-    # Harness + golden hexagonal medallion
-    g["Body"].append(add_torus("Harness_Belt", col, m["leather"], (0, 0.06, 0.52), (0.15, 0, 0), 0.38, 0.040, 32, 12))
-    g["Body"].append(add_cyl("Chest_Hex", col, m["gold_trim"], (0, -0.37, 0.64), (1.42, 0, 0), 0.135, 0.125, 0.06, segs=6))
-    g["Body"].append(add_cyl("Chest_Core", col, m["hex_bright"], (0, -0.395, 0.64), (1.42, 0, 0), 0.09, 0.085, 0.05, segs=6))
+    # Leather X-chest harness + waist belt + golden hexagonal medallion (matches left-bee.webp!)
+    g["Body"].append(add_torus("Harness_Belt", col, m["leather"], (0, 0.06, 0.52), (0.15, 0, 0), 0.385, 0.042, 32, 12))
+    g["Body"].append(add_torus("Harness_X1", col, m["leather"], (0, 0.04, 0.68), (0.14, 0.58, 0.0), 0.415, 0.034, 30, 10))
+    g["Body"].append(add_torus("Harness_X2", col, m["leather"], (0, 0.04, 0.68), (0.14, -0.58, 0.0), 0.415, 0.034, 30, 10))
+    g["Body"].append(add_cyl("Chest_Hex", col, m["gold_trim"], (0, -0.375, 0.64), (1.42, 0, 0), 0.135, 0.125, 0.06, segs=6))
+    g["Body"].append(add_cyl("Chest_Core", col, m["hex_bright"], (0, -0.40, 0.64), (1.42, 0, 0), 0.09, 0.085, 0.05, segs=6))
 
     # Right arm (-X): smooth heater shield with 3D glowing honeycomb cells & drips
     g["Arm_R"].append(add_tube("Arm_R", col, m["brown"], [(-0.32, 0.03, 0.70), (-0.50, -0.12, 0.60), (-0.64, -0.32, 0.55)], [0.072, 0.064, 0.058], segs=14))
@@ -276,14 +294,14 @@ def _build_warrior_gear(col, m: dict, g: dict):
 
 
 def _build_brawler_gear(col, m: dict, g: dict):
-    # Faithful to right-bee.webp: plump coral-red martial-arts headband + subtle turquoise team trim!
-    g["Head"].append(add_torus("Bandana", col, m["bandana"], (0, -0.01, 1.64), (0.14, 0, 0), 0.545, 0.076, 36, 16, (1.04, 0.96, 1.22)))
-    g["Head"].append(add_torus("Bandana_Trim", col, m["turq"], (0, -0.01, 1.59), (0.16, 0, 0), 0.568, 0.020, 36, 12, (1.04, 0.96, 1.0)))
-    g["Head"].append(add_sphere("Band_Knot", col, m["bandana_dk"], (0.52, 0.22, 1.58), (0.11, 0.10, 0.10), u=18, v=12))
-    g["Head"].append(add_tube("Band_Tail1", col, m["bandana"], [(0.54, 0.24, 1.60), (0.82, 0.40, 1.74), (1.12, 0.54, 1.70)], [0.062, 0.082, 0.024], segs=14))
-    g["Head"].append(add_tube("Band_Tail2", col, m["bandana_dk"], [(0.54, 0.24, 1.55), (0.80, 0.40, 1.40), (1.06, 0.56, 1.30)], [0.058, 0.074, 0.022], segs=14))
+    # Faithful to right-bee.webp: crimson-red tied martial-arts bandana (no turquoise stripe!)
+    g["Head"].append(add_torus("Bandana", col, m["bandana"], (0, -0.01, 1.64), (0.14, 0, 0), 0.548, 0.078, 38, 16, (1.04, 0.96, 1.24)))
+    g["Head"].append(add_torus("Bandana_Fold", col, m["bandana_dk"], (0, -0.01, 1.60), (0.16, 0, 0), 0.562, 0.018, 36, 10, (1.04, 0.96, 1.0)))
+    g["Head"].append(add_sphere("Band_Knot", col, m["bandana_dk"], (0.52, 0.22, 1.58), (0.115, 0.10, 0.105), u=18, v=12))
+    g["Head"].append(add_tube("Band_Tail1", col, m["bandana"], [(0.54, 0.24, 1.60), (0.82, 0.40, 1.74), (1.12, 0.54, 1.70)], [0.064, 0.084, 0.024], segs=14))
+    g["Head"].append(add_tube("Band_Tail2", col, m["bandana_dk"], [(0.54, 0.24, 1.55), (0.80, 0.40, 1.40), (1.06, 0.56, 1.30)], [0.060, 0.076, 0.022], segs=14))
 
-    g["Body"].append(add_torus("Team_Sash", col, m["turq"], (0, 0.06, 0.52), (0.15, 0, 0), 0.39, 0.050, 32, 12))
+    g["Body"].append(add_torus("Martial_Belt", col, m["leather"], (0, 0.06, 0.52), (0.15, 0, 0), 0.39, 0.044, 32, 12))
     g["Arm_L"].append(add_tube("Arm_L", col, m["brown"], [(0.32, 0.06, 0.70), (0.54, 0.04, 0.62), (0.49, -0.22, 0.50)], [0.072, 0.064, 0.058], segs=14))
     g["Arm_L"].append(add_torus("Box_Cuff", col, m["coral_dk"], (0.49, -0.20, 0.51), (0.25, 1.35, -0.45), 0.11, 0.055, 24, 12))
     g["Arm_L"].append(add_sphere("Box_Fist", col, m["coral"], (0.36, -0.36, 0.50), (0.225, 0.205, 0.19), u=28, v=20))

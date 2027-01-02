@@ -125,7 +125,7 @@ def build_smooth_tree():
              [(0, 0.05, 4.65), (0.14, 0.62, 5.22), (0.25, 1.15, 5.75)],
              [0.27, 0.21, 0.15], segs=14)
 
-    # 3. Pillowy cloud-soft sunlit canopy (14 smooth overlapping gradient puffs!)
+    # 3. Metaball-fused cohesive billowing storybook canopy (ZERO sphere-intersection seams!)
     canopy_specs = [
         (0.05, 0.00, 8.85, 1.94), (-1.48, -0.20, 7.68, 1.56), (1.52, -0.20, 7.78, 1.52),
         (-2.40, 0.15, 6.32, 1.48), (2.42, 0.10, 6.48, 1.44), (-0.35, -1.28, 7.18, 1.50),
@@ -133,10 +133,48 @@ def build_smooth_tree():
         (0.05, 1.58, 7.98, 1.54), (0.00, -0.10, 6.45, 1.40), (-1.80, -0.88, 6.58, 1.28),
         (1.88, -0.78, 7.08, 1.26), (0.4, 0.1, 7.55, 1.45),
     ]
-    for idx, (px, py, pz, r) in enumerate(canopy_specs):
-        _add_smooth_puff(f"Tree_Canopy_{idx:02d}", col, m_canopy, (px, py, pz), r, idx * 2.1 + 0.5)
+    mb = bpy.data.metaballs.new("TreeCanopy_MB")
+    mb.resolution = 0.24
+    mb.render_resolution = 0.24
+    mb.threshold = 0.62
+    for (px, py, pz, r) in canopy_specs:
+        el = mb.elements.new(type="BALL")
+        el.co = (px, py, pz)
+        el.radius = r * 1.08
+    mb_obj = bpy.data.objects.new("TreeCanopy_MBobj", mb)
+    col.objects.link(mb_obj)
+    bpy.context.view_layer.update()
+    cmesh = bpy.data.meshes.new_from_object(mb_obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(mb_obj, do_unlink=True)
+    bpy.data.metaballs.remove(mb, do_unlink=True)
+    canopy_obj = bpy.data.objects.new("Tree_Canopy_Fused", cmesh)
+    canopy_obj.data.materials.append(m_canopy)
+    # Assign sunlit-top -> jade-bottom gradient UVs across fused canopy
+    bm_c = bmesh.new()
+    bm_c.from_mesh(canopy_obj.data)
+    uv_c = bm_c.loops.layers.uv.get("UVMap") or bm_c.loops.layers.uv.verify()
+    zs = [v.co.z for v in bm_c.verts]
+    z_min, z_max = min(zs), max(zs)
+    z_span = max(0.01, z_max - z_min)
+    for f in bm_c.faces:
+        f.smooth = True
+        for lp in f.loops:
+            co = lp.vert.co
+            uu = (math.atan2(co.y, co.x) / (2 * math.pi)) + 0.5
+            vv = max(0.02, min(0.98, (co.z - z_min) / z_span))
+            lp[uv_c].uv = (uu, vv)
+    bmesh.ops.recalc_face_normals(bm_c, faces=bm_c.faces)
+    bm_c.to_mesh(canopy_obj.data)
+    bm_c.free()
+    col.objects.link(canopy_obj)
+    sm_c = canopy_obj.modifiers.new("Smooth", "SMOOTH")
+    sm_c.factor = 0.55
+    sm_c.iterations = 4
+    bpy.context.view_layer.objects.active = canopy_obj
+    bpy.ops.object.modifier_apply(modifier=sm_c.name)
 
-    # 4. Cute smooth 5-petal spring blossoms & soft leaf sprigs on outer canopy
+    # 4. Cute smooth 5-petal spring blossoms & soft leaf sprigs snapped FLUSH onto fused canopy!
+    bpy.context.view_layer.update()
     blossom_dirs = [
         (0, Vector((-0.6, -0.82, 0.28)), True), (0, Vector((0.55, -0.78, 0.42)), False),
         (5, Vector((-0.18, -0.95, 0.22)), True), (6, Vector((0.45, -0.90, 0.18)), False),
@@ -148,24 +186,32 @@ def build_smooth_tree():
     for idx, (c_idx, dir_v, is_pink) in enumerate(blossom_dirs):
         px, py, pz, r = canopy_specs[c_idx]
         d = dir_v.normalized()
-        bp = Vector((px, py, pz)) + d * (r + 0.06)
-        rot_e = Vector((0, 0, 1)).rotation_difference(d).to_euler("XYZ")
+        probe = Vector((px, py, pz)) + d * (r + 0.5)
+        hit, loc, norm, _fi = canopy_obj.closest_point_on_mesh(probe)
+        if not hit:
+            loc, norm = Vector((px, py, pz)) + d * r, d
+        bp = loc + norm * 0.03
+        rot_e = Vector((0, 0, 1)).rotation_difference(norm).to_euler("XYZ")
         rot_m = rot_e.to_matrix()
         pm = m_blossom_pk if is_pink else m_blossom_wh
         add_sphere(f"Tree_BlC_{idx:02d}", col, m_blossom_ct, bp, (0.13, 0.13, 0.09), rot_e, u=14, v=10)
         for p in range(5):
             pa = (2 * math.pi * p) / 5
             add_sphere(f"Tree_BlP_{idx:02d}_{p}", col, pm,
-                       bp + rot_m @ Vector((math.cos(pa) * 0.21, math.sin(pa) * 0.21, -0.02)),
+                       bp + rot_m @ Vector((math.cos(pa) * 0.21, math.sin(pa) * 0.21, -0.015)),
                        (0.15, 0.14, 0.065), rot_e, u=12, v=8)
 
-    # Plump smooth accent leaf sprigs on crown silhouette
+    # Plump smooth accent leaf sprigs snapped flush on crown silhouette
     for idx, (c_idx, ang_xy, elev) in enumerate([(0, 0.6, 0.7), (0, 2.5, 0.65), (1, 2.8, 0.4), (2, 0.3, 0.45),
                                                  (3, 3.2, 0.1), (4, 0.1, 0.15), (5, -1.8, 0.2), (6, -1.1, 0.15)]):
         px, py, pz, r = canopy_specs[c_idx]
         d = Vector((math.cos(ang_xy) * math.cos(elev), math.sin(ang_xy) * math.cos(elev), math.sin(elev))).normalized()
-        lp = Vector((px, py, pz)) + d * (r - 0.04)
-        rot_e = Vector((0, 0, 1)).rotation_difference(d).to_euler("XYZ")
+        probe = Vector((px, py, pz)) + d * (r + 0.5)
+        hit, loc, norm, _fi = canopy_obj.closest_point_on_mesh(probe)
+        if not hit:
+            loc, norm = Vector((px, py, pz)) + d * r, d
+        lp = loc - norm * 0.03
+        rot_e = Vector((0, 0, 1)).rotation_difference(norm).to_euler("XYZ")
         add_sphere(f"LeafSprig_{idx}", col, m_leaf_tip, lp, (0.18, 0.12, 0.34), rot_e, u=12, v=10)
 
     # 5. Smooth glossy golden skep beehive (Hive_* prefix preserved!)
