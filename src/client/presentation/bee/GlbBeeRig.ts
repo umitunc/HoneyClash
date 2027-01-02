@@ -4,7 +4,6 @@ import type { PlayerState, TeamSide } from '../../../shared/domain/types.js';
 import type { LoadedAnimatedModel } from '../../infrastructure/AssetRegistry.js';
 import type { BeeRig } from '../BeeMeshFactory.js';
 import { createBeeDizzyFx } from './BeeDizzyFx.js';
-import { createBeeFaceExpressions } from './BeeFaceExpressions.js';
 import { createBeeOverheadHud } from './BeeOverheadHud.js';
 import { createWandPollenSweller } from './WandPollenSweller.js';
 
@@ -103,7 +102,6 @@ export function createGlbBeeRig(
   group.add(overheadHud.sprite);
 
   const wandSweller = createWandPollenSweller(cloned, side);
-  const faceExpressions = createBeeFaceExpressions(cloned);
   const abdomenBone = cloned.getObjectByName('Abdomen');
 
   let landedBlend = 0;
@@ -168,7 +166,6 @@ export function createGlbBeeRig(
 
       const pollenRatio = state.carriedPollen / Math.max(1, state.maxCarry);
       wandSweller.update(pollenRatio, dt, time);
-      faceExpressions.update(state, dt, time);
       dizzyFx.update(state, dt, time);
       overheadHud.update(state, dt, time);
     },
@@ -176,7 +173,6 @@ export function createGlbBeeRig(
       mixer.stopAllAction();
       mixer.uncacheRoot(cloned);
       wandSweller.dispose();
-      faceExpressions.dispose();
       dizzyFx.dispose();
       overheadHud.dispose();
     },
