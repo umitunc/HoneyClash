@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { FLOWER_CATALOG } from '../../shared/config/flowerCatalog.js';
 import type { FlowerKind, FlowerState } from '../../shared/domain/types.js';
+import { cloneNamedAsset, collectStandardMaterials } from './fxKitHelpers.js';
 
 export interface FlowerRig {
   group: THREE.Group;
   head: THREE.Group;
   core: THREE.Mesh;
   coreBaseScale: THREE.Vector3;
-  beacon?: THREE.Mesh;
+  sparkles?: Array<{ obj: THREE.Object3D; mats: THREE.MeshStandardMaterial[]; phase: number }>;
+  beaconRadius?: number;
+  beaconY?: number;
   jawL?: THREE.Object3D;
   jawR?: THREE.Object3D;
 }
@@ -24,8 +27,11 @@ export function createFlowerRig(
   f: FlowerState,
   proto: THREE.Group | null,
   disposables: Array<{ dispose(): void }>,
+  fxPack: THREE.Group | null = null,
 ): FlowerRig {
-  const rig = proto ? buildGlbFlower(f, proto, disposables) : buildProceduralFlower(f, disposables);
+  const rig = proto
+    ? buildGlbFlower(f, proto, disposables, fxPack)
+    : buildProceduralFlower(f, disposables, fxPack);
 
   // Soft grounded contact shadow disc so every flower feels planted on the meadow
   const shadowGeo = new THREE.CircleGeometry(0.46 * Math.max(0.85, f.scale * 0.8), 24);
@@ -48,6 +54,7 @@ function buildGlbFlower(
   f: FlowerState,
   proto: THREE.Group,
   disposables: Array<{ dispose(): void }>,
+  fxPack: THREE.Group | null,
 ): FlowerRig {
   const group = new THREE.Group();
   group.position.set(f.pos.x, 0, f.pos.z);
@@ -86,14 +93,16 @@ function buildGlbFlower(
   head.add(clone);
   group.add(head);
 
-  const beacon = addBeacon(f, group, f.pos.y + 0.35, disposables);
+  const sparkles = addOrbitSparkles(f, group, f.pos.y + 0.42, fxPack, disposables);
   const finalCore = coreMesh ?? new THREE.Mesh();
   return {
     group,
     head,
     core: finalCore,
     coreBaseScale: finalCore.scale.clone(),
-    beacon,
+    sparkles,
+    beaconRadius: f.kind === 'sunflower' ? 0.96 : 0.72,
+    beaconY: f.pos.y + 0.42,
     jawL,
     jawR,
   };
@@ -102,6 +111,7 @@ function buildGlbFlower(
 function buildProceduralFlower(
   f: FlowerState,
   disposables: Array<{ dispose(): void }>,
+  fxPack: THREE.Group | null,
 ): FlowerRig {
   const spec = FLOWER_CATALOG[f.kind] ?? FLOWER_CATALOG.daisy;
   const group = new THREE.Group();
@@ -138,32 +148,51 @@ function buildProceduralFlower(
   }
   disposables.push(petalMat, pGeo);
 
-  const beacon = addBeacon(f, group, f.pos.y + 0.28, disposables);
-  return { group, head, core, coreBaseScale: core.scale.clone(), beacon };
+  const sparkles = addOrbitSparkles(f, group, f.pos.y + 0.34, fxPack, disposables);
+  return {
+    group,
+    head,
+    core,
+    coreBaseScale: core.scale.clone(),
+    sparkles,
+    beaconRadius: f.kind === 'sunflower' ? 0.96 : 0.72,
+    beaconY: f.pos.y + 0.34,
+  };
 }
 
-function addBeacon(
+/** Replaces cliché flat RingGeometry discs with orbiting 3D sculpted star-blossom glints! */
+function addOrbitSparkles(
   f: FlowerState,
   parent: THREE.Group,
   y: number,
+  fxPack: THREE.Group | null,
   disposables: Array<{ dispose(): void }>,
-): THREE.Mesh | undefined {
+): Array<{ obj: THREE.Object3D; mats: THREE.MeshStandardMaterial[]; phase: number }> | undefined {
   const hex = BEACON_COLORS[f.kind];
   if (hex === undefined) return undefined;
-  const bGeo = new THREE.RingGeometry(0.68, 0.94, 40);
-  bGeo.rotateX(-Math.PI / 2);
-  const bMat = new THREE.MeshBasicMaterial({
-    color: hex,
-    transparent: true,
-    opacity: f.kind === 'sunflower' ? 0.45 : 0.62,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
-  const beacon = new THREE.Mesh(bGeo, bMat);
-  beacon.position.y = y;
-  parent.add(beacon);
-  disposables.push(bGeo, bMat);
-  return beacon;
+  const count = f.kind === 'rainbow' || f.kind === 'sunflower' ? 3 : 2;
+  const out: Array<{ obj: THREE.Object3D; mats: THREE.MeshStandardMaterial[]; phase: number }> = [];
+
+  for (let i = 0; i < count; i++) {
+    const sp = cloneNamedAsset(fxPack, 'FX_FlowerSparkle', {
+      cloneMaterials: true,
+      castShadow: false,
+      receiveShadow: false,
+      disposables,
+    });
+    if (!sp) continue;
+    const mats = collectStandardMaterials(sp);
+    for (const m of mats) {
+      m.color.setHex(hex);
+      m.emissive.setHex(hex);
+      m.emissiveIntensity = 0.75;
+    }
+    sp.position.y = y;
+    sp.scale.setScalar(f.kind === 'sunflower' ? 0.52 : 0.44);
+    parent.add(sp);
+    out.push({ obj: sp, mats, phase: (i / count) * Math.PI * 2 });
+  }
+  return out.length > 0 ? out : undefined;
 }
 
 export function syncFlowerRig(rig: FlowerRig, f: FlowerState, time: number): void {
@@ -175,13 +204,28 @@ export function syncFlowerRig(rig: FlowerRig, f: FlowerState, time: number): voi
   );
   rig.head.rotation.z = Math.sin(time * 1.65 + f.pos.x * 0.5) * 0.048;
 
-  if (rig.beacon) {
-    rig.beacon.visible = f.pollen > 1;
-    const pulse = 0.92 + Math.sin(time * 3.8 + f.pos.z) * 0.14;
-    rig.beacon.scale.setScalar(pulse);
-    if (f.kind === 'rainbow') {
-      const mat = rig.beacon.material as THREE.MeshBasicMaterial;
-      mat.color.setHSL((time * 0.35 + f.pos.x * 0.05) % 1, 0.95, 0.68);
+  if (rig.sparkles) {
+    const visible = f.pollen > 1;
+    const rad = rig.beaconRadius ?? 0.76;
+    const baseY = rig.beaconY ?? f.pos.y + 0.35;
+    for (const sp of rig.sparkles) {
+      sp.obj.visible = visible;
+      if (!visible) continue;
+      const ang = time * 1.9 + sp.phase + f.pos.x * 0.4;
+      sp.obj.position.set(
+        Math.cos(ang) * rad,
+        baseY + Math.sin(time * 3.4 + sp.phase) * 0.14,
+        Math.sin(ang) * rad,
+      );
+      sp.obj.rotation.y = time * 3.6 + sp.phase;
+      const pulse = (f.kind === 'sunflower' ? 0.52 : 0.44) * (0.8 + Math.sin(time * 5.0 + sp.phase) * 0.25);
+      sp.obj.scale.setScalar(pulse);
+      if (f.kind === 'rainbow') {
+        for (const m of sp.mats) {
+          m.color.setHSL((time * 0.35 + sp.phase * 0.15) % 1, 0.95, 0.68);
+          m.emissive.copy(m.color);
+        }
+      }
     }
   }
 

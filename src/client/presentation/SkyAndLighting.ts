@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { IDisposable } from '../../shared/domain/interfaces.js';
+import { cloneNamedAsset } from './fxKitHelpers.js';
 
 interface CloudEntry {
   group: THREE.Group;
@@ -12,6 +13,7 @@ interface CloudEntry {
 
 export interface SkyAndLightingHandle extends IDisposable {
   readonly cloudsGroup: THREE.Group;
+  setEnvScenery(envPack: THREE.Group | null): void;
   update(time: number): void;
 }
 
@@ -44,7 +46,7 @@ export function setupSkyAndLighting(
   sun.shadow.normalBias = 0.025;
   scene.add(sun);
 
-  // Warm peach backlight rim to pop cute low-poly silhouettes
+  // Warm peach backlight rim
   const rim = new THREE.DirectionalLight(0xffcf87, 0.56);
   rim.position.set(24, 18, -24);
   scene.add(rim);
@@ -69,7 +71,6 @@ export function setupSkyAndLighting(
         vec3 zenith = vec3(0.15, 0.57, 1.00);
         vec3 col = mix(horizon, mid, smoothstep(0.0, 0.28, h));
         col = mix(col, zenith, smoothstep(0.28, 0.92, h));
-        // Soft sunlit glow halo around upper-left sun
         vec3 sunDir = normalize(vec3(-0.48, 0.62, 0.42));
         float sunDot = max(dot(d, sunDir), 0.0);
         col += vec3(1.0, 0.95, 0.72) * pow(sunDot, 10.0) * 0.34;
@@ -81,63 +82,80 @@ export function setupSkyAndLighting(
   scene.add(skyMesh);
   disposables.push(skyGeo, skyMat);
 
-  // Drifting Fluffy Smooth Super-Mario Clouds
   const cloudsGroup = new THREE.Group();
-  const cloudGeo = new THREE.SphereGeometry(1.0, 24, 18);
-  const cloudMat = new THREE.MeshStandardMaterial({
-    color: 0xfffef9,
-    emissive: 0xfff3db,
-    emissiveIntensity: 0.26,
-    flatShading: false,
-    roughness: 0.88,
-    metalness: 0.0,
-    fog: false,
-  });
-  disposables.push(cloudGeo, cloudMat);
-
+  scene.add(cloudsGroup);
   const cloudEntries: CloudEntry[] = [];
   const cloudCount = isMobile ? 9 : 14;
-  let seed = 9001;
-  const rnd = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
+
+  const populateClouds = (envPack: THREE.Group | null): void => {
+    cloudsGroup.clear();
+    cloudEntries.length = 0;
+
+    let seed = 9001;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    let fallbackGeo: THREE.SphereGeometry | null = null;
+    let fallbackMat: THREE.MeshStandardMaterial | null = null;
+
+    for (let i = 0; i < cloudCount; i++) {
+      const sculpted = cloneNamedAsset(envPack, i % 2 === 0 ? 'Env_Cloud_A' : 'Env_Cloud_B', {
+        disableFog: true,
+        castShadow: false,
+        receiveShadow: false,
+      });
+
+      const cg = new THREE.Group();
+      if (sculpted) {
+        cg.add(sculpted);
+        cg.rotation.y = (rnd() - 0.5) * 0.55;
+      } else {
+        if (!fallbackGeo || !fallbackMat) {
+          fallbackGeo = new THREE.SphereGeometry(1.0, 20, 14);
+          fallbackMat = new THREE.MeshStandardMaterial({
+            color: 0xfffef9,
+            emissive: 0xfff3db,
+            emissiveIntensity: 0.24,
+            roughness: 0.88,
+            fog: false,
+          });
+          disposables.push(fallbackGeo, fallbackMat);
+        }
+        for (let p = 0; p < 4; p++) {
+          const m = new THREE.Mesh(fallbackGeo, fallbackMat);
+          m.position.set((p - 1.5) * 1.1, Math.cos((p - 1.5) * 0.7) * 0.35, 0);
+          m.scale.set(1.15, 0.78, 0.95);
+          cg.add(m);
+        }
+      }
+
+      const scale = sculpted ? 3.2 + rnd() * 3.0 : 1.7 + rnd() * 2.0;
+      const baseX = -86 + (i / cloudCount) * 172 + (rnd() - 0.5) * 16;
+      const baseY = 24 + rnd() * 16;
+      const baseZ = -48 - rnd() * 44;
+      cg.position.set(baseX, baseY, baseZ);
+      cg.scale.setScalar(scale);
+      cloudsGroup.add(cg);
+      cloudEntries.push({
+        group: cg,
+        baseX,
+        baseY,
+        baseZ,
+        speed: 0.65 + rnd() * 1.2,
+        bobPhase: rnd() * Math.PI * 2,
+      });
+    }
   };
 
-  for (let i = 0; i < cloudCount; i++) {
-    const cg = new THREE.Group();
-    const scale = 1.65 + rnd() * 2.1;
-    const puffs = 4 + Math.floor(rnd() * 3);
-    for (let p = 0; p < puffs; p++) {
-      const m = new THREE.Mesh(cloudGeo, cloudMat);
-      const t = (p / (puffs - 1)) - 0.5;
-      const arch = Math.cos(t * Math.PI) * 0.62;
-      const px = t * (puffs - 1) * 1.15;
-      const py = arch + (rnd() - 0.5) * 0.16;
-      const pz = (rnd() - 0.5) * 0.55;
-      const sr = 0.88 + arch * 0.72 + rnd() * 0.18;
-      m.position.set(px, py, pz);
-      m.scale.set(sr * 1.18, sr * 0.82, sr);
-      cg.add(m);
-    }
-    const baseX = -85 + (i / cloudCount) * 170 + (rnd() - 0.5) * 18;
-    const baseY = 26 + rnd() * 16;
-    const baseZ = -48 - rnd() * 44;
-    cg.position.set(baseX, baseY, baseZ);
-    cg.scale.setScalar(scale);
-    cloudsGroup.add(cg);
-    cloudEntries.push({
-      group: cg,
-      baseX,
-      baseY,
-      baseZ,
-      speed: 0.7 + rnd() * 1.25,
-      bobPhase: rnd() * Math.PI * 2,
-    });
-  }
-  scene.add(cloudsGroup);
+  populateClouds(null);
 
   return {
     cloudsGroup,
+    setEnvScenery(envPack: THREE.Group | null): void {
+      populateClouds(envPack);
+    },
     update(time: number): void {
       for (let i = 0; i < cloudEntries.length; i++) {
         const c = cloudEntries[i];

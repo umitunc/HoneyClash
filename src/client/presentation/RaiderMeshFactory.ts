@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { IDisposable } from '../../shared/domain/interfaces.js';
 import type { RaiderState } from '../../shared/domain/types.js';
 import type { IAssetProvider } from '../infrastructure/AssetRegistry.js';
+import { cloneNamedAsset } from './fxKitHelpers.js';
 import { BadgerKinematics } from './raider/BadgerKinematics.js';
 
 interface RaiderInstance {
@@ -12,7 +13,7 @@ interface RaiderInstance {
   hand: THREE.Group | null;
   leftLeg: THREE.Group | null;
   rightLeg: THREE.Group | null;
-  reticle: THREE.Mesh;
+  reticle: THREE.Object3D;
   materials: THREE.MeshStandardMaterial[];
 }
 
@@ -20,6 +21,7 @@ export class RaiderMeshFactory implements IDisposable {
   private readonly active = new Map<string, RaiderInstance>();
   private readonly disposables: Array<{ dispose(): void }> = [];
   private raiderTemplate: THREE.Group | null = null;
+  private fxPack: THREE.Group | null = null;
   private initialized = false;
   private lastTime = -1;
 
@@ -31,13 +33,14 @@ export class RaiderMeshFactory implements IDisposable {
 
   readonly group = new THREE.Group();
 
-  async init(assets: IAssetProvider): Promise<void> {
+  async init(assets: IAssetProvider, fxPack: THREE.Group | null = null): Promise<void> {
     if (this.initialized) return;
     this.initialized = true;
+    this.fxPack = fxPack;
     this.raiderTemplate = await assets.tryLoadModel('raider');
   }
 
-  sync(raiders: RaiderState[], time: number): void {
+  sync(raiders: RaiderState[], time: number, camQuat?: THREE.Quaternion): void {
     const dt =
       this.lastTime < 0 ? 1 / 60 : Math.min(0.05, Math.max(0.001, time - this.lastTime));
     this.lastTime = time;
@@ -94,8 +97,9 @@ export class RaiderMeshFactory implements IDisposable {
       inst.reticle.visible = isTargetable;
       if (isTargetable) {
         inst.reticle.position.copy(this._hand);
-        inst.reticle.rotation.z = time * 2.8;
-        inst.reticle.scale.setScalar(1 + Math.sin(time * 10) * 0.22);
+        inst.reticle.position.y += 0.72;
+        if (camQuat) inst.reticle.quaternion.copy(camQuat);
+        inst.reticle.scale.setScalar(0.88 + Math.sin(time * 10) * 0.16);
       }
 
       const stungTint = r.phase === 'stung' ? 0xff453a : 0x000000;
@@ -138,17 +142,29 @@ export class RaiderMeshFactory implements IDisposable {
 
       const kinematics = BadgerKinematics.tryCreate(model);
 
-      const reticleGeo = new THREE.RingGeometry(0.34, 0.44, 24);
-      const reticleMat = new THREE.MeshBasicMaterial({
-        color: 0xff3b30,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.9,
-        depthTest: false,
+      // Sculpted 3D FX_DangerCrest floating above the raider's grabbing paw!
+      let reticle: THREE.Object3D;
+      const crest = cloneNamedAsset(this.fxPack, 'FX_DangerCrest', {
+        castShadow: false,
+        receiveShadow: false,
       });
-      const reticle = new THREE.Mesh(reticleGeo, reticleMat);
-      reticle.renderOrder = 10;
-      this.disposables.push(reticleGeo, reticleMat);
+      if (crest) {
+        crest.renderOrder = 10;
+        reticle = crest;
+      } else {
+        const reticleGeo = new THREE.RingGeometry(0.34, 0.44, 24);
+        const reticleMat = new THREE.MeshBasicMaterial({
+          color: 0xff3b30,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.9,
+          depthTest: false,
+        });
+        const fallback = new THREE.Mesh(reticleGeo, reticleMat);
+        fallback.renderOrder = 10;
+        this.disposables.push(reticleGeo, reticleMat);
+        reticle = fallback;
+      }
       root.add(reticle);
 
       return {

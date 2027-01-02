@@ -111,19 +111,32 @@ export class SceneManager implements IDisposable {
     }
 
     const previewFlowers = new FlowerSystem().createInitialFlowers();
+    // Load sculpted Blender MCP FX & Scenery packs first so every factory gets them
+    const [boostRingProto, fxPack, envPack] = await Promise.all([
+      assets.tryLoadModel('boost_ring'),
+      assets.tryLoadModel('fx_props'),
+      assets.tryLoadModel('env_scenery'),
+    ]);
+
+    this.skyHandle?.setEnvScenery(envPack);
+    this.bonusFx.setAssets(boostRingProto, fxPack);
+    this.effects.setFxPack(fxPack);
+    this.pollenHarvestFx.setFxPack(fxPack);
+    this.hiveBankFx.setFxPack(fxPack);
+
     const [grass, arena, leftBeeModel, rightBeeModel] = await Promise.all([
       this.grassFactory.create(assets, isMobile),
-      this.arenaFactory.create(assets, previewFlowers),
+      this.arenaFactory.create(assets, previewFlowers, fxPack),
       assets.tryLoadAnimatedModel('leftBee'),
       assets.tryLoadAnimatedModel('rightBee'),
-      this.raiderFactory.init(assets),
+      this.raiderFactory.init(assets, fxPack),
     ]);
 
     this.beeFactory.setLeftBeeModel(leftBeeModel);
     this.beeFactory.setRightBeeModel(rightBeeModel);
     this.grassHandle = grass;
     this.arenaHandle = arena;
-    this.meadowEnv = buildMeadowEnvironment(isMobile);
+    this.meadowEnv = buildMeadowEnvironment(isMobile, envPack);
     this.scene.add(grass.group);
     this.scene.add(this.meadowEnv.group);
     this.scene.add(arena.group);
@@ -231,8 +244,8 @@ export class SceneManager implements IDisposable {
       this.bees![0].update(snapshot.players[0], dt, time);
       this.bees![1].update(snapshot.players[1], dt, time);
 
-      this.arenaHandle?.sync(snapshot.flowers, snapshot.hives, time);
-      this.raiderFactory.sync(snapshot.raiders, time);
+      this.arenaHandle?.sync(snapshot.flowers, snapshot.hives, time, this.camera.quaternion);
+      this.raiderFactory.sync(snapshot.raiders, time, this.camera.quaternion);
       this.effects.sync(snapshot.stingers, dt, time);
       this.bonusFx.group.visible = true;
       this.bonusFx.sync(

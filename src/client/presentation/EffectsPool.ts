@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { IDisposable } from '../../shared/domain/interfaces.js';
 import type { StingerState, Vec3 } from '../../shared/domain/types.js';
+import { cloneNamedAsset } from './fxKitHelpers.js';
 
 interface BurstSlot {
   points: THREE.Points;
@@ -31,49 +32,21 @@ function createSoftGlowDotTexture(): THREE.CanvasTexture {
 
 export class EffectsPool implements IDisposable {
   readonly group = new THREE.Group();
-  private readonly stingerMeshes: THREE.Mesh[] = [];
+  private readonly stingerObjects: THREE.Object3D[] = [];
   private readonly bursts: BurstSlot[] = [];
   private readonly pollenMotes: THREE.Points;
   private readonly disposables: Array<{ dispose(): void }> = [];
   private readonly _dir = new THREE.Vector3();
-  private readonly _up = new THREE.Vector3(0, 1, 0);
+  private readonly _upY = new THREE.Vector3(0, 1, 0);
 
   constructor() {
     const softDotTex = createSoftGlowDotTexture();
     this.disposables.push(softDotTex);
 
-    // 1. Pre-allocated 3D stinger darts with fiery glowing tail streak (16 slots)
-    const stingerGeo = new THREE.ConeGeometry(0.095, 1.05, 16);
-    stingerGeo.rotateX(Math.PI / 2);
-    const stingerMat = new THREE.MeshPhysicalMaterial({
-      color: 0x1c0802,
-      emissive: 0xff7b12,
-      emissiveIntensity: 1.55,
-      roughness: 0.14,
-      clearcoat: 1,
-    });
-    const trailGeo = new THREE.ConeGeometry(0.14, 1.85, 12);
-    trailGeo.rotateX(-Math.PI / 2);
-    trailGeo.translate(0, 0, -1.15);
-    const trailMat = new THREE.MeshBasicMaterial({
-      color: 0xffc83b,
-      transparent: true,
-      opacity: 0.65,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    this.disposables.push(stingerGeo, stingerMat, trailGeo, trailMat);
+    // 1. Pre-allocated stinger dart pool (upgraded to sculpted FX_StingerBarb via setFxPack)
+    this.populateStingers(null);
 
-    for (let i = 0; i < 16; i++) {
-      const m = new THREE.Mesh(stingerGeo, stingerMat);
-      const trail = new THREE.Mesh(trailGeo, trailMat);
-      m.add(trail);
-      m.visible = false;
-      this.group.add(m);
-      this.stingerMeshes.push(m);
-    }
-
-    // 2. Ambient floating golden pollen motes (soft radial glow orbs, zero hard squares)
+    // 2. Ambient floating golden pollen motes (soft radial glow orbs)
     const moteCount = 190;
     const motePos = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i++) {
@@ -120,6 +93,44 @@ export class EffectsPool implements IDisposable {
     }
   }
 
+  setFxPack(fxPack: THREE.Group | null): void {
+    this.populateStingers(fxPack);
+  }
+
+  private populateStingers(fxPack: THREE.Group | null): void {
+    for (const o of this.stingerObjects) this.group.remove(o);
+    this.stingerObjects.length = 0;
+
+    let fallbackGeo: THREE.ConeGeometry | null = null;
+    let fallbackMat: THREE.MeshStandardMaterial | null = null;
+
+    for (let i = 0; i < 16; i++) {
+      const sculpted = cloneNamedAsset(fxPack, 'FX_StingerBarb', {
+        castShadow: true,
+        receiveShadow: false,
+      });
+      let obj: THREE.Object3D;
+      if (sculpted) {
+        sculpted.scale.setScalar(1.25);
+        obj = sculpted;
+      } else {
+        if (!fallbackGeo || !fallbackMat) {
+          fallbackGeo = new THREE.ConeGeometry(0.095, 1.0, 12);
+          fallbackMat = new THREE.MeshStandardMaterial({
+            color: 0x1c0802,
+            emissive: 0xff7b12,
+            emissiveIntensity: 1.2,
+          });
+          this.disposables.push(fallbackGeo, fallbackMat);
+        }
+        obj = new THREE.Mesh(fallbackGeo, fallbackMat);
+      }
+      obj.visible = false;
+      this.group.add(obj);
+      this.stingerObjects.push(obj);
+    }
+  }
+
   spawnBurst(pos: Vec3, colorHex: number): void {
     const slot = this.bursts.find((b) => !b.active) ?? this.bursts[0];
     slot.active = true;
@@ -143,25 +154,23 @@ export class EffectsPool implements IDisposable {
   }
 
   sync(stingers: StingerState[], dt: number, time: number): void {
-    // Update stinger darts
-    for (let i = 0; i < this.stingerMeshes.length; i++) {
-      const m = this.stingerMeshes[i];
+    for (let i = 0; i < this.stingerObjects.length; i++) {
+      const m = this.stingerObjects[i];
       if (i < stingers.length) {
         const s = stingers[i];
         m.visible = true;
         m.position.set(s.pos.x, s.pos.y, s.pos.z);
         this._dir.set(s.vel.x, s.vel.y, s.vel.z).normalize();
-        m.quaternion.setFromUnitVectors(this._up.set(0, 0, 1), this._dir);
+        // FX_StingerBarb tip points along local +Y in glTF Y-Up
+        m.quaternion.setFromUnitVectors(this._upY, this._dir);
       } else {
         m.visible = false;
       }
     }
 
-    // Gentle pollen drift
     this.pollenMotes.position.y = Math.sin(time * 0.6) * 0.35;
     this.pollenMotes.rotation.y = time * 0.012;
 
-    // Advance active bursts
     for (const b of this.bursts) {
       if (!b.active) continue;
       b.age += dt;

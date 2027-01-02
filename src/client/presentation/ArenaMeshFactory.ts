@@ -4,6 +4,7 @@ import type { IDisposable } from '../../shared/domain/interfaces.js';
 import type { FlowerKind, FlowerState, HiveState, TeamSide } from '../../shared/domain/types.js';
 import type { IAssetProvider } from '../infrastructure/AssetRegistry.js';
 import { createFlowerRig, syncFlowerRig, type FlowerRig } from './FlowerMeshBuilder.js';
+import { cloneNamedAsset } from './fxKitHelpers.js';
 import { createHoneycombBump } from './proceduralTextures.js';
 import {
   buildHeroTreeAndHive,
@@ -14,11 +15,15 @@ import {
 
 export interface ArenaHandle extends IDisposable {
   readonly group: THREE.Group;
-  sync(flowers: FlowerState[], hives: [HiveState, HiveState], time: number): void;
+  sync(flowers: FlowerState[], hives: [HiveState, HiveState], time: number, camQuat?: THREE.Quaternion): void;
 }
 
 export class ArenaMeshFactory {
-  async create(assets: IAssetProvider, initialFlowers: FlowerState[]): Promise<ArenaHandle> {
+  async create(
+    assets: IAssetProvider,
+    initialFlowers: FlowerState[],
+    fxPack: THREE.Group | null = null,
+  ): Promise<ArenaHandle> {
     const group = new THREE.Group();
     const disposables: Array<{ dispose(): void }> = [];
 
@@ -118,21 +123,34 @@ export class ArenaMeshFactory {
       pivot.position.set(hivePos.x, hivePos.y, hivePos.z);
       group.add(pivot);
 
-      const ringGeo = new THREE.RingGeometry(2.3, 3.0, 32);
-      ringGeo.rotateX(-Math.PI / 2);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: 0xff4e3a,
-        transparent: true,
-        opacity: 0.78,
-        side: THREE.DoubleSide,
+      // Sculpted 3D FX_DangerCrest floating beside hive entrance (replaces flat RingGeometry!)
+      const dangerCrest = cloneNamedAsset(fxPack, 'FX_DangerCrest', {
+        castShadow: false,
+        receiveShadow: false,
       });
-      const dangerRing = new THREE.Mesh(ringGeo, ringMat);
-      dangerRing.position.set(hivePos.x, 0.08, hivePos.z);
-      dangerRing.visible = false;
-      group.add(dangerRing);
-      disposables.push(ringGeo, ringMat);
+      let dangerObj: THREE.Object3D;
+      if (dangerCrest) {
+        dangerCrest.position.set(hivePos.x, hivePos.y + 2.35, hivePos.z + 0.6);
+        dangerCrest.scale.setScalar(1.35);
+        dangerObj = dangerCrest;
+      } else {
+        const ringGeo = new THREE.RingGeometry(2.3, 3.0, 32);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xff4e3a,
+          transparent: true,
+          opacity: 0.78,
+          side: THREE.DoubleSide,
+        });
+        const fallback = new THREE.Mesh(ringGeo, ringMat);
+        fallback.position.set(hivePos.x, 0.08, hivePos.z);
+        disposables.push(ringGeo, ringMat);
+        dangerObj = fallback;
+      }
+      dangerObj.visible = false;
+      group.add(dangerObj);
 
-      return { pivot, dangerRing };
+      return { pivot, dangerRing: dangerObj as THREE.Mesh };
     };
 
     const hiveRigs: Record<TeamSide, HiveRig> = {
@@ -183,7 +201,7 @@ export class ArenaMeshFactory {
       for (const f of flowers) {
         if (flowerRigs.has(f.id)) continue;
         const proto = flowerModels[f.kind] ?? null;
-        const rig = createFlowerRig(f, proto, disposables);
+        const rig = createFlowerRig(f, proto, disposables, fxPack);
         group.add(rig.group);
         flowerRigs.set(f.id, rig);
       }
@@ -192,14 +210,15 @@ export class ArenaMeshFactory {
 
     return {
       group,
-      sync(flowers: FlowerState[], hives: [HiveState, HiveState], time: number): void {
+      sync(flowers: FlowerState[], hives: [HiveState, HiveState], time: number, camQuat?: THREE.Quaternion): void {
         for (const h of hives) {
           const rig = hiveRigs[h.side];
           const wobble = h.underAttack ? Math.sin(time * 16) * 0.12 : Math.sin(time * 1.4) * 0.025;
           rig.pivot.rotation.z = wobble;
           rig.dangerRing.visible = h.underAttack;
           if (h.underAttack) {
-            rig.dangerRing.scale.setScalar(1.05 + Math.sin(time * 12) * 0.18);
+            if (camQuat) rig.dangerRing.quaternion.copy(camQuat);
+            rig.dangerRing.scale.setScalar(1.22 + Math.sin(time * 11) * 0.22);
           }
         }
         syncFlowerSet(flowers);

@@ -4,10 +4,11 @@ import { GAMEPLAY_CONSTANTS } from '../../shared/config/gameConfig.js';
 import { dist } from '../../shared/domain/math.js';
 import type { IDisposable } from '../../shared/domain/interfaces.js';
 import type { FlowerKind, FlowerState, PlayerState, Vec3 } from '../../shared/domain/types.js';
+import { cloneNamedAsset, collectStandardMaterials } from './fxKitHelpers.js';
 
-interface PollenOrb {
-  mesh: THREE.Mesh;
-  mat: THREE.MeshBasicMaterial;
+interface HoneyDropSlot {
+  obj: THREE.Object3D;
+  mats: THREE.MeshStandardMaterial[];
   active: boolean;
   age: number;
   duration: number;
@@ -18,11 +19,11 @@ interface PollenOrb {
   swirlPhase: number;
 }
 
-interface HarvestRing {
-  mesh: THREE.Mesh;
-  mat: THREE.MeshBasicMaterial;
+interface SparklePair {
+  group: THREE.Group;
+  a: THREE.Object3D;
+  b: THREE.Object3D;
   active: boolean;
-  flowerId: string;
 }
 
 const FLOWER_ORB_COLOR: Record<FlowerKind, number> = {
@@ -36,70 +37,97 @@ const FLOWER_ORB_COLOR: Record<FlowerKind, number> = {
   carnivore: 0xa855f7,
 };
 
-const ORB_POOL_SIZE = 72;
-const RING_POOL_SIZE = 8;
+const ORB_POOL_SIZE = 60;
+const SPARKLE_POOL_SIZE = 8;
 
+/**
+ * Streams sculpted liquid honey droplets (`FX_HoneyDroplet`) aligned along
+ * quadratic Bezier flight tangents from flowers into harvesting bees,
+ * and orbits cute 3D `FX_FlowerSparkle` glints (zero flat RingGeometry!).
+ */
 export class PollenHarvestFx implements IDisposable {
   readonly group = new THREE.Group();
   readonly activeFlowerIds = new Set<string>();
 
-  private readonly orbs: PollenOrb[] = [];
-  private readonly rings: HarvestRing[] = [];
+  private readonly drops: HoneyDropSlot[] = [];
+  private readonly sparkles: SparklePair[] = [];
   private readonly prevPollen = new Map<string, number>();
   private readonly spawnAccum = new Map<string, number>();
   private readonly disposables: Array<{ dispose(): void }> = [];
 
   private readonly _target = new THREE.Vector3();
   private readonly _pos = new THREE.Vector3();
+  private readonly _tangent = new THREE.Vector3();
+  private readonly _upY = new THREE.Vector3(0, 1, 0);
 
   constructor() {
-    const orbGeo = new THREE.SphereGeometry(0.11, 8, 6);
-    this.disposables.push(orbGeo);
+    this.populatePools(null);
+  }
+
+  setFxPack(fxPack: THREE.Group | null): void {
+    this.populatePools(fxPack);
+  }
+
+  private populatePools(fxPack: THREE.Group | null): void {
+    for (const d of this.drops) this.group.remove(d.obj);
+    for (const sp of this.sparkles) this.group.remove(sp.group);
+    this.drops.length = 0;
+    this.sparkles.length = 0;
+
+    let fallbackGeo: THREE.SphereGeometry | null = null;
 
     for (let i = 0; i < ORB_POOL_SIZE; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0xffd60a,
-        transparent: true,
-        opacity: 0.95,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
+      const sculpted = cloneNamedAsset(fxPack, 'FX_HoneyDroplet', {
+        cloneMaterials: true,
+        castShadow: false,
+        receiveShadow: false,
+        disposables: this.disposables,
       });
-      const mesh = new THREE.Mesh(orbGeo, mat);
-      mesh.visible = false;
-      this.group.add(mesh);
-      this.disposables.push(mat);
-      this.orbs.push({
-        mesh,
-        mat,
+      let obj: THREE.Object3D;
+      let mats: THREE.MeshStandardMaterial[] = [];
+      if (sculpted) {
+        obj = sculpted;
+        mats = collectStandardMaterials(sculpted);
+      } else {
+        if (!fallbackGeo) {
+          fallbackGeo = new THREE.SphereGeometry(0.11, 8, 6);
+          this.disposables.push(fallbackGeo);
+        }
+        const m = new THREE.MeshStandardMaterial({ color: 0xffd60a, emissive: 0xffa600, emissiveIntensity: 0.7 });
+        obj = new THREE.Mesh(fallbackGeo, m);
+        mats = [m];
+        this.disposables.push(m);
+      }
+      obj.visible = false;
+      this.group.add(obj);
+      this.drops.push({
+        obj,
+        mats,
         active: false,
         age: 0,
         duration: 0.45,
         start: new THREE.Vector3(),
         ctrl: new THREE.Vector3(),
         targetPlayerIdx: 0,
-        baseScale: 1,
+        baseScale: 0.75,
         swirlPhase: 0,
       });
     }
 
-    const ringGeo = new THREE.RingGeometry(0.42, 0.62, 24);
-    ringGeo.rotateX(-Math.PI / 2);
-    this.disposables.push(ringGeo);
-
-    for (let i = 0; i < RING_POOL_SIZE; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0xffdf4d,
-        transparent: true,
-        opacity: 0,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const mesh = new THREE.Mesh(ringGeo, mat);
-      mesh.visible = false;
-      this.group.add(mesh);
-      this.disposables.push(mat);
-      this.rings.push({ mesh, mat, active: false, flowerId: '' });
+    for (let i = 0; i < SPARKLE_POOL_SIZE; i++) {
+      const g = new THREE.Group();
+      const a =
+        cloneNamedAsset(fxPack, 'FX_FlowerSparkle', { castShadow: false, receiveShadow: false }) ??
+        new THREE.Group();
+      const b =
+        cloneNamedAsset(fxPack, 'FX_FlowerSparkle', { castShadow: false, receiveShadow: false }) ??
+        new THREE.Group();
+      a.scale.setScalar(0.55);
+      b.scale.setScalar(0.45);
+      g.add(a, b);
+      g.visible = false;
+      this.group.add(g);
+      this.sparkles.push({ group: g, a, b, active: false });
     }
   }
 
@@ -111,100 +139,91 @@ export class PollenHarvestFx implements IDisposable {
     onFlowerDepleted?: (pos: Vec3, colorHex: number) => void,
   ): void {
     this.activeFlowerIds.clear();
-
-    // Reset ring pool assignments each frame
-    for (const r of this.rings) {
-      r.active = false;
-      r.flowerId = '';
-    }
-    let nextRingIdx = 0;
+    for (const sp of this.sparkles) sp.active = false;
+    let nextSp = 0;
 
     for (const f of flowers) {
       const prev = this.prevPollen.get(f.id);
       this.prevPollen.set(f.id, f.pollen);
-
       const collectorIdx = this.findCollector(f, players);
       const isDropping = prev !== undefined && f.pollen < prev - 0.005;
 
-      // Trigger celebratory burst when flower is completely harvested
       if (prev !== undefined && prev > 0.05 && f.pollen <= 0.05) {
         onFlowerDepleted?.(f.pos, FLOWER_CATALOG[f.kind].petalHex);
       }
 
       if (f.pollen > 0.05 && (isDropping || collectorIdx !== -1)) {
         const targetIdx = collectorIdx !== -1 ? collectorIdx : 0;
-        if (collectorIdx !== -1 || isDropping) {
-          this.activeFlowerIds.add(f.id);
+        this.activeFlowerIds.add(f.id);
+        const prevAcc = this.spawnAccum.get(f.id) ?? 0;
+        const nextAcc = prevAcc + dt * (f.kind === 'sunflower' ? 18 : 13);
+        const count = Math.floor(nextAcc);
+        this.spawnAccum.set(f.id, nextAcc - count);
 
-          // Spawn smooth stream of pollen orbs from flower into bee
-          const prevAcc = this.spawnAccum.get(f.id) ?? 0;
-          const nextAcc = prevAcc + dt * (f.kind === 'sunflower' ? 22 : 16);
-          const count = Math.floor(nextAcc);
-          this.spawnAccum.set(f.id, nextAcc - count);
+        const colorHex = FLOWER_ORB_COLOR[f.kind];
+        for (let i = 0; i < Math.min(count, 2); i++) {
+          this.spawnDrop(f, targetIdx, colorHex, players[targetIdx]);
+        }
 
-          const colorHex = FLOWER_ORB_COLOR[f.kind];
-          for (let i = 0; i < Math.min(count, 3); i++) {
-            this.spawnOrb(f, targetIdx, colorHex, players[targetIdx]);
-          }
-
-          // Place subtle pulsing harvest halo on the flower head
-          if (nextRingIdx < this.rings.length) {
-            const ring = this.rings[nextRingIdx++];
-            ring.active = true;
-            ring.flowerId = f.id;
-            ring.mesh.visible = true;
-            ring.mesh.position.set(f.pos.x, f.pos.y + 0.14, f.pos.z);
-            const pulse = 1 + Math.sin(time * 14 + f.pos.x) * 0.18;
-            const ringScale = (f.kind === 'sunflower' ? 1.5 : 1.0) * pulse;
-            ring.mesh.scale.setScalar(ringScale);
-            ring.mat.color.setHex(colorHex);
-            ring.mat.opacity = 0.5 + Math.sin(time * 12) * 0.15;
-          }
+        if (nextSp < this.sparkles.length) {
+          const sp = this.sparkles[nextSp++];
+          sp.active = true;
+          sp.group.visible = true;
+          sp.group.position.set(f.pos.x, f.pos.y + 0.25, f.pos.z);
+          const ang = time * 4.2 + f.pos.x;
+          const rad = f.kind === 'sunflower' ? 0.95 : 0.65;
+          sp.a.position.set(Math.cos(ang) * rad, Math.sin(time * 7) * 0.14, Math.sin(ang) * rad);
+          sp.b.position.set(-Math.cos(ang) * rad * 0.9, -Math.sin(time * 6) * 0.14, -Math.sin(ang) * rad * 0.9);
+          sp.a.rotation.y = time * 5.0;
+          sp.b.rotation.y = -time * 5.5;
         }
       } else {
         this.spawnAccum.set(f.id, 0);
       }
     }
 
-    for (const r of this.rings) {
-      if (!r.active) r.mesh.visible = false;
+    for (const sp of this.sparkles) {
+      if (!sp.active) sp.group.visible = false;
     }
 
-    // Advance flying pollen orbs along quadratic Bezier arcs into their target bee
-    for (const orb of this.orbs) {
-      if (!orb.active) continue;
-      orb.age += dt;
-      const t = orb.age / orb.duration;
+    for (const d of this.drops) {
+      if (!d.active) continue;
+      d.age += dt;
+      const t = d.age / d.duration;
       if (t >= 1) {
-        orb.active = false;
-        orb.mesh.visible = false;
+        d.active = false;
+        d.obj.visible = false;
         continue;
       }
 
-      const bee = players[orb.targetPlayerIdx];
+      const bee = players[d.targetPlayerIdx];
       this._target.set(bee.pos.x, bee.pos.y - 0.12, bee.pos.z);
-
-      // Ease-in-out curve so orbs lift gently then zip into the bee
       const u = t * t * (3 - 2 * t);
       const inv = 1 - u;
 
       this._pos.set(
-        inv * inv * orb.start.x + 2 * inv * u * orb.ctrl.x + u * u * this._target.x,
-        inv * inv * orb.start.y + 2 * inv * u * orb.ctrl.y + u * u * this._target.y,
-        inv * inv * orb.start.z + 2 * inv * u * orb.ctrl.z + u * u * this._target.z,
+        inv * inv * d.start.x + 2 * inv * u * d.ctrl.x + u * u * this._target.x,
+        inv * inv * d.start.y + 2 * inv * u * d.ctrl.y + u * u * this._target.y,
+        inv * inv * d.start.z + 2 * inv * u * d.ctrl.z + u * u * this._target.z,
       );
+      const swirl = Math.sin(t * Math.PI) * 0.12;
+      this._pos.x += Math.cos(time * 12 + d.swirlPhase) * swirl;
+      this._pos.z += Math.sin(time * 12 + d.swirlPhase) * swirl;
 
-      // Subtle playful swirl perpendicular to flight
-      const swirl = Math.sin(t * Math.PI) * 0.14;
-      this._pos.x += Math.cos(time * 12 + orb.swirlPhase) * swirl;
-      this._pos.z += Math.sin(time * 12 + orb.swirlPhase) * swirl;
+      // Orient liquid honey teardrop tip smoothly along Bezier tangent!
+      this._tangent.set(
+        2 * inv * (d.ctrl.x - d.start.x) + 2 * u * (this._target.x - d.ctrl.x),
+        2 * inv * (d.ctrl.y - d.start.y) + 2 * u * (this._target.y - d.ctrl.y),
+        2 * inv * (d.ctrl.z - d.start.z) + 2 * u * (this._target.z - d.ctrl.z),
+      );
+      if (this._tangent.lengthSq() > 1e-5) {
+        this._tangent.normalize();
+        d.obj.quaternion.setFromUnitVectors(this._upY, this._tangent);
+      }
 
-      orb.mesh.position.copy(this._pos);
-
-      // Grow on launch, shrink smoothly as bee absorbs the pollen
+      d.obj.position.copy(this._pos);
       const scaleCurve = Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.85);
-      orb.mesh.scale.setScalar(Math.max(0.25, orb.baseScale * scaleCurve));
-      orb.mat.opacity = t < 0.8 ? 0.95 : (1 - t) * 4.75;
+      d.obj.scale.setScalar(Math.max(0.18, d.baseScale * scaleCurve));
     }
   }
 
@@ -213,7 +232,6 @@ export class PollenHarvestFx implements IDisposable {
     const maxRadius = GAMEPLAY_CONSTANTS.harvestRadius * (0.85 + f.scale * 0.25) + 0.45;
     let bestIdx = -1;
     let bestDist = Infinity;
-
     for (let i = 0; i < 2; i++) {
       const p = players[i];
       if (p.stunTimer > 0 || p.isReturningHome || p.respawnTimer > 0) continue;
@@ -227,50 +245,44 @@ export class PollenHarvestFx implements IDisposable {
     return bestIdx;
   }
 
-  private spawnOrb(
-    f: FlowerState,
-    playerIdx: number,
-    colorHex: number,
-    bee: PlayerState,
-  ): void {
-    const slot = this.orbs.find((o) => !o.active);
+  private spawnDrop(f: FlowerState, playerIdx: number, colorHex: number, bee: PlayerState): void {
+    const slot = this.drops.find((o) => !o.active);
     if (!slot) return;
-
     slot.active = true;
     slot.age = 0;
     slot.duration = 0.36 + Math.random() * 0.22;
     slot.targetPlayerIdx = playerIdx;
-    slot.baseScale = 0.78 + Math.random() * 0.55;
+    slot.baseScale = 0.58 + Math.random() * 0.42;
     slot.swirlPhase = Math.random() * Math.PI * 2;
-
-    const jitterX = (Math.random() - 0.5) * 0.55;
-    const jitterZ = (Math.random() - 0.5) * 0.55;
-    slot.start.set(f.pos.x + jitterX, f.pos.y + 0.12 + Math.random() * 0.15, f.pos.z + jitterZ);
-
-    // High arcing midpoint for lively suction motion
+    slot.start.set(
+      f.pos.x + (Math.random() - 0.5) * 0.5,
+      f.pos.y + 0.12 + Math.random() * 0.14,
+      f.pos.z + (Math.random() - 0.5) * 0.5,
+    );
     slot.ctrl.set(
       (slot.start.x + bee.pos.x) * 0.5 + (Math.random() - 0.5) * 0.9,
       Math.max(slot.start.y, bee.pos.y) + 0.85 + Math.random() * 0.55,
       (slot.start.z + bee.pos.z) * 0.5 + (Math.random() - 0.5) * 0.9,
     );
-
-    slot.mat.color.setHex(colorHex);
-    slot.mat.opacity = 0.95;
-    slot.mesh.position.copy(slot.start);
-    slot.mesh.visible = true;
+    for (const m of slot.mats) {
+      m.color.setHex(colorHex);
+      m.emissive.setHex(colorHex);
+    }
+    slot.obj.position.copy(slot.start);
+    slot.obj.visible = true;
   }
 
   reset(): void {
     this.prevPollen.clear();
     this.spawnAccum.clear();
     this.activeFlowerIds.clear();
-    for (const o of this.orbs) {
+    for (const o of this.drops) {
       o.active = false;
-      o.mesh.visible = false;
+      o.obj.visible = false;
     }
-    for (const r of this.rings) {
-      r.active = false;
-      r.mesh.visible = false;
+    for (const sp of this.sparkles) {
+      sp.active = false;
+      sp.group.visible = false;
     }
   }
 
