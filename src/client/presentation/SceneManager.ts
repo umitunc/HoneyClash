@@ -64,7 +64,7 @@ export class SceneManager implements IDisposable {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.86;
+    this.renderer.toneMappingExposure = 1.02;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -111,7 +111,7 @@ export class SceneManager implements IDisposable {
     const envMap = await step(assets.getMeadowEnvMap(this.renderer));
     if (envMap) {
       this.scene.environment = envMap;
-      this.scene.environmentIntensity = 0.14;
+      this.scene.environmentIntensity = 0.26;
     }
 
     const previewFlowers = new FlowerSystem().createInitialFlowers();
