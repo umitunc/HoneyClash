@@ -47,7 +47,7 @@ export function getStylizedBarkTexture(): THREE.CanvasTexture {
 
 /** Creates a single cute faceted storybook puff with sunlit lime top -> deep forest underside. */
 function buildFacetedPuffGeometry(radius: number, seed: number): THREE.BufferGeometry {
-  const geo = new THREE.IcosahedronGeometry(radius, 1);
+  const geo = new THREE.SphereGeometry(radius, 20, 14);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(pos.count * 3);
   const v = new THREE.Vector3();
@@ -90,19 +90,19 @@ export function createStorybookCanopy(
   const canopy = new THREE.Group();
   const puffMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    flatShading: true,
-    roughness: 0.86,
+    flatShading: false,
+    roughness: 0.76,
     metalness: 0.0,
   });
   disposables.push(puffMat);
 
-  const leafGeo = new THREE.ConeGeometry(0.24, 0.78, 4);
-  leafGeo.scale(1.0, 1.0, 0.35);
+  const leafGeo = new THREE.SphereGeometry(0.24, 10, 8);
+  leafGeo.scale(1.0, 1.8, 0.42);
   leafGeo.translate(0, 0.32, 0);
   const leafMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    flatShading: true,
-    roughness: 0.8,
+    flatShading: false,
+    roughness: 0.72,
   });
   const totalSprigs = puffs.length * sprigsPerPuff;
   const sprigs = new THREE.InstancedMesh(leafGeo, leafMat, totalSprigs);

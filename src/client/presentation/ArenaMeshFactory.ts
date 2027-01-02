@@ -82,10 +82,11 @@ export class ArenaMeshFactory {
           if (child.material instanceof THREE.MeshStandardMaterial) {
             const mat = child.material.clone();
             const isHoney = mat.name.includes('Hive') || mat.name.includes('Drip');
-            mat.roughness = isHoney ? 0.28 : 0.88;
+            mat.roughness = isHoney ? 0.24 : 0.72;
             mat.metalness = 0.0;
-            mat.envMapIntensity = isHoney ? 0.55 : 0.30;
-            mat.flatShading = true;
+            mat.envMapIntensity = isHoney ? 0.62 : 0.38;
+            mat.flatShading = false;
+            mat.needsUpdate = true;
             child.material = mat;
             disposables.push(mat);
           }

@@ -36,10 +36,15 @@ export function createGlbBeeRig(
       obj.receiveShadow = true;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
-        if (m && m.name === 'Mat_Wing' && m instanceof THREE.MeshStandardMaterial) {
-          m.side = THREE.DoubleSide;
-          m.transparent = true;
-          m.depthWrite = false;
+        if (m instanceof THREE.MeshStandardMaterial) {
+          m.flatShading = false;
+          m.envMapIntensity = 0.45;
+          if (m.name === 'Mat_Wing') {
+            m.side = THREE.DoubleSide;
+            m.transparent = true;
+            m.depthWrite = false;
+          }
+          m.needsUpdate = true;
         }
       }
     }

@@ -23,8 +23,8 @@ interface PlayerAura {
 const MAX_ORBS = 16;
 
 /**
- * Renders floating golden Breeze Boost Rings, collectible mid-air Nectar Orbs,
- * and glowing player buff auras (Royal Shield bubble, Magnet ring, Speed halo).
+ * Renders glossy smooth golden Super-Mario Breeze Boost Hoops, collectible
+ * smooth Nectar Orbs, and translucent glowing player buff auras.
  */
 export class BoostRingsAndDropsFx implements IDisposable {
   readonly group = new THREE.Group();
@@ -32,27 +32,38 @@ export class BoostRingsAndDropsFx implements IDisposable {
   private readonly orbs: Array<{ mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial }> = [];
   private readonly auras: [PlayerAura, PlayerAura];
   private readonly disposables: Array<{ dispose(): void }> = [];
+  private readonly studGeo = new THREE.SphereGeometry(0.15, 12, 10);
+  private readonly studMat = new THREE.MeshStandardMaterial({
+    color: 0xfff8d6,
+    emissive: 0xffd24c,
+    emissiveIntensity: 0.45,
+    roughness: 0.16,
+    metalness: 0.25,
+    flatShading: false,
+  });
 
   constructor() {
-    // Pool of glowing collectible Nectar Orbs
-    const orbGeo = new THREE.IcosahedronGeometry(0.46, 1);
-    const orbGlowGeo = new THREE.TorusGeometry(0.62, 0.05, 6, 18);
+    this.disposables.push(this.studGeo, this.studMat);
+
+    // Pool of smooth glossy collectible Nectar Orbs
+    const orbGeo = new THREE.SphereGeometry(0.44, 24, 18);
+    const orbGlowGeo = new THREE.TorusGeometry(0.62, 0.055, 12, 32);
     this.disposables.push(orbGeo, orbGlowGeo);
 
     for (let i = 0; i < MAX_ORBS; i++) {
       const mat = new THREE.MeshStandardMaterial({
         color: 0xffd60a,
         emissive: 0xff9f00,
-        emissiveIntensity: 0.72,
-        roughness: 0.2,
-        metalness: 0.1,
-        flatShading: true,
+        emissiveIntensity: 0.68,
+        roughness: 0.16,
+        metalness: 0.14,
+        flatShading: false,
       });
       const mesh = new THREE.Mesh(orbGeo, mat);
       const haloMat = new THREE.MeshBasicMaterial({
-        color: 0xfff3a1,
+        color: 0xfff5b0,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.72,
       });
       const halo = new THREE.Mesh(orbGlowGeo, haloMat);
       mesh.add(halo);
@@ -62,32 +73,35 @@ export class BoostRingsAndDropsFx implements IDisposable {
       this.disposables.push(mat, haloMat);
     }
 
-    // Two player buff auras (zero allocations during render loop)
-    const shieldGeo = new THREE.IcosahedronGeometry(1.48, 1);
-    const magnetGeo = new THREE.TorusGeometry(1.75, 0.08, 6, 24);
+    // Two smooth player buff auras (zero allocations during render loop)
+    const shieldGeo = new THREE.SphereGeometry(1.42, 28, 20);
+    const magnetGeo = new THREE.TorusGeometry(1.75, 0.09, 14, 40);
     magnetGeo.rotateX(Math.PI / 2);
-    const speedGeo = new THREE.TorusGeometry(1.22, 0.09, 6, 20);
+    const speedGeo = new THREE.TorusGeometry(1.22, 0.095, 14, 36);
     speedGeo.rotateX(Math.PI / 2);
     this.disposables.push(shieldGeo, magnetGeo, speedGeo);
 
     const makeAura = (): PlayerAura => {
-      const sMat = new THREE.MeshBasicMaterial({
-        color: 0xff9ec7,
-        wireframe: true,
+      const sMat = new THREE.MeshStandardMaterial({
+        color: 0xffa6d1,
+        emissive: 0xff70b8,
+        emissiveIntensity: 0.35,
         transparent: true,
-        opacity: 0.68,
+        opacity: 0.30,
+        roughness: 0.12,
         depthWrite: false,
+        flatShading: false,
       });
       const mMat = new THREE.MeshBasicMaterial({
-        color: 0x22d3ee,
+        color: 0x22e0ff,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.78,
         depthWrite: false,
       });
       const spMat = new THREE.MeshBasicMaterial({
-        color: 0xffe033,
+        color: 0xffe43b,
         transparent: true,
-        opacity: 0.8,
+        opacity: 0.82,
         depthWrite: false,
       });
       const shieldBubble = new THREE.Mesh(shieldGeo, sMat);
@@ -110,7 +124,7 @@ export class BoostRingsAndDropsFx implements IDisposable {
     localSide: TeamSide,
     time: number,
   ): void {
-    // 1. Breeze Boost Rings
+    // 1. Glossy Golden Breeze Boost Hoops
     for (const r of rings) {
       let rv = this.ringVisuals.get(r.id);
       if (!rv) {
@@ -121,11 +135,11 @@ export class BoostRingsAndDropsFx implements IDisposable {
       const myCd = localSide === 'left' ? r.cooldownLeft : r.cooldownRight;
       const ready = myCd <= 0.05;
       rv.group.position.set(r.pos.x, r.pos.y + Math.sin(time * 2.2 + r.pos.x) * 0.22, r.pos.z);
-      rv.ring.rotation.z = time * (ready ? 1.45 : 0.35);
-      rv.inner.rotation.z = -time * (ready ? 2.4 : 0.5);
-      rv.mat.color.setHex(ready ? 0xffd21e : 0x9fb8c4);
+      rv.ring.rotation.z = time * (ready ? 1.35 : 0.35);
+      rv.inner.rotation.z = -time * (ready ? 2.2 : 0.5);
+      rv.mat.color.setHex(ready ? 0xffd528 : 0xa5bfc9);
       rv.mat.emissive.setHex(ready ? 0xff9d00 : 0x455a64);
-      rv.mat.emissiveIntensity = ready ? 0.55 + Math.sin(time * 6) * 0.16 : 0.1;
+      rv.mat.emissiveIntensity = ready ? 0.52 + Math.sin(time * 5.5) * 0.14 : 0.1;
       rv.inner.visible = ready;
     }
 
@@ -137,7 +151,7 @@ export class BoostRingsAndDropsFx implements IDisposable {
         slot.mesh.visible = true;
         slot.mesh.position.set(d.pos.x, d.pos.y + Math.sin(time * 4.5 + i) * 0.26, d.pos.z);
         slot.mesh.rotation.y = time * 2.6 + i;
-        slot.mesh.scale.setScalar(0.85 + Math.sin(time * 6 + i) * 0.14);
+        slot.mesh.scale.setScalar(0.88 + Math.sin(time * 6 + i) * 0.12);
         slot.mat.color.setHex(d.colorHex);
       } else {
         slot.mesh.visible = false;
@@ -152,7 +166,7 @@ export class BoostRingsAndDropsFx implements IDisposable {
       if (a.shieldBubble.visible) {
         a.shieldBubble.position.set(p.pos.x, p.pos.y, p.pos.z);
         a.shieldBubble.rotation.y = time * 1.4;
-        a.shieldBubble.scale.setScalar(0.96 + Math.sin(time * 6) * 0.05);
+        a.shieldBubble.scale.setScalar(0.96 + Math.sin(time * 6) * 0.045);
       }
       a.magnetRing.visible = p.magnetBuffTimer > 0.05;
       if (a.magnetRing.visible) {
@@ -177,20 +191,28 @@ export class BoostRingsAndDropsFx implements IDisposable {
     group.position.set(r.pos.x, r.pos.y, r.pos.z);
     group.rotation.y = r.yaw + Math.PI / 2;
 
-    const outerGeo = new THREE.TorusGeometry(2.05, 0.22, 6, 6);
+    const outerGeo = new THREE.TorusGeometry(2.0, 0.23, 20, 48);
     const mat = new THREE.MeshStandardMaterial({
-      color: 0xffd21e,
+      color: 0xffd528,
       emissive: 0xff9d00,
-      emissiveIntensity: 0.55,
-      roughness: 0.25,
-      metalness: 0.25,
-      flatShading: true,
+      emissiveIntensity: 0.52,
+      roughness: 0.18,
+      metalness: 0.35,
+      flatShading: false,
     });
     const ring = new THREE.Mesh(outerGeo, mat);
 
-    const innerGeo = new THREE.TorusGeometry(1.48, 0.08, 6, 18);
+    // 8 smooth pearl studs decorating each golden hoop
+    for (let s = 0; s < 8; s++) {
+      const a = (s / 8) * Math.PI * 2;
+      const stud = new THREE.Mesh(this.studGeo, this.studMat);
+      stud.position.set(Math.cos(a) * 2.0, Math.sin(a) * 2.0, 0.19);
+      ring.add(stud);
+    }
+
+    const innerGeo = new THREE.TorusGeometry(1.48, 0.085, 14, 40);
     const innerMat = new THREE.MeshBasicMaterial({
-      color: 0x7ef3ff,
+      color: 0x8ef5ff,
       transparent: true,
       opacity: 0.72,
     });

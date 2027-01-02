@@ -50,7 +50,7 @@ export function setupSkyAndLighting(
   scene.add(rim);
 
   // Joyful sunlit sky dome gradient (#fff5cc horizon -> #6ad2ff mid -> #2692ff zenith)
-  const skyGeo = new THREE.SphereGeometry(190, 24, 14);
+  const skyGeo = new THREE.SphereGeometry(190, 32, 20);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -81,15 +81,15 @@ export function setupSkyAndLighting(
   scene.add(skyMesh);
   disposables.push(skyGeo, skyMat);
 
-  // 14 Drifting Fluffy Low-Poly Clouds
+  // Drifting Fluffy Smooth Super-Mario Clouds
   const cloudsGroup = new THREE.Group();
-  const cloudGeo = new THREE.IcosahedronGeometry(1.0, 1);
+  const cloudGeo = new THREE.SphereGeometry(1.0, 24, 18);
   const cloudMat = new THREE.MeshStandardMaterial({
-    color: 0xfffdf8,
+    color: 0xfffef9,
     emissive: 0xfff3db,
-    emissiveIntensity: 0.18,
-    flatShading: true,
-    roughness: 0.95,
+    emissiveIntensity: 0.26,
+    flatShading: false,
+    roughness: 0.88,
     metalness: 0.0,
     fog: false,
   });
@@ -105,16 +105,18 @@ export function setupSkyAndLighting(
 
   for (let i = 0; i < cloudCount; i++) {
     const cg = new THREE.Group();
-    const scale = 1.6 + rnd() * 2.1;
-    const puffs = 3 + Math.floor(rnd() * 3);
+    const scale = 1.65 + rnd() * 2.1;
+    const puffs = 4 + Math.floor(rnd() * 3);
     for (let p = 0; p < puffs; p++) {
       const m = new THREE.Mesh(cloudGeo, cloudMat);
-      const px = (p - (puffs - 1) * 0.5) * 1.45;
-      const py = p === Math.floor(puffs / 2) ? 0.45 : (rnd() - 0.5) * 0.35;
-      const pz = (rnd() - 0.5) * 0.9;
-      const sr = (p === Math.floor(puffs / 2) ? 1.25 : 0.85 + rnd() * 0.32);
+      const t = (p / (puffs - 1)) - 0.5;
+      const arch = Math.cos(t * Math.PI) * 0.62;
+      const px = t * (puffs - 1) * 1.15;
+      const py = arch + (rnd() - 0.5) * 0.16;
+      const pz = (rnd() - 0.5) * 0.55;
+      const sr = 0.88 + arch * 0.72 + rnd() * 0.18;
       m.position.set(px, py, pz);
-      m.scale.set(sr * 1.25, sr * 0.72, sr);
+      m.scale.set(sr * 1.18, sr * 0.82, sr);
       cg.add(m);
     }
     const baseX = -85 + (i / cloudCount) * 170 + (rnd() - 0.5) * 18;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'honeyclash-v1.1.0';
+const CACHE_NAME = 'honeyclash-v1.2.0';
 const CORE_SHELL = [
   '/',
   '/play',
@@ -33,21 +33,29 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/ws') || url.pathname === '/health') return;
 
-  // Network-first for HTML pages so new versions arrive immediately
-  if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
+  const isHtml = req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html');
+  const isUnversionedAsset =
+    url.pathname.endsWith('.glb') ||
+    url.pathname.endsWith('.json') ||
+    url.pathname.endsWith('.webmanifest');
+
+  // Network-first for HTML and unversioned 3D/manifest assets so updates arrive immediately
+  if (isHtml || isUnversionedAsset) {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          if (res.ok && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match('/play'))),
+        .catch(() => caches.match(req).then((r) => r || (isHtml ? caches.match('/play') : undefined))),
     );
     return;
   }
 
-  // Cache-first for static 3D GLBs, images, audio, JS/CSS bundles
+  // Cache-first for hashed JS/CSS bundles, images, audio, and icons
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

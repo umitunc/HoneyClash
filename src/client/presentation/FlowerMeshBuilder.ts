@@ -28,7 +28,7 @@ export function createFlowerRig(
   const rig = proto ? buildGlbFlower(f, proto, disposables) : buildProceduralFlower(f, disposables);
 
   // Soft grounded contact shadow disc so every flower feels planted on the meadow
-  const shadowGeo = new THREE.CircleGeometry(0.46 * Math.max(0.85, f.scale * 0.8), 14);
+  const shadowGeo = new THREE.CircleGeometry(0.46 * Math.max(0.85, f.scale * 0.8), 24);
   shadowGeo.rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({
     color: 0x205212,
@@ -67,7 +67,12 @@ function buildGlbFlower(
       mesh.receiveShadow = true;
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const m of mats) {
-        if (m) m.side = THREE.DoubleSide;
+        if (!m) continue;
+        m.side = THREE.DoubleSide;
+        if ('flatShading' in m && (m as THREE.MeshStandardMaterial).flatShading) {
+          (m as THREE.MeshStandardMaterial).flatShading = false;
+          m.needsUpdate = true;
+        }
       }
       if (mesh.name.includes('FlowerCore')) {
         coreMesh = mesh;
@@ -102,8 +107,8 @@ function buildProceduralFlower(
   const group = new THREE.Group();
   group.position.set(f.pos.x, 0, f.pos.z);
 
-  const stemGeo = new THREE.CylinderGeometry(0.06 * f.scale, 0.095 * f.scale, f.pos.y, 7);
-  const stemMat = new THREE.MeshLambertMaterial({ color: 0x3f8f26 });
+  const stemGeo = new THREE.CylinderGeometry(0.06 * f.scale, 0.095 * f.scale, f.pos.y, 16);
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x3f9e28, roughness: 0.62 });
   const stem = new THREE.Mesh(stemGeo, stemMat);
   stem.position.y = f.pos.y * 0.5;
   group.add(stem);
@@ -113,17 +118,17 @@ function buildProceduralFlower(
   head.position.y = f.pos.y;
   group.add(head);
 
-  const coreGeo = new THREE.IcosahedronGeometry(0.32 * f.scale, 1);
-  coreGeo.scale(1, 0.62, 1);
-  const coreMat = new THREE.MeshLambertMaterial({ color: spec.centerHex });
+  const coreGeo = new THREE.SphereGeometry(0.32 * f.scale, 20, 14);
+  coreGeo.scale(1, 0.64, 1);
+  const coreMat = new THREE.MeshStandardMaterial({ color: spec.centerHex, roughness: 0.5 });
   const core = new THREE.Mesh(coreGeo, coreMat);
   core.position.y = 0.05;
   head.add(core);
   disposables.push(coreGeo, coreMat);
 
-  const petalMat = new THREE.MeshLambertMaterial({ color: spec.petalHex });
-  const pGeo = new THREE.IcosahedronGeometry(0.24 * f.scale, 0);
-  pGeo.scale(1.8, 0.25, 0.78);
+  const petalMat = new THREE.MeshStandardMaterial({ color: spec.petalHex, roughness: 0.45 });
+  const pGeo = new THREE.SphereGeometry(0.24 * f.scale, 16, 12);
+  pGeo.scale(1.8, 0.34, 0.85);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     const p = new THREE.Mesh(pGeo, petalMat);
@@ -145,7 +150,7 @@ function addBeacon(
 ): THREE.Mesh | undefined {
   const hex = BEACON_COLORS[f.kind];
   if (hex === undefined) return undefined;
-  const bGeo = new THREE.RingGeometry(0.68, 0.94, 24);
+  const bGeo = new THREE.RingGeometry(0.68, 0.94, 40);
   bGeo.rotateX(-Math.PI / 2);
   const bMat = new THREE.MeshBasicMaterial({
     color: hex,

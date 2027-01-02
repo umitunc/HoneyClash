@@ -10,6 +10,25 @@ interface BurstSlot {
   active: boolean;
 }
 
+/** Soft radial glow sprite texture so pollen motes and sparks look dreamy, never square. */
+function createSoftGlowDotTexture(): THREE.CanvasTexture {
+  const size = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d')!;
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0.0, 'rgba(255, 255, 245, 1.0)');
+  grad.addColorStop(0.28, 'rgba(255, 246, 185, 0.92)');
+  grad.addColorStop(0.62, 'rgba(255, 224, 110, 0.32)');
+  grad.addColorStop(1.0, 'rgba(255, 210, 80, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class EffectsPool implements IDisposable {
   readonly group = new THREE.Group();
   private readonly stingerMeshes: THREE.Mesh[] = [];
@@ -20,8 +39,11 @@ export class EffectsPool implements IDisposable {
   private readonly _up = new THREE.Vector3(0, 1, 0);
 
   constructor() {
+    const softDotTex = createSoftGlowDotTexture();
+    this.disposables.push(softDotTex);
+
     // 1. Pre-allocated 3D stinger darts with fiery glowing tail streak (16 slots)
-    const stingerGeo = new THREE.ConeGeometry(0.095, 1.05, 8);
+    const stingerGeo = new THREE.ConeGeometry(0.095, 1.05, 16);
     stingerGeo.rotateX(Math.PI / 2);
     const stingerMat = new THREE.MeshPhysicalMaterial({
       color: 0x1c0802,
@@ -30,7 +52,7 @@ export class EffectsPool implements IDisposable {
       roughness: 0.14,
       clearcoat: 1,
     });
-    const trailGeo = new THREE.ConeGeometry(0.14, 1.85, 6);
+    const trailGeo = new THREE.ConeGeometry(0.14, 1.85, 12);
     trailGeo.rotateX(-Math.PI / 2);
     trailGeo.translate(0, 0, -1.15);
     const trailMat = new THREE.MeshBasicMaterial({
@@ -51,8 +73,8 @@ export class EffectsPool implements IDisposable {
       this.stingerMeshes.push(m);
     }
 
-    // 2. Ambient floating golden pollen motes (220 points)
-    const moteCount = 220;
+    // 2. Ambient floating golden pollen motes (soft radial glow orbs, zero hard squares)
+    const moteCount = 190;
     const motePos = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i++) {
       motePos[i * 3] = (Math.random() - 0.5) * 52;
@@ -62,10 +84,11 @@ export class EffectsPool implements IDisposable {
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
     const moteMat = new THREE.PointsMaterial({
-      color: 0xffe488,
-      size: 0.18,
+      color: 0xfff2a6,
+      map: softDotTex,
+      size: 0.42,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.78,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
@@ -82,7 +105,8 @@ export class EffectsPool implements IDisposable {
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       const mat = new THREE.PointsMaterial({
         color: 0xffb703,
-        size: 0.28,
+        map: softDotTex,
+        size: 0.52,
         transparent: true,
         opacity: 0,
         depthWrite: false,
