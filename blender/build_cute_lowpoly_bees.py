@@ -24,46 +24,50 @@ from cute_bee_parts import (
     add_tube, add_smooth_veined_wing, add_bone_weighted_group, join_objects,
 )
 from build_all import _clear_scene_safely
+from subway_bake_utils import _view3d_override
 
 
 def _make_mats() -> dict:
     tx = bee_tex.build_all_textures()
     return {
-        "face": make_textured_mat("Mat_BeeFace", tx["face"], rough=0.46, sheen=0.28),
-        "stripes": make_textured_mat("Mat_BeeStripes", tx["stripes"], rough=0.50, sheen=0.38),
-        "wing": make_textured_mat("Mat_Wing", tx["wing"], rough=0.14, coat=0.72,
-                                  em_c="#BBEAFF", em_s=0.12, alpha_from_img=True),
-        "lens": make_textured_mat("Mat_GoggleGlass", tx["goggle"], rough=0.05, coat=1.0),
-        "wood": make_textured_mat("Mat_WoodStaff", tx["wood"], rough=0.42),
-        "cheek": make_mat("Mat_CuteCheek", "#FF8699", rough=0.62, sheen=0.25),
-        "fur": make_mat("Mat_CuteFur", "#FCE286", rough=0.68, sheen=0.55),
-        "fur_in": make_mat("Mat_CuteFurIn", "#FFF0B0", rough=0.72, sheen=0.55),
-        "brown": make_mat("Mat_CuteChoco", "#3A190A", rough=0.38, sheen=0.18),
-        "eye_white": make_mat("Mat_EyeWhite", "#FFFFFF", rough=0.10, coat=0.8),
-        "eye_iris": make_mat("Mat_EyeIris", "#5A2408", rough=0.08, coat=0.95),
-        "eye_pupil": make_mat("Mat_EyePupil", "#120602", rough=0.05, coat=1.0),
-        "mouth": make_mat("Mat_MouthRim", "#3E180A", rough=0.42),
-        "teeth": make_mat("Mat_SmileIvory", "#FFFDF7", rough=0.14, coat=0.6),
-        "honey": make_mat("Mat_HoneyCap", "#FFB80C", rough=0.08, coat=1.0, em_c="#FF9D00", em_s=0.32),
-        "gold_trim": make_mat("Mat_GoldTrim", "#F7BA22", rough=0.24, metal=0.25, coat=0.6),
-        "helmet": make_mat("Mat_HelmetGold", "#D4841A", rough=0.34, metal=0.16, coat=0.38),
-        "leather": make_mat("Mat_Leather", "#6E3714", rough=0.46),
-        "bronze": make_mat("Mat_Bronze", "#CFA042", rough=0.24, metal=0.76),
-        "silver": make_mat("Mat_Silver", "#D0CCC4", rough=0.20, metal=0.88),
-        "hex_bright": make_mat("Mat_HexBright", "#FFB008", rough=0.14, coat=0.95, em_c="#FF9500", em_s=0.22),
-        "hex_deep": make_mat("Mat_HexDeep", "#DF6E06", rough=0.16, coat=0.9),
-        "bandana": make_mat("Mat_BandanaRed", "#D93829", rough=0.54, sheen=0.45),
-        "bandana_dk": make_mat("Mat_BandanaDk", "#A82418", rough=0.58, sheen=0.38),
-        "turq": make_mat("Mat_TeamTurq", "#14B8E8", rough=0.38, coat=0.4),
-        "coral": make_mat("Mat_BoxingGlove", "#F26518", rough=0.18, coat=0.88),
-        "coral_dk": make_mat("Mat_BoxingDk", "#C83B12", rough=0.34, coat=0.4),
-        "spike": make_mat("Mat_BoneSpike", "#F0E4CA", rough=0.28, metal=0.35),
+        "face": make_textured_mat("Mat_BeeFace", tx["face"], rough=0.62, sheen=0.0),
+        "stripes": make_textured_mat("Mat_BeeStripes", tx["stripes"], rough=0.66, sheen=0.0),
+        "wing": make_textured_mat("Mat_Wing", tx["wing"], rough=0.34, coat=0.0, sheen=0.0, alpha_from_img=True),
+        "lens": make_textured_mat("Mat_GoggleGlass", tx["goggle"], rough=0.38, coat=0.0, sheen=0.0),
+        "wood": make_textured_mat("Mat_WoodStaff", tx["wood"], rough=0.70, sheen=0.0),
+        "cheek": make_mat("Mat_CuteCheek", "#FF7B8E", rough=0.68),
+        "fur": make_mat("Mat_CuteFur", "#FCE286", rough=0.74),
+        "fur_in": make_mat("Mat_CuteFurIn", "#FFF0B0", rough=0.74),
+        "brown": make_mat("Mat_CuteChoco", "#3A190A", rough=0.64),
+        "eye_white": make_mat("Mat_EyeWhite", "#FFFFFF", rough=0.40),
+        "eye_iris": make_mat("Mat_EyeIris", "#6E2C08", rough=0.38),
+        "eye_pupil": make_mat("Mat_EyePupil", "#120602", rough=0.38),
+        "eyelid": make_mat("Mat_EyelidGold", "#F5B216", rough=0.62),
+        "mouth": make_mat("Mat_MouthRim", "#3E180A", rough=0.62),
+        "mouth_lip": make_mat("Mat_SipLip", "#E68218", rough=0.56),
+        "straw": make_mat("Mat_HoneyStraw", "#FFD84A", rough=0.40, em_c="#FFA600", em_s=0.18),
+        "teeth": make_mat("Mat_SmileIvory", "#FFFDF7", rough=0.42),
+        "honey": make_mat("Mat_HoneyCap", "#FFA808", rough=0.42),
+        "gold_trim": make_mat("Mat_GoldTrim", "#F5B71A", rough=0.48, metal=0.14),
+        "helmet": make_mat("Mat_HelmetGold", "#E5921E", rough=0.58, metal=0.10),
+        "leather": make_mat("Mat_Leather", "#6E3714", rough=0.70),
+        "bronze": make_mat("Mat_Bronze", "#CFA042", rough=0.46, metal=0.45),
+        "silver": make_mat("Mat_Silver", "#D0CCC4", rough=0.42, metal=0.55),
+        "hex_bright": make_mat("Mat_HexBright", "#FFA808", rough=0.44),
+        "hex_deep": make_mat("Mat_HexDeep", "#D46204", rough=0.48),
+        "bandana": make_mat("Mat_BandanaRed", "#E63228", rough=0.66),
+        "bandana_dk": make_mat("Mat_BandanaDk", "#B02018", rough=0.70),
+        "turq": make_mat("Mat_TeamTurq", "#14B8E8", rough=0.54),
+        "coral": make_mat("Mat_BoxingGlove", "#FF6B1A", rough=0.48),
+        "coral_dk": make_mat("Mat_BoxingDk", "#CC3B10", rough=0.58),
+        "spike": make_mat("Mat_BoneSpike", "#F0E4CA", rough=0.52, metal=0.18),
     }
 
 
-def _build_chibi_core(col, m: dict, is_warrior: bool) -> dict:
+def _build_chibi_core(col, m: dict, is_warrior: bool) -> tuple[dict, bpy.types.Object, bpy.types.Object]:
     groups = {k: [] for k in (
         "Body", "Head", "Antenna_R", "Antenna_L", "Abdomen",
+        "Eyelid_R", "Eyelid_L", "Brow_R", "Brow_L",
         "Arm_R", "Arm_L", "Wing_Upper_R", "Wing_Upper_L", "Wing_Lower_R", "Wing_Lower_L",
     )}
 
@@ -77,7 +81,7 @@ def _build_chibi_core(col, m: dict, is_warrior: bool) -> dict:
     head.data.update()
     groups["Head"].append(head)
 
-    # Clean curved cartoon smile/clench grin matching left-bee.webp & right-bee.webp!
+    # Separate modular Mouth_Grin_Mesh (default battle smile/grin) & Mouth_Sip_Mesh (cute straw-sipping "O" mouth!)
     mouth_rim = add_tube(
         "Mouth_Rim", col, m["mouth"],
         [(-0.155, -0.515, 1.19), (-0.075, -0.558, 1.158), (0.075, -0.558, 1.158), (0.155, -0.515, 1.19)],
@@ -88,9 +92,26 @@ def _build_chibi_core(col, m: dict, is_warrior: bool) -> dict:
         [(-0.145, -0.542, 1.190), (-0.070, -0.582, 1.160), (0.070, -0.582, 1.160), (0.145, -0.542, 1.190)],
         [0.020, 0.034, 0.034, 0.020], segs=14,
     )
-    groups["Head"].extend([mouth_rim, grin])
+    mouth_grin_obj = join_objects([mouth_rim, grin], "Mouth_Grin_Mesh")
 
-    # Expressive glossy eyes with soft blush ovals & sleek angled brows
+    # Pursed "O" sipping mouth + cute honey straw anchored flush at exact mouth position (0, -0.558, 1.170)
+    sip_lip = add_torus("Sip_Lip", col, m["mouth_lip"], (0, -0.562, 1.170), (math.pi * 0.5, 0, 0), 0.056, 0.024, 20, 12)
+    sip_in = add_sphere("Sip_Hole", col, m["mouth"], (0, -0.552, 1.170), (0.048, 0.026, 0.048), u=14, v=10)
+    sip_straw = add_tube("Sip_Straw", col, m["straw"],
+                         [(0, -0.568, 1.168), (0, -0.74, 1.07), (0, -0.88, 0.96)],
+                         [0.017, 0.016, 0.019], segs=12)
+    mouth_sip_obj = join_objects([sip_lip, sip_in, sip_straw], "Mouth_Sip_Mesh")
+    # Set origin of Mouth_Sip_Mesh to the lip center so Three.js scaling pulses cleanly around the mouth!
+    cur_bak = bpy.context.scene.cursor.location.copy()
+    bpy.context.scene.cursor.location = Vector((0.0, -0.562, 1.170))
+    bpy.ops.object.select_all(action="DESELECT")
+    mouth_sip_obj.select_set(True)
+    bpy.context.view_layer.objects.active = mouth_sip_obj
+    with _view3d_override(mouth_sip_obj):
+        bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    bpy.context.scene.cursor.location = cur_bak
+
+    # Expressive glossy eyes with soft blush ovals, real pivoting eyelids & sleek articulated brows
     for side, sx in (("R", -1.0), ("L", 1.0)):
         cheek = add_sphere(f"Cheek_{side}", col, m["cheek"],
                            (sx * 0.35, -0.455, 1.215), (0.105, 0.032, 0.056), rot=(0, 0, -sx * 0.48), u=18, v=12)
@@ -107,12 +128,29 @@ def _build_chibi_core(col, m: dict, is_warrior: bool) -> dict:
         lash = add_tube(f"Eyelash_{side}", col, m["brown"],
                         [(sx * 0.08, -0.528, 1.435), (sx * 0.20, -0.515, 1.522), (sx * 0.35, -0.425, 1.482)],
                         [0.018, 0.024, 0.016], segs=12)
+
+        # Real pivoting curved eyelid shell wrapping tightly over eye sphere (upper hemisphere only!)
+        lid = add_sphere(f"EyelidShell_{side}", col, m["eyelid"],
+                         (sx * 0.222, -0.482, 1.388), (0.166, 0.098, 0.186), rot=(0.06, 0, -sx * 0.34), u=24, v=16)
+        bm_l = bmesh.new()
+        bm_l.from_mesh(lid.data)
+        # Keep only the upper-front hood (z > 0.05 in local unit sphere) so rotating X closes smoothly over eye!
+        del_l = [f for f in bm_l.faces if f.calc_center_median().z < 0.02 or f.calc_center_median().y > 0.25]
+        bmesh.ops.delete(bm_l, geom=del_l, context="FACES")
+        bmesh.ops.solidify(bm_l, geom=bm_l.faces[:], thickness=0.045)
+        for f in bm_l.faces:
+            f.smooth = True
+        bm_l.to_mesh(lid.data)
+        bm_l.free()
+        groups[f"Eyelid_{side}"].append(lid)
+
         b_z = 1.49 if is_warrior else 1.48
         brow = add_tube(f"Brow_{side}", col, m["brown"],
                         [(sx * 0.055, -0.568, b_z - 0.025), (sx * 0.19, -0.552, b_z + 0.050),
                          (sx * 0.35, -0.465, b_z + 0.088)],
                         [0.028, 0.040, 0.022], segs=14)
-        groups["Head"].extend([cheek, sclera, iris, pupil, hl1, hl2, lash, brow])
+        groups[f"Brow_{side}"].append(brow)
+        groups["Head"].extend([cheek, sclera, iris, pupil, hl1, hl2, lash])
 
         # Smooth S-curved clubbed antennae
         pts = [(sx * (0.14 + 0.30 * (t ** 1.4)), -0.06 + 0.05 * t, 1.88 + 0.50 * math.sin(t * math.pi * 0.65))
@@ -185,7 +223,7 @@ def _build_chibi_core(col, m: dict, is_warrior: bool) -> dict:
     groups["Wing_Upper_L"].append(add_smooth_veined_wing("WU_L", col, m["wing"], (0.20, 0.40, 0.96), (1.12, -0.46, -0.54), 1.44, 0.64, 1))
     groups["Wing_Lower_R"].append(add_smooth_veined_wing("WL_R", col, m["wing"], (-0.20, 0.42, 0.74), (1.06, 0.10, 0.64), 1.02, 0.46, -1))
     groups["Wing_Lower_L"].append(add_smooth_veined_wing("WL_L", col, m["wing"], (0.20, 0.42, 0.74), (1.06, -0.10, -0.64), 1.02, 0.46, 1))
-    return groups
+    return groups, mouth_grin_obj, mouth_sip_obj
 
 
 def _add_dipper(col, m: dict, side_sign: float) -> tuple:
@@ -223,7 +261,8 @@ def _add_dipper(col, m: dict, side_sign: float) -> tuple:
     bpy.ops.object.select_all(action="DESELECT")
     cap_obj.select_set(True)
     bpy.context.view_layer.objects.active = cap_obj
-    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    with _view3d_override(cap_obj):
+        bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
     bpy.context.scene.cursor.location = cur_bak
     return parts, cap_obj, tip_pos
 
@@ -321,46 +360,56 @@ def _build_brawler_gear(col, m: dict, g: dict):
     return cap_obj, tip_pos
 
 
-def _rig_and_animate(col, rig_name: str, body_obj, wings_obj, cap_obj, tip_pos: Vector, dipper_side: float):
+def _rig_and_animate(col, rig_name: str, body_obj, wings_obj, cap_obj, mouth_grin_obj, mouth_sip_obj, tip_pos: Vector, dipper_side: float):
     arm_data = bpy.data.armatures.new(f"{rig_name}_ArmData")
     arm_obj = bpy.data.objects.new(rig_name, arm_data)
     col.objects.link(arm_obj)
     bpy.context.view_layer.objects.active = arm_obj
-    bpy.ops.object.mode_set(mode="EDIT")
-    eb = arm_data.edit_bones
-    def b(name, head, tail, parent=None):
-        bn = eb.new(name)
-        bn.head, bn.tail = Vector(head), Vector(tail)
-        if parent: bn.parent = eb[parent]
-    b("Root", (0, 0, 0), (0, 0, 0.25))
-    b("Body", (0, 0.06, 0.45), (0, 0.06, 0.85), "Root")
-    b("Head", (0, -0.02, 0.96), (0, -0.02, 1.80), "Body")
-    b("Antenna_R", (-0.14, -0.06, 1.88), (-0.42, 0.0, 2.34), "Head")
-    b("Antenna_L", (0.14, -0.06, 1.88), (0.42, 0.0, 2.34), "Head")
-    b("Abdomen", (0, 0.18, 0.50), (0, 0.82, 0.04), "Body")
-    b("Wing_Upper_R", (-0.20, 0.40, 0.96), (-1.15, 0.85, 1.55), "Body")
-    b("Wing_Upper_L", (0.20, 0.40, 0.96), (1.15, 0.85, 1.55), "Body")
-    b("Wing_Lower_R", (-0.20, 0.42, 0.74), (-0.88, 0.85, 0.88), "Body")
-    b("Wing_Lower_L", (0.20, 0.42, 0.74), (0.88, 0.85, 0.88), "Body")
-    b("Arm_R", (-0.32, 0.04, 0.70), (-0.66, -0.30, 0.56), "Body")
-    b("Arm_L", (0.32, 0.04, 0.70), (0.66, -0.30, 0.56), "Body")
-    b("DipperTip", tip_pos, tip_pos + Vector((0, 0, 0.25)), "Arm_L" if dipper_side > 0 else "Arm_R")
-    bpy.ops.object.mode_set(mode="OBJECT")
+    with _view3d_override(arm_obj):
+        bpy.ops.object.mode_set(mode="EDIT")
+        eb = arm_data.edit_bones
+        def b(name, head, tail, parent=None):
+            bn = eb.new(name)
+            bn.head, bn.tail = Vector(head), Vector(tail)
+            if parent: bn.parent = eb[parent]
+        b("Root", (0, 0, 0), (0, 0, 0.25))
+        b("Body", (0, 0.06, 0.45), (0, 0.06, 0.85), "Root")
+        b("Head", (0, -0.02, 0.96), (0, -0.02, 1.80), "Body")
+        b("Eyelid_R", (-0.222, -0.482, 1.388), (-0.222, -0.58, 1.44), "Head")
+        b("Eyelid_L", (0.222, -0.482, 1.388), (0.222, -0.58, 1.44), "Head")
+        b("Brow_R", (-0.20, -0.53, 1.51), (-0.20, -0.62, 1.53), "Head")
+        b("Brow_L", (0.20, -0.53, 1.51), (0.20, -0.62, 1.53), "Head")
+        b("Antenna_R", (-0.14, -0.06, 1.88), (-0.42, 0.0, 2.34), "Head")
+        b("Antenna_L", (0.14, -0.06, 1.88), (0.42, 0.0, 2.34), "Head")
+        b("Abdomen", (0, 0.18, 0.50), (0, 0.82, 0.04), "Body")
+        b("Wing_Upper_R", (-0.20, 0.40, 0.96), (-1.15, 0.85, 1.55), "Body")
+        b("Wing_Upper_L", (0.20, 0.40, 0.96), (1.15, 0.85, 1.55), "Body")
+        b("Wing_Lower_R", (-0.20, 0.42, 0.74), (-0.88, 0.85, 0.88), "Body")
+        b("Wing_Lower_L", (0.20, 0.42, 0.74), (0.88, 0.85, 0.88), "Body")
+        b("Arm_R", (-0.32, 0.04, 0.70), (-0.66, -0.30, 0.56), "Body")
+        b("Arm_L", (0.32, 0.04, 0.70), (0.66, -0.30, 0.56), "Body")
+        b("DipperTip", tip_pos, tip_pos + Vector((0, 0, 0.25)), "Arm_L" if dipper_side > 0 else "Arm_R")
+        bpy.ops.object.mode_set(mode="OBJECT")
 
     for obj in (body_obj, wings_obj):
         obj.parent = arm_obj
         mod = obj.modifiers.new("Armature", "ARMATURE")
         mod.object = arm_obj
 
-    wm = cap_obj.matrix_world.copy()
-    cap_obj.parent = arm_obj
-    cap_obj.parent_type = "BONE"
-    cap_obj.parent_bone = "DipperTip"
-    pb_tip = arm_obj.pose.bones["DipperTip"]
-    bm = (arm_obj.matrix_world @ pb_tip.matrix).copy()
-    bm.translation = bm @ Vector((0, pb_tip.length, 0))
-    cap_obj.matrix_parent_inverse = bm.inverted()
-    cap_obj.matrix_world = wm
+    def _parent_to_bone(child_obj, bone_name: str):
+        wm = child_obj.matrix_world.copy()
+        child_obj.parent = arm_obj
+        child_obj.parent_type = "BONE"
+        child_obj.parent_bone = bone_name
+        pb_b = arm_obj.pose.bones[bone_name]
+        bm = (arm_obj.matrix_world @ pb_b.matrix).copy()
+        bm.translation = bm @ Vector((0, pb_b.length, 0))
+        child_obj.matrix_parent_inverse = bm.inverted()
+        child_obj.matrix_world = wm
+
+    _parent_to_bone(cap_obj, "DipperTip")
+    _parent_to_bone(mouth_grin_obj, "Head")
+    _parent_to_bone(mouth_sip_obj, "Head")
 
     sc = bpy.context.scene
     sc.render.fps, sc.frame_start, sc.frame_end = 30, 1, 60
@@ -378,6 +427,14 @@ def _rig_and_animate(col, rig_name: str, body_obj, wings_obj, cap_obj, tip_pos: 
         pb["Body"].keyframe_insert("rotation_euler", frame=f)
         pb["Head"].rotation_euler = (-0.04 * math.sin(w1), 0.04 * math.cos(w1), 0.04 * math.sin(w1))
         pb["Head"].keyframe_insert("rotation_euler", frame=f)
+        # Natural sharp eye blink centered around frame 38 (t ~ 0.63): open = -1.10 (fully tucked), closed = +0.95 (shut)
+        blink = max(0.0, 1.0 - (abs(t - 0.63) / 0.055) ** 2)
+        lid_rx = -1.10 + 2.05 * blink
+        for side in ("R", "L"):
+            pb[f"Eyelid_{side}"].rotation_euler = (lid_rx, 0.0, 0.0)
+            pb[f"Eyelid_{side}"].keyframe_insert("rotation_euler", frame=f)
+            pb[f"Brow_{side}"].rotation_euler = (-0.06 * blink + 0.03 * math.sin(w1), 0.0, 0.0)
+            pb[f"Brow_{side}"].keyframe_insert("rotation_euler", frame=f)
         pb["Abdomen"].rotation_euler = (0.09 * math.sin(w1 - 0.5), 0, 0)
         pb["Abdomen"].keyframe_insert("rotation_euler", frame=f)
         fu, fl = 0.52 * math.sin(wf), 0.42 * math.sin(wf - 0.4)
@@ -396,7 +453,7 @@ def _rig_and_animate(col, rig_name: str, body_obj, wings_obj, cap_obj, tip_pos: 
     sc.frame_set(1)
 
 
-def build_one_bee(kind: str, out_glb: str, preview_path: str = ""):
+def build_one_bee(kind: str, out_glb: str, preview_path: str = "", out_blend: str = ""):
     _clear_scene_safely()
     col = bpy.data.collections.new("SmoothBee")
     studio_col = bpy.data.collections.new("Studio")
@@ -404,29 +461,41 @@ def build_one_bee(kind: str, out_glb: str, preview_path: str = ""):
     bpy.context.scene.collection.children.link(studio_col)
     is_warrior = kind == "warrior"
     mats = _make_mats()
-    groups = _build_chibi_core(col, mats, is_warrior)
+    groups, mouth_grin_obj, mouth_sip_obj = _build_chibi_core(col, mats, is_warrior)
     cap_obj, tip_pos = (_build_warrior_gear if is_warrior else _build_brawler_gear)(col, mats, groups)
     for bname, objs in groups.items():
         add_bone_weighted_group(objs, bname)
     body_obj = join_objects([o for k, v in groups.items() if not k.startswith("Wing_") for o in v], "Bee_Body")
     wings_obj = join_objects([o for k, v in groups.items() if k.startswith("Wing_") for o in v], "Bee_Wings")
-    _rig_and_animate(col, "WarriorBee_Rig" if is_warrior else "BrawlerBee_Rig", body_obj, wings_obj, cap_obj, tip_pos, 1.0 if is_warrior else -1.0)
+    _rig_and_animate(col, "WarriorBee_Rig" if is_warrior else "BrawlerBee_Rig",
+                     body_obj, wings_obj, cap_obj, mouth_grin_obj, mouth_sip_obj, tip_pos, 1.0 if is_warrior else -1.0)
+    if out_blend:
+        bpy.ops.file.pack_all()
+        bpy.ops.wm.save_as_mainfile(filepath=out_blend)
     os.makedirs(os.path.dirname(out_glb), exist_ok=True)
+    objs = list(col.objects)
     bpy.ops.object.select_all(action="DESELECT")
-    for o in col.objects: o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=out_glb, export_format="GLB", use_selection=True, export_yup=True,
-                              export_animations=True, export_skins=True, export_materials="EXPORT")
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    kw = dict(filepath=out_glb, export_format="GLB", use_selection=False, export_yup=True,
+              export_animations=True, export_skins=True, export_materials="EXPORT")
+    with _view3d_override(objs[0]):
+        try: bpy.ops.export_scene.gltf(**kw, export_image_format="WEBP")
+        except TypeError: bpy.ops.export_scene.gltf(**kw)
     if preview_path:
+        # Hide sip mouth in hero battle preview so the clean smile/grin shows!
+        mouth_sip_obj.hide_render = True
         import studio
         cam = studio.setup_studio(studio_col)
         target = Vector((0, 0, 1.05))
         cam.location = Vector((1.65 if is_warrior else -1.65, -4.6, 1.45))
         cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
         sc = bpy.context.scene
-        sc.render.resolution_x, sc.render.resolution_y = 640, 640
+        sc.render.resolution_x, sc.render.resolution_y = 768, 768
         sc.render.filepath = preview_path
         bpy.ops.render.render(write_still=True)
-    print(f"BUILT smooth {kind}: {round(os.path.getsize(out_glb)/1024, 1)} KB")
+    print(f"BUILT modular {kind}: {round(os.path.getsize(out_glb)/1024, 1)} KB")
+    return {"kind": kind, "kb": round(os.path.getsize(out_glb) / 1024, 1), "preview": preview_path}
 
 
 if __name__ == "__main__":

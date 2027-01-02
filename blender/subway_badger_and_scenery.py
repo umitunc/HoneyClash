@@ -129,7 +129,8 @@ def build_subway_scenery(barrel_glb: str, barrel_png: str, toad_glb: str, toad_p
         return obj
 
     barrel = build_hy_prop(barrel_glb, barrel_png, "Env_HoneyBarrel", 1.15, 2200)
-    toad = build_hy_prop(toad_glb, toad_png, "Env_ToadstoolCluster", 1.05, 2600)
+    # Restore bright, vibrant stylized storybook toadstool cluster (clean red/gold caps + crisp white spots)
+    toad = scn.build_toadstool_cluster(col)
 
     all_objs = [mtn_a, mtn_b, hill, cloud_a, cloud_b, bridge, fence, toad, barrel, bush, boulder]
     bpy.ops.file.pack_all()
