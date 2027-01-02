@@ -1,3 +1,4 @@
+import { assetUrl } from '../infrastructure/assetUrl.js';
 import {
   AUDIO_VERSION,
   FALLBACK_WAV_KEYS,
@@ -52,6 +53,21 @@ export class AudioEngine {
     if (this.musicMuted) this.musicAudio?.pause();
     else this.ensureMusicPlaying();
     return this.musicMuted;
+  }
+
+  /** Suspends audio when tab/iframe loses visibility (required by HTML5 game portals). */
+  setSuspended(paused: boolean): void {
+    if (paused) {
+      this.musicAudio?.pause();
+      if (this.ctx && this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => {});
+      }
+    } else {
+      if (!this.musicMuted) this.ensureMusicPlaying();
+      if (this.ctx && this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {});
+      }
+    }
   }
 
   /** Switches music level smoothly between full lobby volume and quieter in-game ducking. */
@@ -225,7 +241,7 @@ export class AudioEngine {
     await Promise.all(
       FALLBACK_WAV_KEYS.map(async (key) => {
         try {
-          const res = await fetch(`/assets/sfx/${key}.wav?v=${AUDIO_VERSION}`);
+          const res = await fetch(assetUrl(`/assets/sfx/${key}.wav?v=${AUDIO_VERSION}`));
           if (!res.ok) return;
           const arr = await res.arrayBuffer();
           const decoded = await this.ctx!.decodeAudioData(arr);

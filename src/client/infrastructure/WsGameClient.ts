@@ -3,10 +3,32 @@ import type {
   ServerMessage,
 } from '../../shared/protocol/messages.js';
 import { parseServerMessage } from '../../shared/protocol/messages.js';
+import { LocalMatchTransport } from './LocalMatchTransport.js';
 
 export interface WsClientHandlers {
   onStatus: (connected: boolean, pingMs: number | null) => void;
   onMessage: (msg: ServerMessage) => void;
+}
+
+const PROD_WS_URL = 'wss://honeyclush.truncgil.com/ws';
+
+function resolveWsUrl(): string {
+  const { protocol, hostname, host } = window.location;
+  const isLocalHost =
+    hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+  const isOwnDomain = hostname.endsWith('honeyclush.truncgil.com');
+  const isAppShell =
+    protocol === 'capacitor:' ||
+    protocol === 'tauri:' ||
+    protocol === 'file:' ||
+    hostname === 'tauri.localhost' ||
+    (hostname === 'localhost' && protocol === 'https:');
+
+  if (isAppShell || (!isLocalHost && !isOwnDomain)) {
+    return PROD_WS_URL;
+  }
+  const wsProto = protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${wsProto}//${host}/ws`;
 }
 
 export class WsGameClient {
@@ -15,15 +37,23 @@ export class WsGameClient {
   private pingTimer: number | null = null;
   private lastPingMs: number | null = null;
   private disposed = false;
+  private readonly localFallback: LocalMatchTransport;
 
-  constructor(private readonly handlers: WsClientHandlers) {}
+  constructor(private readonly handlers: WsClientHandlers) {
+    this.localFallback = new LocalMatchTransport((msg) => this.handlers.onMessage(msg));
+  }
 
   connect(): void {
     if (this.disposed) return;
-    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${protocol}//${location.host}/ws`;
+    const url = resolveWsUrl();
 
-    const ws = new WebSocket(url);
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(url);
+    } catch {
+      this.handlers.onStatus(false, null);
+      return;
+    }
     this.socket = ws;
 
     ws.addEventListener('open', () => {
@@ -47,7 +77,7 @@ export class WsGameClient {
       this.stopPingLoop();
       this.handlers.onStatus(false, null);
       if (!this.disposed) {
-        this.reconnectTimer = window.setTimeout(() => this.connect(), 1800);
+        this.reconnectTimer = window.setTimeout(() => this.connect(), 2400);
       }
     });
 
@@ -57,8 +87,22 @@ export class WsGameClient {
   }
 
   send(msg: ClientMessage): void {
+    if (this.localFallback.isActive()) {
+      this.localFallback.handleMessage(msg);
+      return;
+    }
     if (this.socket && this.socket.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify(msg));
+      return;
+    }
+    // Offline fallback: seamlessly play Single Player vs Bot locally in the browser!
+    if (msg.type === 'start_bot_match') {
+      this.localFallback.handleMessage(msg);
+    } else if (msg.type === 'join_queue' || msg.type === 'create_room' || msg.type === 'join_room') {
+      this.handlers.onMessage({
+        type: 'error',
+        message: 'Offline mode: please use Single Player vs Bot or reconnect to the internet.',
+      });
     }
   }
 
@@ -68,6 +112,7 @@ export class WsGameClient {
 
   dispose(): void {
     this.disposed = true;
+    this.localFallback.stop();
     this.stopPingLoop();
     if (this.reconnectTimer !== null) {
       window.clearTimeout(this.reconnectTimer);

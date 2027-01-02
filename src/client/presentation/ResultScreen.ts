@@ -1,4 +1,5 @@
 import type { MatchSummary, TeamSide } from '../../shared/domain/types.js';
+import { assetUrl } from '../infrastructure/assetUrl.js';
 import { i18n } from '../infrastructure/i18n.js';
 
 const SFX_MUTE_KEY = 'honeyclash_sfx_muted';
@@ -72,8 +73,9 @@ export class ResultScreen {
       this.el.winnerDraw.classList.add('hidden');
       this.el.winnerSingle.classList.remove('hidden');
       const winnerName = winner === 'left' ? leftDisplayName : rightDisplayName;
-      this.el.winnerImg.src =
-        winner === 'left' ? '/assets/logo/left-bee.webp' : '/assets/logo/right-bee.webp';
+      this.el.winnerImg.src = assetUrl(
+        winner === 'left' ? '/assets/logo/left-bee.webp' : '/assets/logo/right-bee.webp',
+      );
       this.el.winnerImg.alt = winnerName;
       this.el.winnerTag.textContent = i18n.t('result.winnerBadge');
       this.el.winnerName.textContent = winnerName;

@@ -1,10 +1,12 @@
+import { assetUrl } from '../infrastructure/assetUrl.js';
+
 export type BeeAvatarId = 'gold' | 'blue';
 
 const STORAGE_KEY = 'honeyclash_selected_bee';
 
 const BEE_AVATAR_SRC: Record<BeeAvatarId, string> = {
-  gold: '/assets/logo/left-bee.webp',
-  blue: '/assets/logo/right-bee.webp',
+  gold: assetUrl('/assets/logo/left-bee.webp'),
+  blue: assetUrl('/assets/logo/right-bee.webp'),
 };
 
 export function getBeeAvatarSrc(bee: BeeAvatarId): string {

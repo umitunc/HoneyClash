@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 function readAppVersion(): string {
@@ -8,6 +9,7 @@ function readAppVersion(): string {
 }
 
 export default defineConfig({
+  base: process.env.VITE_BASE || '/',
   plugins: [
     {
       name: 'inject-app-version',
@@ -32,5 +34,13 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     target: 'es2022',
+    rollupOptions: {
+      input: {
+        index: resolve(__dirname, 'index.html'),
+        play: resolve(__dirname, 'play.html'),
+        privacy: resolve(__dirname, 'privacy.html'),
+        terms: resolve(__dirname, 'terms.html'),
+      },
+    },
   },
 });

@@ -25,6 +25,8 @@ const MIME_TYPES: Record<string, string> = {
   '.mjs': 'application/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.ico': 'image/x-icon',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -39,6 +41,16 @@ const MIME_TYPES: Record<string, string> = {
   '.wasm': 'application/wasm',
 };
 
+const ROUTE_ALIASES: Record<string, string> = {
+  '/': 'index.html',
+  '/play': 'play.html',
+  '/play/': 'play.html',
+  '/privacy': 'privacy.html',
+  '/privacy/': 'privacy.html',
+  '/terms': 'terms.html',
+  '/terms/': 'terms.html',
+};
+
 const matchmaker = new Matchmaker(new MathRandom());
 let nextPlayerSeq = 1;
 
@@ -46,7 +58,10 @@ const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
 
   if (urlPath === '/health') {
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+    });
     res.end(
       JSON.stringify({
         ok: true,
@@ -58,8 +73,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
-  const candidate = path.join(DIST_DIR, safePath === '/' ? 'index.html' : safePath);
+  const alias = ROUTE_ALIASES[urlPath];
+  const safePath = alias ?? path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
+  const candidate = path.join(DIST_DIR, safePath);
   const target = candidate.startsWith(DIST_DIR) ? candidate : path.join(DIST_DIR, 'index.html');
 
   try {
@@ -67,9 +83,13 @@ const server = http.createServer(async (req, res) => {
     const filePath = stat.isDirectory() ? path.join(target, 'index.html') : target;
     const content = await fs.readFile(filePath);
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, {
+    const headers: Record<string, string> = {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-    });
+    };
+    if (ext === '.webmanifest' || ext === '.glb') {
+      headers['Access-Control-Allow-Origin'] = '*';
+    }
+    res.writeHead(200, headers);
     res.end(content);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -125,5 +145,5 @@ wss.on('connection', (socket) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`BalArısı Online server listening on http://localhost:${PORT} (WS: /ws)`);
+  console.log(`HoneyClash Online server listening on http://localhost:${PORT} (WS: /ws)`);
 });

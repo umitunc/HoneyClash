@@ -2,595 +2,193 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HoneyClash Online — 3D 1v1 Hive Duel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>HoneyClash Online — Cute 3D Low-Poly 1v1 Bee Duel</title>
+  <meta name="description" content="Fly into a sunlit low-poly 3D meadow! Gather nectar from 8 magical flowers, soar through breeze rings, defend your hive from honey raiders, and duel friends online or offline." />
+  <meta name="theme-color" content="#ffb703" />
+  <meta property="og:title" content="HoneyClash Online — Cute 3D 1v1 Bee Duel" />
+  <meta property="og:description" content="Gather nectar, fly home, and sting honey raiders in a colorful kid-safe 3D low-poly arena! Play free in your browser or install as an app." />
+  <meta property="og:image" content="https://honeyclush.truncgil.com/assets/brand/og-banner-1200x630.png" />
+  <meta property="og:url" content="https://honeyclush.truncgil.com/" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://honeyclush.truncgil.com/assets/brand/og-banner-1200x630.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Cairo:wght@700;800;900&family=Nunito:wght@700;800;900&display=swap&subset=latin,latin-ext,cyrillic" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24..48,600,1,0" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
 </head>
 <body>
-  <canvas id="game-canvas"></canvas>
-
-  <!-- Top-Left Controls: Language Switcher + Music & SFX Toggles -->
-  <div class="top-left-bar">
-    <button id="btn-lang-select" type="button" class="lang-badge-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lang-modal" data-i18n-title="action.languageTitle" title="Change Language">
-      <span class="material-symbols-rounded lang-badge-globe" aria-hidden="true">language</span>
-      <span id="lang-badge-code" class="lang-badge-code">EN</span>
-      <span class="material-symbols-rounded lang-badge-chevron" aria-hidden="true">expand_more</span>
-    </button>
-    <button id="btn-music-toggle" type="button" class="audio-pill" data-i18n-title="action.musicTitle" title="Music On / Off">
-      <span class="material-symbols-rounded ui-icon">music_note</span>
-    </button>
-    <button id="btn-sfx-toggle" type="button" class="audio-pill" data-i18n-title="action.muteTitle" title="Sound Effects On / Off">
-      <span class="material-symbols-rounded ui-icon">volume_up</span>
-    </button>
-    <button id="btn-settings" type="button" class="audio-pill" data-i18n-title="action.settingsTitle" title="Settings">
-      <span class="material-symbols-rounded ui-icon">settings</span>
-    </button>
-  </div>
-
-  <!-- Connection 3-Bar Signal Indicator -->
-  <div id="net-badge" class="net-badge" data-bars="0" title="Connecting...">
-    <span class="sig-bars" aria-hidden="true">
-      <span class="sig-bar b1"></span>
-      <span class="sig-bar b2"></span>
-      <span class="sig-bar b3"></span>
-    </span>
-    <span id="net-text" class="sr-only" data-i18n="net.connecting">Connecting...</span>
-  </div>
-
-  <!-- Lobby Overlay (Animated Intro Logo -> Smooth Menu Reveal Underneath) -->
-  <section id="lobby-overlay" class="overlay lobby-stack intro-phase">
-    <div id="logo-stage" class="logo-stage" aria-label="HoneyClash Online">
-      <img class="logo-layer logo-bg" src="/assets/logo/honey-clash-bg.webp" alt="" />
-      <img class="logo-layer logo-bee-left" src="/assets/logo/left-bee.webp" alt="" />
-      <img class="logo-layer logo-bee-right" src="/assets/logo/right-bee.webp" alt="" />
-      <img class="logo-layer logo-title" src="/assets/logo/honey-clash-font-type.webp" alt="HoneyClash" />
-      <img class="logo-layer logo-online" src="/assets/logo/online.webp" alt="Online" />
-      <span id="logo-version" class="logo-layer logo-version" aria-label="Version %APP_VERSION%">v%APP_VERSION%</span>
-    </div>
-    <div id="intro-preloader" class="intro-preloader" aria-hidden="true">
-      <div class="preloader-track">
-        <div class="preloader-fill"></div>
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a href="/" class="nav-brand" aria-label="HoneyClash Online">
+        <img src="/icons/icon-192.png" alt="HoneyClash" width="40" height="40" />
+        <span>HoneyClash</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features" data-t="nav.features">Features</a>
+        <a href="#flowers" data-t="nav.flowers">Flowers</a>
+        <a href="#gallery" data-t="nav.gallery">Gallery</a>
+        <a href="#controls" data-t="nav.controls">Controls</a>
+      </nav>
+      <div class="nav-actions">
+        <span id="live-status" class="live-pill" title="Live Game Server">
+          <span class="dot"></span>
+          <span id="live-status-text">Checking...</span>
+        </span>
+        <button id="lang-toggle" type="button" class="lang-btn" aria-label="Switch Language">TR</button>
+        <a href="/play" class="btn-play-sm" data-t="nav.play">PLAY NOW</a>
       </div>
     </div>
+  </header>
 
-    <div class="glass-card lobby-card wood-menu">
-      <div class="wood-menu-frame" aria-hidden="true"></div>
-      <img class="menu-deco menu-deco-daisy-l" src="/assets/menu/flower-2.webp" alt="" aria-hidden="true" />
-      <img class="menu-deco menu-deco-daisy-r" src="/assets/menu/flower-1.webp" alt="" aria-hidden="true" />
-
-      <div class="wood-top-ribbon">
-        <p class="brand-sub" data-i18n="brand.sub">Gather nectar, fly home, and sting honey raiders!</p>
-      </div>
-
-      <div class="wood-name-card">
-        <button id="btn-avatar-select" type="button" class="wood-avatar" data-i18n-title="avatar.changeTitle" title="Change Player">
-          <img id="lobby-avatar-img" src="/assets/logo/left-bee.webp" alt="" />
-          <span class="wood-avatar-swap" aria-hidden="true">
-            <span class="material-symbols-rounded">swap_horiz</span>
-          </span>
-        </button>
-        <div class="wood-name-field">
-          <label for="nickname-input" class="sr-only" data-i18n="lobby.nicknameLabel">Bee Name</label>
-          <input id="nickname-input" type="text" maxlength="16" data-i18n-placeholder="lobby.nicknamePlaceholder" placeholder="Player Name" value="HoneyBee" />
+  <main>
+    <!-- Hero with Live Multi-Layer Interactive Parallax Logo -->
+    <section class="hero">
+      <div class="hero-sunburst" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <div id="hero-logo-stage" class="hero-parallax-stage" aria-label="HoneyClash Online Logo">
+          <img class="plx-layer plx-bg" src="/assets/logo/honey-clash-bg.webp" alt="" draggable="false" />
+          <img class="plx-layer plx-bee-l" src="/assets/logo/left-bee.webp" alt="Gold Warrior Bee" draggable="false" />
+          <img class="plx-layer plx-bee-r" src="/assets/logo/right-bee.webp" alt="Turquoise Brawler Bee" draggable="false" />
+          <img class="plx-layer plx-title" src="/assets/logo/honey-clash-font-type.webp" alt="HoneyClash" draggable="false" />
+          <img class="plx-layer plx-online" src="/assets/logo/online.webp" alt="Online" draggable="false" />
         </div>
-      </div>
 
-      <div class="wood-panel">
-        <button id="mode-online" type="button" class="wood-banner wood-banner-swords" data-mode="online" aria-pressed="false">
-          <span data-i18n="lobby.quickMatch">ONLINE</span>
-          <span class="mode-check" aria-hidden="true">
-            <span class="material-symbols-rounded">check</span>
-          </span>
-        </button>
+        <div class="hero-copy">
+          <span class="eyebrow" data-t="hero.eyebrow">KID-SAFE · 3D LOW-POLY · 1v1 MULTIPLAYER</span>
+          <h1 data-t="hero.title">Gather Nectar. Soar High. Protect Your Hive!</h1>
+          <p data-t="hero.subtitle">
+            Jump into a cheerful, sunlit low-poly meadow with adorable Warrior &amp; Brawler bees.
+            Collect from 8 magical flowers, chain combos through Breeze Rings, and stop sneaky honey raiders!
+          </p>
 
-        <div class="wood-section">
-          <div class="wood-section-label">
-            <span data-i18n="lobby.durationLabel">Match Duration</span>
+          <div class="hero-ctas">
+            <a href="/play" class="btn-primary" data-t="hero.playCta">PLAY IN BROWSER</a>
+            <button id="btn-install-pwa" type="button" class="btn-secondary" data-t="hero.installCta">INSTALL APP (PWA)</button>
           </div>
-          <div id="duration-pills" class="wood-duration-track">
-            <button type="button" class="pill active" data-sec="60">60s</button>
-            <button type="button" class="pill" data-sec="90">90s</button>
-            <button type="button" class="pill" data-sec="120">120s</button>
-          </div>
-        </div>
 
-        <div class="wood-section">
-          <div class="wood-section-label">
-            <span data-i18n="lobby.privateRoomDivider">Private Room</span>
+          <div class="platform-row" aria-label="Available Platforms">
+            <span class="plat-chip">🌐 Web</span>
+            <span class="plat-chip">📱 iOS App Store</span>
+            <span class="plat-chip">🤖 Google Play</span>
+            <span class="plat-chip">🪟 Microsoft Store</span>
+            <span class="plat-chip">🍎 Mac App Store</span>
           </div>
-          <div class="room-row wood-room-row">
-            <button id="btn-create-room" type="button" class="wood-btn wood-btn-create" data-i18n="lobby.createRoom">Create Room</button>
-            <input id="room-code-input" class="wood-input-code" type="text" maxlength="4" data-i18n-placeholder="lobby.roomCodePlaceholder" placeholder="CODE" />
-            <button id="btn-join-room" type="button" class="wood-btn wood-btn-join" data-i18n="lobby.joinRoom">Join</button>
-          </div>
+          <p id="install-hint" class="install-hint hidden"></p>
         </div>
       </div>
+    </section>
 
-      <div class="wood-panel wood-panel-solo">
-        <button id="mode-solo" type="button" class="wood-banner wood-banner-trophy active" data-mode="solo" aria-pressed="true">
-          <span data-i18n="lobby.soloDivider">Single Player</span>
-          <span class="mode-check" aria-hidden="true">
-            <span class="material-symbols-rounded">check</span>
-          </span>
-        </button>
-        <div id="difficulty-pills" class="wood-diff-row">
-          <button type="button" class="pill" data-diff="easy" data-i18n="lobby.diffEasy">Easy</button>
-          <button type="button" class="pill active" data-diff="normal" data-i18n="lobby.diffNormal">Normal</button>
-          <button type="button" class="pill" data-diff="hard" data-i18n="lobby.diffHard">Hard</button>
-        </div>
+    <!-- Core Features -->
+    <section id="features" class="section">
+      <div class="section-head">
+        <span class="section-kicker" data-t="feat.kicker">GAME HIGHLIGHTS</span>
+        <h2 data-t="feat.title">Crafted Like a Toy-Box Storybook</h2>
       </div>
-
-      <button id="btn-bot-match" type="button" class="wood-cta-blue">
-        <span data-i18n="lobby.playVsAi">LET'S PLAY</span>
-      </button>
-
-      <div id="lobby-error" class="error-text hidden"></div>
-    </div>
-  </section>
-
-  <!-- Queue / Room Waiting Overlay -->
-  <section id="waiting-overlay" class="overlay hidden">
-    <div class="glass-card waiting-card">
-      <div class="spinner"></div>
-      <h2 id="waiting-title" class="studio-h2" data-i18n="wait.searchingTitle">SEARCHING FOR OPPONENT...</h2>
-      <p id="waiting-sub" data-i18n="wait.searchingSub">The 3-2-1 duel starts automatically once two players connect.</p>
-      <div id="room-code-box" class="room-code-box hidden">
-        <span data-i18n="wait.roomCodeLabel">ROOM CODE:</span>
-        <strong id="room-code-display">----</strong>
-        <button id="btn-copy-code" type="button" class="btn-chip" data-i18n="wait.copy">Copy</button>
+      <div class="card-grid">
+        <article class="feat-card">
+          <div class="feat-icon">🌳</div>
+          <h3 data-t="feat.worldTitle">Cohesive Low-Poly 3D World</h3>
+          <p data-t="feat.worldDesc">Expressive chibi bees, blossom-covered hive trees, swaying grass tufts, drifting clouds, a sparkling stream with a wooden bridge, and fluttering butterflies.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-icon">⚡</div>
+          <h3 data-t="feat.comboTitle">Combos &amp; Breeze Rings</h3>
+          <p data-t="feat.comboDesc">Soar through golden honeycomb wind rings for speed bursts, scoop dropped nectar orbs mid-air, stack up to 2.5x Combo multipliers, and dominate the final 15s Golden Frenzy!</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-icon">🦡</div>
+          <h3 data-t="feat.raiderTitle">Honey Badger Raids</h3>
+          <p data-t="feat.raiderDesc">Mischievous honey badgers climb your tree to steal nectar! Aim your stinger at their hand to knock them down and earn a +15 Honey Defense Bonus.</p>
+        </article>
+        <article class="feat-card">
+          <div class="feat-icon">🛡️</div>
+          <h3 data-t="feat.safeTitle">Online, Friends &amp; Offline</h3>
+          <p data-t="feat.safeDesc">Play instant 1v1 matchmaking, create 4-letter Private Friend Rooms, or enjoy full offline Solo AI matches (Easy, Normal, Hard). Zero ads &amp; family safe.</p>
+        </article>
       </div>
-      <button id="btn-cancel-wait" type="button" class="btn btn-secondary" data-i18n="wait.cancel">CANCEL</button>
-    </div>
-  </section>
+    </section>
 
-  <!-- Dramatic Animated Versus & 3-2-1 Countdown Overlay -->
-  <section id="countdown-overlay" class="overlay versus-overlay hidden">
-    <div class="vs-bg" aria-hidden="true">
-      <div class="vs-half left"><div class="vs-hex"></div></div>
-      <div class="vs-half right"><div class="vs-hex"></div></div>
-      <div class="vs-rays"></div>
-      <div class="vs-slash"></div>
-    </div>
-
-    <div class="vs-top-banner">
-      <div class="vs-kicker-plate">HIVE ARENA · VERSUS</div>
-      <div id="team-assign-badge" class="team-badge" data-i18n="team.left">LEFT HIVE (GOLD)</div>
-    </div>
-
-    <div class="vs-stage">
-      <div class="vs-fighter left">
-        <div class="vs-emblem-frame">
-          <div class="vs-aura"></div>
-          <img class="cv-bee left" src="/assets/logo/left-bee.webp" alt="Yellow Bee" />
-        </div>
-        <div class="vs-nameplate">
-          <span class="vs-role">PLAYER 1 · GOLD</span>
-          <strong id="vs-left-name" class="vs-name">HoneyBee</strong>
-        </div>
+    <!-- 8 Magical Flowers Showcase -->
+    <section id="flowers" class="section section-tint">
+      <div class="section-head">
+        <span class="section-kicker" data-t="flw.kicker">8 LOW-POLY FLOWERS</span>
+        <h2 data-t="flw.title">Harvest, Power Up &amp; Outsmart!</h2>
       </div>
-
-      <div class="vs-center">
-        <img class="vs-emblem-img" src="/assets/logo/versus.webp" alt="VS" />
+      <div class="flower-grid">
+        <div class="flw-card"><span class="flw-em">🌼</span><strong>Daisy</strong><span class="flw-tag">1.0× Pollen</span></div>
+        <div class="flw-card"><span class="flw-em">💜</span><strong>Lavender</strong><span class="flw-tag">1.5× Pollen</span></div>
+        <div class="flw-card"><span class="flw-em">🌺</span><strong>Poppy</strong><span class="flw-tag">2.0× Pollen</span></div>
+        <div class="flw-card"><span class="flw-em">🌻</span><strong>Sunflower</strong><span class="flw-tag">3.0× Contested</span></div>
+        <div class="flw-card is-bonus"><span class="flw-em">🌈</span><strong>Rainbow Lotus</strong><span class="flw-tag">+35% Speed Rush</span></div>
+        <div class="flw-card is-bonus"><span class="flw-em">🧲</span><strong>Magnet Bluebell</strong><span class="flw-tag">2.1× Harvest Pull</span></div>
+        <div class="flw-card is-bonus"><span class="flw-em">🌹</span><strong>Royal Jelly Rose</strong><span class="flw-tag">+40 HP &amp; Shield</span></div>
+        <div class="flw-card is-risk"><span class="flw-em">🪴</span><strong>Snaptrap Venus</strong><span class="flw-tag">3.4× Risk / Reward</span></div>
       </div>
+    </section>
 
-      <div class="vs-fighter right">
-        <div class="vs-emblem-frame">
-          <div class="vs-aura"></div>
-          <img class="cv-bee right vs-real-right-bee" src="/assets/logo/right-bee.webp" alt="Blue Bee" />
-          <div class="vs-search-slot" aria-hidden="true">
-            <span class="vs-qmark">?</span>
-            <span class="material-symbols-rounded vs-lens">search</span>
-          </div>
-        </div>
-        <div class="vs-nameplate">
-          <span class="vs-role">PLAYER 2 · BLUE</span>
-          <strong id="vs-right-name" class="vs-name">Challenger</strong>
-        </div>
+    <!-- Gallery -->
+    <section id="gallery" class="section">
+      <div class="section-head">
+        <span class="section-kicker" data-t="gal.kicker">PREVIEW</span>
+        <h2 data-t="gal.title">Inside the Meadow Arena</h2>
       </div>
-    </div>
-
-    <div class="vs-bottom">
-      <div id="countdown-number" class="countdown-number">3</div>
-      <div id="countdown-names" class="countdown-names sr-only"></div>
-    </div>
-  </section>
-
-  <!-- In-Game Studio HUD -->
-  <div id="hud-overlay" class="hidden">
-    <button id="btn-camera-toggle" type="button" class="cam-toggle-btn" title="Camera Angle (C)" aria-label="Change Camera Angle">
-      <span id="cam-toggle-icon" class="material-symbols-rounded" aria-hidden="true">panorama_wide_angle</span>
-      <span id="cam-toggle-badge" class="cam-toggle-badge">1</span>
-    </button>
-
-    <!-- Honey Hive Versus Scoreboard -->
-    <div class="hud-top sf-hud">
-      <img class="sf-frame-bg" src="/assets/hud/scoreboard-frame.webp" alt="" draggable="false" />
-      <div id="hive-card-left" class="sf-fighter sf-left">
-        <div class="sf-emblem left">
-          <img class="sf-bee-avatar" src="/assets/logo/left-bee.webp" alt="" />
-        </div>
-        <div class="sf-bar-col">
-          <div class="sf-meta">
-            <span id="left-name" class="sf-name" data-i18n="hud.leftHive">LEFT HIVE</span>
-            <strong id="left-score" class="sf-score">30</strong>
-          </div>
-          <div class="sf-track left">
-            <div id="left-honey-bar" class="sf-fill honey-left">
-              <div class="honey-wave"></div>
-            </div>
-            <span class="sf-bar-gloss"></span>
-          </div>
-        </div>
+      <div class="gallery-grid">
+        <figure class="gal-item">
+          <img src="/assets/brand/og-banner-1200x630.png" alt="HoneyClash Key Art" loading="lazy" />
+          <figcaption data-t="gal.cap1">HoneyClash Online — Sunlit Hive Duel</figcaption>
+        </figure>
+        <figure class="gal-item">
+          <img src="/assets/screenshots/gameplay-desktop.png" alt="3D Gameplay Meadow" loading="lazy" onerror="this.src='/assets/brand/og-banner-1200x630.png'" />
+          <figcaption data-t="gal.cap2">Live 3D Low-Poly Meadow &amp; Boost Rings</figcaption>
+        </figure>
+        <figure class="gal-item">
+          <img src="/assets/screenshots/gameplay-action.png" alt="Power-ups & Combos" loading="lazy" onerror="this.src='/assets/brand/og-banner-1200x630.png'" />
+          <figcaption data-t="gal.cap3">Close Follow Camera &amp; Bonus Flowers</figcaption>
+        </figure>
       </div>
+    </section>
 
-      <div class="sf-center">
-        <div class="sf-vs-tag sr-only">VS</div>
-        <div id="match-timer" class="timer-pill">01:00</div>
+    <!-- Quick Controls -->
+    <section id="controls" class="section section-tint">
+      <div class="section-head">
+        <span class="section-kicker" data-t="ctrl.kicker">EASY TO LEARN</span>
+        <h2 data-t="ctrl.title">Simple Controls on Desktop &amp; Mobile</h2>
       </div>
+      <div class="controls-grid">
+        <div class="ctrl-item"><kbd>W A S D</kbd><span data-t="ctrl.move">Fly (or Virtual Joystick)</span></div>
+        <div class="ctrl-item"><kbd>Space / E</kbd><span data-t="ctrl.up">Ascend Higher</span></div>
+        <div class="ctrl-item"><kbd>Shift</kbd><span data-t="ctrl.turbo">Turbo Flight</span></div>
+        <div class="ctrl-item"><kbd>F</kbd><span data-t="ctrl.land">Land &amp; Harvest</span></div>
+        <div class="ctrl-item"><kbd>R</kbd><span data-t="ctrl.home">Turbo Return to Hive</span></div>
+        <div class="ctrl-item"><kbd>X / Right-Click</kbd><span data-t="ctrl.sting">Fire Stinger</span></div>
+        <div class="ctrl-item"><kbd>C</kbd><span data-t="ctrl.cam">Switch Camera Angle</span></div>
+        <div class="ctrl-item"><kbd>H</kbd><span data-t="ctrl.help">Controls Guide</span></div>
+      </div>
+    </section>
 
-      <div id="hive-card-right" class="sf-fighter sf-right">
-        <div class="sf-bar-col">
-          <div class="sf-meta reverse">
-            <span id="right-name" class="sf-name" data-i18n="hud.rightHive">RIGHT HIVE</span>
-            <strong id="right-score" class="sf-score">30</strong>
-          </div>
-          <div class="sf-track right">
-            <div id="right-honey-bar" class="sf-fill honey-right">
-              <div class="honey-wave"></div>
-            </div>
-            <span class="sf-bar-gloss"></span>
-          </div>
-        </div>
-        <div class="sf-emblem right">
-          <img class="sf-bee-avatar" src="/assets/logo/right-bee.webp" alt="" />
-        </div>
+    <!-- Final CTA Banner -->
+    <section class="cta-banner">
+      <h2 data-t="cta.title">Ready to Fill Your Hive?</h2>
+      <p data-t="cta.sub">No downloads, no sign-ups, 100% free &amp; kid-safe.</p>
+      <a href="/play" class="btn-primary btn-lg" data-t="cta.btn">LAUNCH HONEYCLASH</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>© 2027 <strong>Truncgil</strong> · HoneyClash Online v%APP_VERSION%</div>
+      <div class="footer-links">
+        <a href="/play" data-t="nav.play">Play</a>
+        <a href="/privacy" data-t="foot.privacy">Privacy Policy</a>
+        <a href="/terms" data-t="foot.terms">Terms of Service</a>
       </div>
     </div>
+  </footer>
 
-    <div id="raider-alert" class="raider-alert hidden">
-      <span class="material-symbols-rounded inline-ms">warning</span>
-      <span data-i18n="hud.raiderAlert">HIVE UNDER ATTACK! STING THE HAND! (+15 HONEY)</span>
-    </div>
-
-    <div id="toast-container" class="toast-container"></div>
-
-    <!-- Bottom Left: Honey Frame with Integrated HP & Pollen Gauges -->
-    <div class="hud-bottom-left">
-      <div class="pollen-panel honey-hud-shell">
-        <div class="honey-frame-center">
-          <img class="honey-frame-bg" src="/assets/hud/honey-frame.png" alt="" draggable="false" />
-          <div class="honey-frame-inner">
-            <div class="v-bar-col">
-              <span class="v-bar-icon hp-icon"><span class="material-symbols-rounded">favorite</span></span>
-              <div class="v-track hp-track">
-                <div id="hp-fill" class="v-fill hp-fill"></div>
-              </div>
-              <span id="hp-value" class="v-bar-val hp-val">100</span>
-            </div>
-
-            <img id="hud-bee-avatar" class="honey-frame-bee" src="/assets/logo/left-bee.webp" alt="Bee" draggable="false" />
-
-            <div class="v-bar-col">
-              <span class="v-bar-icon pollen-icon"><span class="material-symbols-rounded">local_florist</span></span>
-              <div class="v-track pollen-track">
-                <div id="pollen-fill" class="v-fill pollen-fill"></div>
-              </div>
-              <span id="pollen-value" class="v-bar-val pollen-val">0</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bottom Right: Circular Studio Action Dock with Progress Rings -->
-    <div class="hud-bottom-right">
-      <button id="btn-hud-home" type="button" class="action-btn circle-btn home ready" data-i18n-title="action.homeTitle" title="Return Home (R)">
-        <svg class="action-ring" viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="action-ring-track" cx="50" cy="50" r="46" />
-          <circle id="home-ring-fill" class="action-ring-fill" cx="50" cy="50" r="46" />
-        </svg>
-        <span class="action-key">R</span>
-        <span id="home-boost-fill" class="sr-only"></span>
-        <span id="home-boost-status" class="action-badge">100%</span>
-      </button>
-
-      <button id="btn-hud-land" type="button" class="action-btn circle-btn land" data-i18n-title="action.landTitle" title="Land on Flower (F)">
-        <svg class="action-ring" viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="action-ring-track" cx="50" cy="50" r="46" />
-          <circle id="land-ring-fill" class="action-ring-fill" cx="50" cy="50" r="46" />
-        </svg>
-        <span class="action-key">F</span>
-        <span id="land-status" class="action-badge is-idle" data-i18n="touch.land">LAND</span>
-      </button>
-
-      <button id="sting-chip" type="button" class="action-btn circle-btn sting ready" data-i18n-title="action.stingTitle" title="Sting (X)">
-        <svg class="action-ring" viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="action-ring-track" cx="50" cy="50" r="46" />
-          <circle id="sting-ring-fill" class="action-ring-fill" cx="50" cy="50" r="46" />
-        </svg>
-        <span class="action-key">X</span>
-        <span id="sting-status" class="action-badge">3</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- Mobile Touch Controls (Joystick + Altitude Arrows only; actions are unified in HUD dock) -->
-  <div id="touch-controls" class="touch-controls hidden">
-    <div id="touch-joystick-zone" class="joystick-zone">
-      <span class="joystick-arrows" aria-hidden="true"></span>
-      <div id="touch-joystick-knob" class="joystick-knob"></div>
-    </div>
-    <div class="touch-actions">
-      <div class="touch-vert">
-        <button id="touch-up" type="button" class="touch-btn small sprite-arrow up" aria-label="Up"><span class="sr-only">▲</span></button>
-        <button id="touch-down" type="button" class="touch-btn small sprite-arrow down" aria-label="Down"><span class="sr-only">▼</span></button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Player / Bee Selection Modal (badge-sprite-honey & badge-sprite-colored) -->
-  <section id="player-select-modal" class="overlay modal-overlay player-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="player-select-title">
-    <div id="player-select-card" class="player-modal-card" data-theme="gold">
-      <h2 id="player-select-title" class="player-modal-title" data-i18n="avatar.modalTitle">CHOOSE YOUR BEE</h2>
-
-      <button id="btn-player-select-close" type="button" class="player-modal-close" aria-label="Close">
-        <span class="material-symbols-rounded">close</span>
-      </button>
-
-      <div class="player-pick-grid">
-        <button type="button" class="player-pick-card is-selected" data-bee="gold" aria-pressed="true">
-          <span class="player-pick-check" aria-hidden="true">
-            <span class="material-symbols-rounded">check</span>
-          </span>
-          <img class="player-pick-img" src="/assets/logo/left-bee.webp" alt="" draggable="false" />
-          <span class="player-pick-name" data-i18n="avatar.goldBee">Gold Bee</span>
-        </button>
-
-        <button type="button" class="player-pick-card" data-bee="blue" aria-pressed="false">
-          <span class="player-pick-check" aria-hidden="true">
-            <span class="material-symbols-rounded">check</span>
-          </span>
-          <img class="player-pick-img" src="/assets/logo/right-bee.webp" alt="" draggable="false" />
-          <span class="player-pick-name" data-i18n="avatar.blueBee">Blue Bee</span>
-        </button>
-      </div>
-
-      <button id="btn-player-select-confirm" type="button" class="player-modal-confirm" data-i18n="avatar.selectBtn">SELECT</button>
-    </div>
-  </section>
-
-  <!-- Language Selection Modal (choose-lang-sprite theme) -->
-  <section id="lang-modal" class="overlay modal-overlay lang-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lang-modal-title">
-    <div class="lang-modal-card">
-      <div class="lang-modal-header">
-        <h2 id="lang-modal-title" class="lang-modal-title">
-          <span class="material-symbols-rounded lang-title-globe" aria-hidden="true">language</span>
-          <span data-i18n="lang.modalTitle">CHOOSE LANGUAGE</span>
-        </h2>
-      </div>
-      <button id="btn-lang-close" type="button" class="lang-close-btn" aria-label="Close">
-        <img src="/assets/ui/lang/btn-close.webp" alt="" draggable="false" />
-      </button>
-      <div id="lang-option-list" class="lang-option-list" role="listbox" aria-labelledby="lang-modal-title"></div>
-      <div class="lang-scroll-thumb" aria-hidden="true"></div>
-    </div>
-  </section>
-
-  <!-- Settings Modal (honeycomb wood sprite theme matching language modal) -->
-  <section id="settings-modal" class="overlay modal-overlay settings-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-    <div class="settings-card">
-      <div class="settings-modal-header">
-        <h2 id="settings-title" class="settings-modal-title">
-          <span class="material-symbols-rounded settings-title-icon" aria-hidden="true">settings</span>
-          <span data-i18n="settings.title">SETTINGS</span>
-        </h2>
-      </div>
-      <button id="btn-settings-close" type="button" class="settings-close-btn" aria-label="Close">
-        <img src="/assets/ui/lang/btn-close.webp" alt="" draggable="false" />
-      </button>
-
-      <div class="settings-list">
-        <div class="settings-row">
-          <span class="settings-row-badge" aria-hidden="true">
-            <span class="material-symbols-rounded">smartphone</span>
-          </span>
-          <div class="settings-row-info">
-            <span class="settings-row-title" data-i18n="settings.touchLabel">Touch Controls</span>
-            <span class="settings-row-hint" data-i18n="settings.touchHint">Show joystick &amp; up/down arrows on screen</span>
-          </div>
-          <button id="btn-settings-touch" type="button" class="toggle-pill" role="switch" aria-checked="false" data-i18n="settings.off">OFF</button>
-        </div>
-
-        <button id="btn-settings-howto" type="button" class="settings-link-btn">
-          <span class="settings-row-badge" aria-hidden="true">
-            <span class="material-symbols-rounded">menu_book</span>
-          </span>
-          <span class="settings-link-label" data-i18n="settings.howToPlay">How to Play</span>
-          <span class="material-symbols-rounded settings-link-chevron" aria-hidden="true">chevron_right</span>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- How to Play Sprite Guide Modal -->
-  <section id="how-to-play-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
-    <div class="glass-card howto-card">
-      <div class="modal-header">
-        <h2 id="howto-title" class="studio-h2" data-i18n="howto.title">HOW TO PLAY</h2>
-        <button id="btn-howto-close" type="button" class="modal-close-btn" aria-label="Close">
-          <span class="material-symbols-rounded">close</span>
-        </button>
-      </div>
-
-      <div class="howto-grid">
-        <div class="howto-item">
-          <div class="howto-sprite is-joystick" aria-hidden="true">
-            <img src="/assets/hud/controls/joystick-base.webp" alt="" />
-            <img class="knob" src="/assets/hud/controls/joystick-knob.webp" alt="" />
-          </div>
-          <div class="howto-copy">
-            <strong data-i18n="howto.moveTitle">Fly &amp; Boost</strong>
-            <span data-i18n="howto.moveDesc">WASD / Joystick · Shift Turbo</span>
-          </div>
-        </div>
-
-        <div class="howto-item">
-          <div class="howto-sprite is-arrows" aria-hidden="true">
-            <img src="/assets/hud/controls/dpad-up.webp" alt="" />
-            <img src="/assets/hud/controls/dpad-down.webp" alt="" />
-          </div>
-          <div class="howto-copy">
-            <strong data-i18n="howto.altTitle">Altitude</strong>
-            <span data-i18n="howto.altDesc">Space / E Up · C / Q Down</span>
-          </div>
-        </div>
-
-        <div class="howto-item">
-          <div class="howto-sprite" aria-hidden="true">
-            <img src="/assets/hud/buttons/circle-lg-home.webp" alt="" />
-          </div>
-          <div class="howto-copy">
-            <strong data-i18n="howto.homeTitle">Return to Hive</strong>
-            <span data-i18n="howto.homeDesc">R · Turbo return when full</span>
-          </div>
-        </div>
-
-        <div class="howto-item">
-          <div class="howto-sprite" aria-hidden="true">
-            <img src="/assets/hud/buttons/circle-lg-land.webp" alt="" />
-          </div>
-          <div class="howto-copy">
-            <strong data-i18n="howto.landTitle">Land &amp; Harvest</strong>
-            <span data-i18n="howto.landDesc">F · Gather nectar from flowers</span>
-          </div>
-        </div>
-
-        <div class="howto-item is-wide">
-          <div class="howto-sprite" aria-hidden="true">
-            <img src="/assets/hud/buttons/circle-lg-sting.webp" alt="" />
-          </div>
-          <div class="howto-copy">
-            <strong data-i18n="howto.stingTitle">Sting</strong>
-            <span data-i18n="howto.stingDesc">X / Right Click · Stop raiders &amp; rivals</span>
-          </div>
-        </div>
-      </div>
-
-      <button id="btn-howto-back" type="button" class="btn btn-secondary" data-i18n="howto.back">BACK</button>
-    </div>
-  </section>
-
-  <!-- Match Summary Overlay -->
-  <section id="result-overlay" class="overlay result-overlay hidden" data-winner="left" data-outcome="win">
-    <div id="result-card" class="result-card sprite-result">
-      <div id="result-kicker" class="res-kicker" data-i18n="result.kicker">DUEL COMPLETE</div>
-
-      <div class="res-title-banner">
-        <span class="res-banner-bg" aria-hidden="true"></span>
-        <span class="res-banner-sheen" aria-hidden="true"></span>
-        <h2 id="result-title" class="result-title">LEFT HIVE WINS!</h2>
-      </div>
-
-      <!-- Centered Winner Showcase -->
-      <div id="res-winner-stage" class="res-winner-stage">
-        <div class="res-stage-aura" aria-hidden="true"></div>
-        <div class="res-sunburst" aria-hidden="true"></div>
-        <div class="res-sunburst-secondary" aria-hidden="true"></div>
-        <div class="res-stage-shockwave" aria-hidden="true"></div>
-        <div class="res-sparkles" aria-hidden="true">
-          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-        </div>
-
-        <div id="res-winner-single" class="res-winner-single">
-          <span class="res-winner-frame-bg" aria-hidden="true"></span>
-          <span class="res-winner-rim" aria-hidden="true"></span>
-          <div class="res-winner-star" aria-hidden="true">
-            <span class="material-symbols-rounded">auto_awesome</span>
-          </div>
-          <div class="res-winner-crown" aria-hidden="true">
-            <span class="material-symbols-rounded">emoji_events</span>
-          </div>
-          <img id="res-winner-img" class="res-winner-img" src="/assets/logo/left-bee.webp" alt="Winner" />
-        </div>
-
-        <div id="res-winner-draw" class="res-winner-draw hidden">
-          <img class="res-draw-bee" src="/assets/logo/left-bee.webp" alt="Left Hive" />
-          <img class="res-draw-vs" src="/assets/logo/versus.webp" alt="VS" />
-          <img class="res-draw-bee" src="/assets/logo/right-bee.webp" alt="Right Hive" />
-        </div>
-
-        <div class="res-winner-nameplate">
-          <span class="material-symbols-rounded res-name-star" aria-hidden="true">star</span>
-          <span id="res-winner-tag" class="res-winner-tag" data-i18n="result.winnerBadge">WINNER</span>
-          <strong id="res-winner-name" class="res-winner-name">HoneyBee</strong>
-          <span class="material-symbols-rounded res-name-star" aria-hidden="true">star</span>
-        </div>
-      </div>
-
-      <!-- Street Fighter Style Honeycomb Score Counters -->
-      <div class="res-scores-row">
-        <div id="res-plate-left" class="res-plate left">
-          <div class="res-plate-avatar">
-            <img src="/assets/logo/left-bee.webp" alt="" />
-          </div>
-          <div class="res-plate-info">
-            <span id="res-left-name" class="res-plate-name">LEFT</span>
-            <span class="res-score-line">
-              <strong id="res-left-score" class="res-score-num">0</strong>
-              <span class="res-score-unit" data-i18n="result.unitLabel">HONEY</span>
-            </span>
-          </div>
-        </div>
-
-        <img class="res-vs-emblem" src="/assets/logo/versus.webp" alt="VS" />
-
-        <div id="res-plate-right" class="res-plate right">
-          <div class="res-plate-avatar">
-            <img src="/assets/logo/right-bee.webp" alt="" />
-          </div>
-          <div class="res-plate-info">
-            <span id="res-right-name" class="res-plate-name">RIGHT</span>
-            <span class="res-score-line">
-              <strong id="res-right-score" class="res-score-num">0</strong>
-              <span class="res-score-unit" data-i18n="result.unitLabel">HONEY</span>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sequential Arcade Stat Tallies -->
-      <div class="res-stats">
-        <div class="res-stat-row">
-          <span class="label-with-icon"><span class="material-symbols-rounded inline-ms">local_florist</span><span data-i18n="result.statFlowers">Flowers Harvested</span></span>
-          <strong id="res-flowers" class="res-stat-val">0 - 0</strong>
-        </div>
-        <div class="res-stat-row">
-          <span class="label-with-icon"><span class="material-symbols-rounded inline-ms">bolt</span><span data-i18n="result.statHands">Raider Hands Stung</span></span>
-          <strong id="res-hands" class="res-stat-val">0 - 0</strong>
-        </div>
-        <div class="res-stat-row">
-          <span class="label-with-icon"><span class="material-symbols-rounded inline-ms">timer</span><span data-i18n="result.statDuration">Match Duration</span></span>
-          <strong id="res-duration" class="res-stat-val">00:00</strong>
-        </div>
-      </div>
-
-      <!-- Equal 2-Column Action Buttons -->
-      <div class="res-actions">
-        <button id="btn-rematch" type="button" class="res-btn-sprite res-btn-rematch">
-          <span class="material-symbols-rounded res-btn-icon" aria-hidden="true">replay</span>
-          <span data-i18n="result.rematch">PLAY AGAIN</span>
-        </button>
-        <button id="btn-lobby" type="button" class="res-btn-sprite res-btn-lobby">
-          <span class="material-symbols-rounded res-btn-icon" aria-hidden="true">home</span>
-          <span data-i18n="result.backLobby">BACK TO LOBBY</span>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <script type="module" src="/src/client/main.ts"></script>
+  <script type="module" src="/src/client/landing.ts"></script>
 </body>
 </html>

@@ -135,6 +135,11 @@ export class GameApp {
       onStatus: (connected, pingMs) => this.ui.setConnectionStatus(connected, pingMs),
       onMessage: (msg) => this.handleServerMessage(msg),
     });
+
+    // Pause/resume audio gracefully when tab or portal iframe loses focus
+    document.addEventListener('visibilitychange', () => {
+      this.audio.setSuspended(document.hidden);
+    });
   }
 
   async start(): Promise<void> {

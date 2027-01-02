@@ -3,6 +3,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import type { IDisposable } from '../../shared/domain/interfaces.js';
+import { assetUrl } from './assetUrl.js';
 
 export interface PbrTextureSet {
   map: THREE.Texture | null;
@@ -46,7 +47,7 @@ export class AssetRegistry implements IAssetProvider {
   private initialized = false;
 
   constructor() {
-    this.dracoLoader.setDecoderPath('/draco/');
+    this.dracoLoader.setDecoderPath(assetUrl('/draco/'));
     this.gltfLoader.setDRACOLoader(this.dracoLoader);
   }
 
@@ -54,7 +55,7 @@ export class AssetRegistry implements IAssetProvider {
     if (this.initialized) return;
     this.initialized = true;
     try {
-      const res = await fetch('/assets/manifest.json');
+      const res = await fetch(assetUrl('/assets/manifest.json'));
       if (res.ok) {
         this.manifest = (await res.json()) as AssetManifest;
       }
@@ -69,7 +70,7 @@ export class AssetRegistry implements IAssetProvider {
     if (!hdriUrl) return null;
 
     try {
-      const raw = await this.rgbeLoader.loadAsync(hdriUrl);
+      const raw = await this.rgbeLoader.loadAsync(assetUrl(hdriUrl));
       raw.mapping = THREE.EquirectangularReflectionMapping;
       const pmrem = new THREE.PMREMGenerator(renderer);
       pmrem.compileEquirectangularShader();
@@ -91,7 +92,7 @@ export class AssetRegistry implements IAssetProvider {
     const loadOne = async (url: string | undefined, srgb: boolean): Promise<THREE.Texture | null> => {
       if (!url) return null;
       try {
-        const tex = await this.texLoader.loadAsync(url);
+        const tex = await this.texLoader.loadAsync(assetUrl(url));
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(repeatX, repeatY);
@@ -124,10 +125,11 @@ export class AssetRegistry implements IAssetProvider {
     if (!url) return null;
 
     try {
+      const resolvedUrl = assetUrl(url);
       // Quick HEAD check avoids noisy 404 parse failures when optional GLB isn't installed
-      const head = await fetch(url, { method: 'HEAD' });
+      const head = await fetch(resolvedUrl, { method: 'HEAD' });
       if (!head.ok) return null;
-      const gltf = await this.gltfLoader.loadAsync(url);
+      const gltf = await this.gltfLoader.loadAsync(resolvedUrl);
       return { scene: gltf.scene, animations: gltf.animations ?? [] };
     } catch {
       return null;
