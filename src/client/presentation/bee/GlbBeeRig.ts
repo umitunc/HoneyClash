@@ -103,6 +103,13 @@ export function createGlbBeeRig(
 
   const wandSweller = createWandPollenSweller(cloned, side);
   const abdomenBone = cloned.getObjectByName('Abdomen');
+  const mouthGrin = cloned.getObjectByName('Mouth_Grin_Mesh');
+  const mouthSip = cloned.getObjectByName('Mouth_Sip_Mesh');
+  const eyelidR = cloned.getObjectByName('Eyelid_R');
+  const eyelidL = cloned.getObjectByName('Eyelid_L');
+  const browR = cloned.getObjectByName('Brow_R');
+  const browL = cloned.getObjectByName('Brow_L');
+  if (mouthSip) mouthSip.visible = false;
 
   let landedBlend = 0;
 
@@ -162,6 +169,27 @@ export function createGlbBeeRig(
         const squeeze = 1.0 - whipPeak * 0.12;
         const stretch = 1.0 + whipPeak * 0.16;
         abdomenBone.scale.set(squeeze, stretch, squeeze);
+      }
+
+      // Modular mouth swap: cute pursed straw-sipping mouth when harvesting pollen on flower!
+      const isSipping = state.isLanded && !isDizzy && state.stingAnimTimer <= 0.05;
+      if (mouthGrin) mouthGrin.visible = !isSipping;
+      if (mouthSip) {
+        mouthSip.visible = isSipping;
+        if (isSipping) {
+          const sipPulse = Math.sin(time * 14.0);
+          mouthSip.scale.set(1.0 + sipPulse * 0.22, 1.0 + sipPulse * 0.22, 1.0 + sipPulse * 0.16);
+        }
+      }
+      // Subtle state-driven eyelid squint & brow attitude on top of baked natural blinking
+      if (state.stingAnimTimer > 0.05) {
+        if (eyelidR) eyelidR.rotation.x += 0.42;
+        if (eyelidL) eyelidL.rotation.x += 0.42;
+        if (browR) browR.rotation.z -= 0.18;
+        if (browL) browL.rotation.z += 0.18;
+      } else if (isSipping) {
+        if (browR) browR.rotation.x += 0.12;
+        if (browL) browL.rotation.x += 0.12;
       }
 
       const pollenRatio = state.carriedPollen / Math.max(1, state.maxCarry);
