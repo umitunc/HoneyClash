@@ -75,10 +75,13 @@ export class ArenaMeshFactory {
       targetHeight: number,
       castShadow: boolean,
       showHive: boolean,
+      showHiveBranch: boolean,
     ): THREE.Group => {
       const clone = proto.clone(true);
       clone.traverse((child) => {
-        if (child.name.startsWith('Hive_')) {
+        if (child.name === 'Hive_Branch' || child.name === 'Hive_Leaf') {
+          child.visible = showHiveBranch;
+        } else if (child.name.startsWith('Hive_')) {
           child.visible = showHive;
         }
         if (child instanceof THREE.Mesh) {
@@ -87,9 +90,11 @@ export class ArenaMeshFactory {
           if (child.material instanceof THREE.MeshStandardMaterial) {
             const mat = child.material.clone();
             const isHoney = mat.name.includes('Hive') || mat.name.includes('Drip');
-            mat.roughness = isHoney ? 0.24 : 0.72;
+            if (!mat.roughnessMap) {
+              mat.roughness = isHoney ? 0.24 : 0.62;
+            }
             mat.metalness = 0.0;
-            mat.envMapIntensity = isHoney ? 0.62 : 0.38;
+            mat.envMapIntensity = isHoney ? 0.85 : 0.52;
             mat.flatShading = false;
             mat.needsUpdate = true;
             child.material = mat;
@@ -103,7 +108,10 @@ export class ArenaMeshFactory {
       const center = box.getCenter(new THREE.Vector3());
       const scale = targetHeight / Math.max(0.001, size.y);
       clone.scale.setScalar(scale);
-      clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+      // Keep exported trunk origin (0,0) when nearly centered so asymmetric Hive_Branch never shifts the trunk off TREE_POSITIONS
+      const offX = Math.abs(center.x) < 1.5 ? 0 : -center.x * scale;
+      const offZ = Math.abs(center.z) < 1.5 ? 0 : -center.z * scale;
+      clone.position.set(offX, -box.min.y * scale, offZ);
 
       const wrapper = new THREE.Group();
       wrapper.add(clone);
@@ -113,14 +121,31 @@ export class ArenaMeshFactory {
     const buildGlbHeroHiveRig = (side: TeamSide, proto: THREE.Group): HiveRig => {
       const treePos = TREE_POSITIONS[side];
       const hivePos = HIVE_POSITIONS[side];
-      const treeObj = placeNormalizedTree(proto, 18, true, true);
+      const hasStandaloneHive = hiveGlb !== null;
+      const treeObj = placeNormalizedTree(proto, 18, true, !hasStandaloneHive, true);
       treeObj.position.set(treePos.x, 0, treePos.z);
-      // Hive hangs on local +X in storybook_tree.glb: rotate right tree 180deg so both hives face inward
+      // Hive_Branch extends along local +X in storybook_tree.glb: rotate right tree 180deg so both face inward
       if (side === 'right') treeObj.rotation.y = Math.PI;
       group.add(treeObj);
 
       const pivot = new THREE.Group();
-      pivot.position.set(hivePos.x, hivePos.y, hivePos.z);
+      pivot.position.set(hivePos.x, hivePos.y + 1.45, hivePos.z);
+      if (hiveGlb) {
+        const clonedHive = hiveGlb.clone(true);
+        clonedHive.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            if (child.material instanceof THREE.MeshStandardMaterial) {
+              child.material.envMapIntensity = 0.85;
+              child.material.flatShading = false;
+              child.material.needsUpdate = true;
+            }
+          }
+        });
+        if (side === 'right') clonedHive.rotation.y = Math.PI;
+        pivot.add(clonedHive);
+      }
       group.add(pivot);
 
       // Sculpted 3D FX_DangerCrest floating beside hive entrance (replaces flat RingGeometry!)
@@ -169,7 +194,7 @@ export class ArenaMeshFactory {
     ];
     if (treeGlb) {
       for (const [bx, bz, bs] of bgTreeCoords) {
-        const bg = placeNormalizedTree(treeGlb, 14 * bs, false, false);
+        const bg = placeNormalizedTree(treeGlb, 14 * bs, false, false, false);
         bg.position.set(bx, 0, bz);
         bg.rotation.y = bx * 0.7 + bz * 0.3;
         group.add(bg);
