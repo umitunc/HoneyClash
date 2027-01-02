@@ -267,7 +267,7 @@ export class UiController {
         this.el.lobby.classList.remove('intro-phase');
         this.el.lobby.classList.add('menu-ready');
       };
-      this.introTimer = window.setTimeout(revealMenu, 2100);
+      this.introTimer = window.setTimeout(revealMenu, 1150);
       this.el.lobby.addEventListener('pointerdown', revealMenu, { once: true });
     } else {
       this.el.lobby.classList.remove('intro-phase');

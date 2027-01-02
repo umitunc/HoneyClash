@@ -100,11 +100,15 @@ export class SceneManager implements IDisposable {
     window.addEventListener('resize', this.onResize);
   }
 
-  async initWorld(assets: IAssetProvider): Promise<void> {
+  async initWorld(assets: IAssetProvider, onProgress?: () => void): Promise<void> {
     const isMobile =
       window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+    const step = <T,>(p: Promise<T>): Promise<T> =>
+      p.finally(() => {
+        onProgress?.();
+      });
 
-    const envMap = await assets.getMeadowEnvMap(this.renderer);
+    const envMap = await step(assets.getMeadowEnvMap(this.renderer));
     if (envMap) {
       this.scene.environment = envMap;
       this.scene.environmentIntensity = 0.36;
@@ -113,9 +117,9 @@ export class SceneManager implements IDisposable {
     const previewFlowers = new FlowerSystem().createInitialFlowers();
     // Load sculpted Blender MCP FX & Scenery packs first so every factory gets them
     const [boostRingProto, fxPack, envPack] = await Promise.all([
-      assets.tryLoadModel('boost_ring'),
-      assets.tryLoadModel('fx_props'),
-      assets.tryLoadModel('env_scenery'),
+      step(assets.tryLoadModel('boost_ring')),
+      step(assets.tryLoadModel('fx_props')),
+      step(assets.tryLoadModel('env_scenery')),
     ]);
 
     this.skyHandle?.setEnvScenery(envPack);
@@ -125,11 +129,11 @@ export class SceneManager implements IDisposable {
     this.hiveBankFx.setFxPack(fxPack);
 
     const [grass, arena, leftBeeModel, rightBeeModel] = await Promise.all([
-      this.grassFactory.create(assets, isMobile),
-      this.arenaFactory.create(assets, previewFlowers, fxPack),
-      assets.tryLoadAnimatedModel('leftBee'),
-      assets.tryLoadAnimatedModel('rightBee'),
-      this.raiderFactory.init(assets, fxPack),
+      step(this.grassFactory.create(assets, isMobile)),
+      step(this.arenaFactory.create(assets, previewFlowers, fxPack)),
+      step(assets.tryLoadAnimatedModel('leftBee')),
+      step(assets.tryLoadAnimatedModel('rightBee')),
+      step(this.raiderFactory.init(assets, fxPack)),
     ]);
 
     this.beeFactory.setLeftBeeModel(leftBeeModel);

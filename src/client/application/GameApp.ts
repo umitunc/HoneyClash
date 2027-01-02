@@ -2,6 +2,7 @@ import { GAMEPLAY_CONSTANTS, SPAWN_CONFIG } from '../../shared/config/gameConfig
 import type { GameEvent, MatchSnapshot, PlayerInput, TeamSide } from '../../shared/domain/types.js';
 import type { BotDifficulty, ServerMessage } from '../../shared/protocol/messages.js';
 import { AssetRegistry } from '../infrastructure/AssetRegistry.js';
+import { dismissBootCurtain, runBootPreloader } from '../infrastructure/BootPreloader.js';
 import { i18n } from '../infrastructure/i18n.js';
 import { KeyboardMouseInput } from '../infrastructure/KeyboardMouseInput.js';
 import { TouchInputAdapter } from '../infrastructure/TouchInputAdapter.js';
@@ -145,10 +146,11 @@ export class GameApp {
   async start(): Promise<void> {
     this.ws.connect();
     this.ui.setAudioStates(this.audio.isMuted(), this.audio.isMusicMuted());
+    await runBootPreloader(this.assets, this.sceneManager);
     this.ui.showLobby();
+    dismissBootCurtain();
     this.audio.setMusicMode('lobby');
     this.audio.playLogoIntro();
-    await this.sceneManager.initWorld(this.assets);
     this.lastFrameMs = performance.now();
     const loop = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameMs) / 1000));
