@@ -22,7 +22,8 @@ import studio
 
 def _clear_scene_safely():
     """Clear scene objects and collections WITHOUT calling read_factory_settings()."""
-    if bpy.context.active_object and bpy.context.active_object.mode != "OBJECT":
+    act = bpy.context.view_layer.objects.active if bpy.context.view_layer else None
+    if act and act.mode != "OBJECT":
         bpy.ops.object.mode_set(mode="OBJECT")
 
     for obj in list(bpy.data.objects):

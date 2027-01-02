@@ -345,4 +345,5 @@ def build_upgraded_badger():
     return {"badger_bytes": os.path.getsize(out_glb), "joints": sum(1 for o in col.objects if o.type == "EMPTY"), "render": out_png}
 
 
-result = build_upgraded_badger()
+if __name__ == "__main__":
+    result = build_upgraded_badger()

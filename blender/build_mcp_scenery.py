@@ -645,4 +645,5 @@ def main():
     return {"env_scenery_bytes": os.path.getsize(out_glb), "render": out_png, "objects": [o.name for o in all_objs]}
 
 
-result = main()
+if __name__ == "__main__":
+    result = main()
