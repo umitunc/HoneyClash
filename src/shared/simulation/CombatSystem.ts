@@ -1,5 +1,5 @@
 import { GAMEPLAY_CONSTANTS } from '../config/gameConfig.js';
-import { aimDir, dist, forwardFromYaw, normalize, pointToSegmentDist } from '../domain/math.js';
+import { aimDir, dist, normalize, pointToSegmentDist } from '../domain/math.js';
 import type {
   GameEvent,
   HiveState,
@@ -38,15 +38,7 @@ export class CombatSystem {
     player.stingCooldown = GAMEPLAY_CONSTANTS.stingCooldownSec;
     player.stingAnimTimer = GAMEPLAY_CONSTANTS.stingAnimSec;
 
-    // Launch directly from the bee's abdomen tail tip ("poposundan")!
-    const fwd = forwardFromYaw(player.yaw);
-    const tailPos = {
-      x: player.pos.x - fwd.x * 1.38,
-      y: player.pos.y - 0.24,
-      z: player.pos.z - fwd.z * 1.38,
-    };
-
-    // Priority 1: dramatic auto-aim toward an active raider attacking our hive
+    // Priority 1: auto-aim toward an active raider attacking our hive
     const threat = raiders.find(
       (r) => r.targetSide === player.side && r.phase !== 'stung' && r.phase !== 'escaped',
     );
@@ -56,17 +48,49 @@ export class CombatSystem {
 
     if (threat) {
       dir = normalize({
-        x: threat.handPos.x - tailPos.x,
-        y: threat.handPos.y - tailPos.y,
-        z: threat.handPos.z - tailPos.z,
+        x: threat.handPos.x - player.pos.x,
+        y: threat.handPos.y - (player.pos.y - 0.24),
+        z: threat.handPos.z - player.pos.z,
       });
     } else if (opponentAlive && distToOpponent <= GAMEPLAY_CONSTANTS.beeCloseStingRadius) {
-      // Close-range guaranteed direct hit (no tail-offset miss or tunneling!)
       dir = normalize({
         x: opponent.pos.x - player.pos.x,
         y: opponent.pos.y - player.pos.y,
         z: opponent.pos.z - player.pos.z,
       });
+    } else if (opponentAlive && distToOpponent <= GAMEPLAY_CONSTANTS.beeHomingRadius * 1.4) {
+      const hasMove = Math.abs(input.moveForward) > 0.01 || Math.abs(input.moveRight) > 0.01;
+      const baseDir = hasMove
+        ? aimDir(player.yaw, player.pitch)
+        : aimDir(input.cameraYaw, input.aimPitch);
+      const toOpp = normalize({
+        x: opponent.pos.x - player.pos.x,
+        y: opponent.pos.y - player.pos.y,
+        z: opponent.pos.z - player.pos.z,
+      });
+      const dot = baseDir.x * toOpp.x + baseDir.y * toOpp.y + baseDir.z * toOpp.z;
+      dir = dot > 0.35 ? toOpp : baseDir;
+    } else {
+      const hasMove = Math.abs(input.moveForward) > 0.01 || Math.abs(input.moveRight) > 0.01;
+      dir = hasMove
+        ? aimDir(player.yaw, player.pitch)
+        : aimDir(input.cameraYaw, input.aimPitch);
+    }
+
+    // Whip-turn bee so its abdomen & stinger point directly toward the target (tail = -forward = +dir)!
+    if (Math.hypot(dir.x, dir.z) > 0.01) {
+      player.yaw = Math.atan2(dir.x, dir.z);
+    }
+
+    // Spawn stinger directly from the bee's abdomen stinger tip facing +dir (~1.08m from body center)
+    const tailPos = {
+      x: player.pos.x + dir.x * 1.08,
+      y: player.pos.y - 0.24 + dir.y * 0.35,
+      z: player.pos.z + dir.z * 1.08,
+    };
+
+    if (!threat && opponentAlive && distToOpponent <= GAMEPLAY_CONSTANTS.beeCloseStingRadius) {
+      // Close-range guaranteed direct hit (no tail-offset miss or tunneling!)
       player.vel.x -= dir.x * 3.2;
       player.vel.y += 1.1;
       player.vel.z -= dir.z * 3.2;
@@ -78,24 +102,6 @@ export class CombatSystem {
       });
       this.applyOpponentHit(player, opponent, dir, emit, onDropPollen);
       return;
-    } else if (opponentAlive && distToOpponent <= GAMEPLAY_CONSTANTS.beeHomingRadius * 1.4) {
-      // Soft aim-assist toward nearby opponent bee
-      const hasMove = Math.abs(input.moveForward) > 0.01 || Math.abs(input.moveRight) > 0.01;
-      const baseDir = hasMove
-        ? aimDir(player.yaw, player.pitch)
-        : aimDir(input.cameraYaw, input.aimPitch);
-      const toOpp = normalize({
-        x: opponent.pos.x - tailPos.x,
-        y: opponent.pos.y - tailPos.y,
-        z: opponent.pos.z - tailPos.z,
-      });
-      const dot = baseDir.x * toOpp.x + baseDir.y * toOpp.y + baseDir.z * toOpp.z;
-      dir = dot > 0.35 ? toOpp : baseDir;
-    } else {
-      const hasMove = Math.abs(input.moveForward) > 0.01 || Math.abs(input.moveRight) > 0.01;
-      dir = hasMove
-        ? aimDir(player.yaw, player.pitch)
-        : aimDir(input.cameraYaw, input.aimPitch);
     }
 
     stingers.push({

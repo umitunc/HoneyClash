@@ -146,8 +146,8 @@ export function createGlbBeeRig(
       const landingTilt = state.isLanding ? -0.14 : 0;
       const sipTilt = state.isLanded ? 0.14 + Math.sin(time * 11.5) * 0.05 : 0;
       const homeTilt = state.isReturningHome ? 0.11 : 0;
-      // Real bee sting curl: arch thorax slightly back while curling abdomen & stinger forward toward target
-      const stingBodyArch = whipPeak * 0.34 - recoilKick * 0.18;
+      // Real bee sting thrust: pitch thorax forward slightly so the aimed abdomen & stinger drive straight toward target
+      const stingBodyArch = -whipPeak * 0.28 + recoilKick * 0.16;
       body.rotation.set(
         state.pitch + stingBodyArch + landingTilt + sipTilt + homeTilt,
         dizzyYaw,
@@ -164,10 +164,10 @@ export function createGlbBeeRig(
       mixer.update(dt);
 
       if (abdomenBone) {
-        // Curl & squeeze abdomen forward/downward like a real bee aiming its stinger
-        abdomenBone.rotation.x += whipPeak * 0.92 - recoilKick * 0.24;
-        const squeeze = 1.0 - whipPeak * 0.12;
-        const stretch = 1.0 + whipPeak * 0.16;
+        // Drive & squeeze abdomen straight toward the target like a real bee firing its stinger
+        abdomenBone.rotation.x += -whipPeak * 0.36 + recoilKick * 0.18;
+        const squeeze = 1.0 - whipPeak * 0.15;
+        const stretch = 1.0 + whipPeak * 0.24;
         abdomenBone.scale.set(squeeze, stretch, squeeze);
       }
 
