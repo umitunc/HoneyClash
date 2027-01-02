@@ -71,7 +71,7 @@ def build_subway_badger(head_glb: str, front_png: str, side_png: str, back_png: 
     topo = remesh_and_unwrap_core(head, target_faces=5000, voxel_size=0.012)
     build_triplanar_ao_pbr_material(
         head, front_png, side_png, back_png, "BadgerHead", size=1024,
-        side_min_z_ratio=0.0, rough_mode="badger", coat=0.22, sheen=0.28, ao_samples=16,
+        side_min_z_ratio=0.0, rough_mode="badger", coat=0.0, sheen=0.0, ao_samples=16,
     )
     bpy.context.view_layer.update()
     head.parent = neck
@@ -82,13 +82,6 @@ def build_subway_badger(head_glb: str, front_png: str, side_png: str, back_png: 
     if h_buckle is not None:
         h_buckle.location = (-0.02, -0.535, 0.19)
         h_buckle.rotation_euler = (0.08, 0.66, 0.0)
-
-    # Give body/leather vinyl sheen & slight Subway-Surfers clearcoat pop
-    for mat in bpy.data.materials:
-        if mat.name.startswith("Mat_Badger_") and mat.use_nodes:
-            bsdf = mat.node_tree.nodes.get("Principled BSDF")
-            if bsdf and "Coat Weight" in bsdf.inputs and "Leather" in mat.name:
-                bsdf.inputs["Coat Weight"].default_value = 0.36
 
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=out_blend)
@@ -115,9 +108,9 @@ def build_subway_scenery(barrel_glb: str, barrel_png: str, toad_glb: str, toad_p
     bush = scn.build_flowering_bush(col)
     boulder = scn.build_mossy_boulder(col)
 
-    # Bake warm Cycles AO onto key foreground vinyl props
-    for prop, pref, rgh, ct in ((bridge, "ArchBridge", 0.54, 0.24), (fence, "RusticFence", 0.62, 0.16),
-                                (bush, "FloweringBush", 0.58, 0.22), (boulder, "MossyBoulder", 0.66, 0.18)):
+    # Bake warm Cycles AO onto key foreground matte vinyl props
+    for prop, pref, rgh, ct in ((bridge, "ArchBridge", 0.76, 0.0), (fence, "RusticFence", 0.80, 0.0),
+                                (bush, "FloweringBush", 0.76, 0.0), (boulder, "MossyBoulder", 0.82, 0.0)):
         bake_cycles_warm_ao_atlas(prop, pref, size=512, rough_base=rgh, coat=ct, ao_samples=10)
 
     # Replace Honey Barrel & Toadstool Cluster with Hunyuan3D Subway-Surfers sculpts!
@@ -132,7 +125,7 @@ def build_subway_scenery(barrel_glb: str, barrel_png: str, toad_glb: str, toad_p
             v.co = Vector(((v.co.x - cx) * sc, (v.co.y - cy) * sc, (v.co.z - zmin) * sc))
         obj.data.update()
         remesh_and_unwrap_core(obj, target_faces=faces, voxel_size=0.015)
-        build_triplanar_ao_pbr_material(obj, png_path, None, png_path, name, size=512, side_min_z_ratio=0.0, rough_mode="prop", coat=0.35, sheen=0.10, ao_samples=12)
+        build_triplanar_ao_pbr_material(obj, png_path, None, png_path, name, size=512, side_min_z_ratio=0.0, rough_mode="prop", coat=0.0, sheen=0.0, ao_samples=12)
         return obj
 
     barrel = build_hy_prop(barrel_glb, barrel_png, "Env_HoneyBarrel", 1.15, 2200)

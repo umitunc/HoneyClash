@@ -47,12 +47,15 @@ def make_mat(name, color_hex, rough=0.72, metal=0.0, coat=0.0, sheen=0.0):
     m.use_nodes = True
     bsdf = m.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = hex_lin(color_hex)
-    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Roughness"].default_value = max(0.46, rough)
     bsdf.inputs["Metallic"].default_value = metal
-    if coat > 0 and "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = coat
-    if sheen > 0 and "Sheen Weight" in bsdf.inputs:
-        bsdf.inputs["Sheen Weight"].default_value = sheen
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.18
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.0
+    if "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = 0.0
+    _ = (coat, sheen)
     return m
 
 

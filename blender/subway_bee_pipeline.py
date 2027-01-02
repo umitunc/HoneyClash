@@ -17,19 +17,19 @@ from cute_bee_parts import (
     make_mat, make_textured_mat, add_sphere, add_cyl, add_torus,
     add_tube, add_smooth_veined_wing, add_bone_weighted_group, join_objects,
 )
-from subway_bake_utils import remesh_and_unwrap_core, build_triplanar_ao_pbr_material
+from subway_bake_utils import _view3d_override, remesh_and_unwrap_core, build_triplanar_ao_pbr_material
 
 
 def _make_prop_mats() -> dict:
     return {
-        "wing": make_textured_mat("Mat_Wing", bee_tex.make_wing_texture(), rough=0.14, coat=0.72,
-                                  em_c="#BBEAFF", em_s=0.12, alpha_from_img=True),
-        "wood": make_textured_mat("Mat_WoodStaff", bee_tex.make_wood_texture(), rough=0.40),
-        "honey": make_mat("Mat_HoneyCap", "#FFB80C", rough=0.06, coat=1.0, em_c="#FF9D00", em_s=0.34),
-        "gold_trim": make_mat("Mat_GoldTrim", "#F7BA22", rough=0.22, metal=0.28, coat=0.65),
-        "hex_bright": make_mat("Mat_HexBright", "#FFB008", rough=0.14, coat=0.95, em_c="#FF9500", em_s=0.22),
-        "strap": make_mat("Mat_ShieldStrap", "#5C2C10", rough=0.46),
-        "hex_deep": make_mat("Mat_HexDeep", "#DF6E06", rough=0.16, coat=0.90),
+        "wing": make_textured_mat("Mat_Wing", bee_tex.make_wing_texture(), rough=0.34, sheen=0.0, coat=0.0,
+                                  alpha_from_img=True),
+        "wood": make_textured_mat("Mat_WoodStaff", bee_tex.make_wood_texture(), rough=0.74, sheen=0.0),
+        "honey": make_mat("Mat_HoneyCap", "#E59404", rough=0.44),
+        "gold_trim": make_mat("Mat_GoldTrim", "#D89814", rough=0.48, metal=0.14),
+        "hex_bright": make_mat("Mat_HexBright", "#E59005", rough=0.46),
+        "strap": make_mat("Mat_ShieldStrap", "#4D220B", rough=0.74),
+        "hex_deep": make_mat("Mat_HexDeep", "#B54F04", rough=0.50),
     }
 
 
@@ -270,26 +270,27 @@ def _rig_and_animate(col, rig_name: str, body_obj, wings_obj, cap_obj, tip_pos: 
     arm_obj = bpy.data.objects.new(rig_name, arm_data)
     col.objects.link(arm_obj)
     bpy.context.view_layer.objects.active = arm_obj
-    bpy.ops.object.mode_set(mode="EDIT")
-    eb = arm_data.edit_bones
-    def b(name, head, tail, parent=None):
-        bn = eb.new(name); bn.head, bn.tail = Vector(head), Vector(tail)
-        if parent: bn.parent = eb[parent]
-    wy_hi, wy_lo = a["back_y_hi"] - 0.11, a["back_y_lo"] - 0.11
-    b("Root", (0, 0, 0), (0, 0, 0.24))
-    b("Body", (0, 0.04, a["neck_z"] - 0.42), (0, 0.04, a["neck_z"] - 0.05), "Root")
-    b("Head", (0, -0.02, a["neck_z"]), (0, -0.02, a["head_top_z"]), "Body")
-    b("Antenna_R", (-0.16, -0.04, a["head_top_z"] + 0.05), (-0.36, 0.0, a["zmax"]), "Head")
-    b("Antenna_L", (0.16, -0.04, a["head_top_z"] + 0.05), (0.36, 0.0, a["zmax"]), "Head")
-    b("Abdomen", (0, 0.14, a["neck_z"] - 0.42), a["abd_tail"], "Body")
-    b("Wing_Upper_R", (-0.16, wy_hi, a["wing_z_hi"]), (-1.10, wy_hi + 0.48, a["wing_z_hi"] + 0.56), "Body")
-    b("Wing_Upper_L", (0.16, wy_hi, a["wing_z_hi"]), (1.10, wy_hi + 0.48, a["wing_z_hi"] + 0.56), "Body")
-    b("Wing_Lower_R", (-0.16, wy_lo, a["wing_z_lo"]), (-0.82, wy_lo + 0.46, a["wing_z_lo"] + 0.14), "Body")
-    b("Wing_Lower_L", (0.16, wy_lo, a["wing_z_lo"]), (0.82, wy_lo + 0.46, a["wing_z_lo"] + 0.14), "Body")
-    b("Arm_R", (-0.34, 0.02, a["neck_z"] - 0.14), a["hand_r"], "Body")
-    b("Arm_L", (0.34, 0.02, a["neck_z"] - 0.14), a["hand_l"], "Body")
-    b("DipperTip", tip_pos, tip_pos + Vector((0, 0, 0.25)), "Arm_L" if dipper_side > 0 else "Arm_R")
-    bpy.ops.object.mode_set(mode="OBJECT")
+    with _view3d_override(arm_obj):
+        bpy.ops.object.mode_set(mode="EDIT")
+        eb = arm_data.edit_bones
+        def b(name, head, tail, parent=None):
+            bn = eb.new(name); bn.head, bn.tail = Vector(head), Vector(tail)
+            if parent: bn.parent = eb[parent]
+        wy_hi, wy_lo = a["back_y_hi"] - 0.11, a["back_y_lo"] - 0.11
+        b("Root", (0, 0, 0), (0, 0, 0.24))
+        b("Body", (0, 0.04, a["neck_z"] - 0.42), (0, 0.04, a["neck_z"] - 0.05), "Root")
+        b("Head", (0, -0.02, a["neck_z"]), (0, -0.02, a["head_top_z"]), "Body")
+        b("Antenna_R", (-0.16, -0.04, a["head_top_z"] + 0.05), (-0.36, 0.0, a["zmax"]), "Head")
+        b("Antenna_L", (0.16, -0.04, a["head_top_z"] + 0.05), (0.36, 0.0, a["zmax"]), "Head")
+        b("Abdomen", (0, 0.14, a["neck_z"] - 0.42), a["abd_tail"], "Body")
+        b("Wing_Upper_R", (-0.16, wy_hi, a["wing_z_hi"]), (-1.10, wy_hi + 0.48, a["wing_z_hi"] + 0.56), "Body")
+        b("Wing_Upper_L", (0.16, wy_hi, a["wing_z_hi"]), (1.10, wy_hi + 0.48, a["wing_z_hi"] + 0.56), "Body")
+        b("Wing_Lower_R", (-0.16, wy_lo, a["wing_z_lo"]), (-0.82, wy_lo + 0.46, a["wing_z_lo"] + 0.14), "Body")
+        b("Wing_Lower_L", (0.16, wy_lo, a["wing_z_lo"]), (0.82, wy_lo + 0.46, a["wing_z_lo"] + 0.14), "Body")
+        b("Arm_R", (-0.34, 0.02, a["neck_z"] - 0.14), a["hand_r"], "Body")
+        b("Arm_L", (0.34, 0.02, a["neck_z"] - 0.14), a["hand_l"], "Body")
+        b("DipperTip", tip_pos, tip_pos + Vector((0, 0, 0.25)), "Arm_L" if dipper_side > 0 else "Arm_R")
+        bpy.ops.object.mode_set(mode="OBJECT")
 
     for obj in (body_obj, wings_obj):
         obj.parent = arm_obj

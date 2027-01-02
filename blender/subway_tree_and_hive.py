@@ -71,7 +71,7 @@ def build_golden_hive(core_glb: str, front_png: str, side_png: str, back_png: st
     topo = remesh_and_unwrap_core(hive, target_faces=4500, voxel_size=0.016)
     build_triplanar_ao_pbr_material(
         hive, front_png, side_png, back_png, "GoldenHive", size=1024,
-        side_min_z_ratio=0.0, rough_mode="hive", coat=0.45, sheen=0.08, em_hex="#FF9E00", em_str=0.08, ao_samples=16,
+        side_min_z_ratio=0.0, rough_mode="hive", coat=0.0, sheen=0.0, em_hex=None, em_str=0.0, ao_samples=16,
     )
 
     # Rotate -90 deg around Z so hive entrance (-Y front) faces +X (inward toward arena!)
@@ -105,16 +105,16 @@ def build_storybook_tree(core_glb: str, front_png: str, back_png: str,
     topo = remesh_and_unwrap_core(tree, target_faces=8000, voxel_size=0.055)
     build_triplanar_ao_pbr_material(
         tree, front_png, None, back_png, "StorybookTree", size=1024,
-        side_min_z_ratio=0.0, rough_mode="tree", coat=0.14, sheen=0.22, ao_samples=16,
+        side_min_z_ratio=0.0, rough_mode="tree", coat=0.0, sheen=0.0, ao_samples=16,
     )
 
     # Toggleable sturdy matching-bark Hive_Branch (shown on Hero trees, hidden on Backdrop valley trees!)
     # Contract: at 18m game height (2x scale), Hive_Branch passes through (1.90, 0, 3.525) -> (+3.80, 7.05) in Three.js!
-    m_branch = make_mat("Mat_HiveBranchBark", "#C9965E", rough=0.72, sheen=0.12)
+    m_branch = make_mat("Mat_HiveBranchBark", "#AF7B45", rough=0.82, sheen=0.0)
     b_pts = [(0.12, 0.0, 2.95), (0.85, 0.0, 3.38), (1.42, 0.0, 3.54), (1.90, 0.0, 3.525), (2.34, 0.0, 3.74)]
     branch = add_tube("Hive_Branch", col, m_branch, b_pts, [0.30, 0.25, 0.22, 0.19, 0.09], segs=16, cap_ends=True)
     # Add cute rounded sprout leaf at branch tip (named Hive_Leaf so it hides with Hive_Branch!)
-    leaf = add_sphere("Hive_Leaf", col, make_mat("Mat_BranchLeaf", "#75C836", rough=0.58, coat=0.20),
+    leaf = add_sphere("Hive_Leaf", col, make_mat("Mat_BranchLeaf", "#5DA626", rough=0.74, coat=0.0),
                       (2.38, -0.02, 3.86), (0.20, 0.10, 0.12), (0.0, -0.65, 0.0), u=12, v=8)
     _ = (branch, leaf)
 
@@ -143,7 +143,7 @@ def render_tree_and_hive_showcase(tree_glb: str, hive_glb: str, out_png: str) ->
     sc.render.resolution_x, sc.render.resolution_y = 960, 720
     # Boost studio sun slightly for large 9m tree
     for o in st.objects:
-        if o.type == "LIGHT": o.data.energy *= 4.5; o.location *= 3.2
+        if o.type == "LIGHT": o.data.energy *= 1.8; o.location *= 3.2
     cam.location = Vector((3.2, -14.8, 5.2))
     cam.rotation_euler = (Vector((0.6, 0.0, 4.4)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     os.makedirs(os.path.dirname(out_png), exist_ok=True)

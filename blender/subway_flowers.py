@@ -39,7 +39,7 @@ def _export_one_flower(kind: str, fn, mats: dict, models_dir: str) -> dict:
                     k.parent = None
                     k.matrix_world = mw
                 j_mesh = join_objects(kids, f"{jaw.name}_Mesh")
-                bake_cycles_warm_ao_atlas(j_mesh, f"Flw_{jaw.name}", size=512, rough_base=0.34, coat=0.62, ao_samples=10)
+                bake_cycles_warm_ao_atlas(j_mesh, f"Flw_{jaw.name}", size=512, rough_base=0.68, coat=0.0, ao_samples=10)
                 bpy.ops.object.select_all(action="DESELECT")
                 j_mesh.select_set(True)
                 bpy.context.view_layer.objects.active = j_mesh
@@ -56,17 +56,19 @@ def _export_one_flower(kind: str, fn, mats: dict, models_dir: str) -> dict:
 
     if stem_objs:
         body = join_objects(stem_objs, f"Flower_{kind}_Body")
-        bake_cycles_warm_ao_atlas(body, f"Flw_{kind}", size=512, rough_base=0.38, coat=0.48, ao_samples=12)
+        bake_cycles_warm_ao_atlas(body, f"Flw_{kind}", size=512, rough_base=0.68, coat=0.0, ao_samples=12)
 
     if core is not None:
-        # Give FlowerCore high-gloss Subway-Surfers vinyl clearcoat while keeping its origin untouched!
+        # Keep FlowerCore satin-matte without sheen/clearcoat wash while preserving origin!
         for p in core.data.polygons: p.use_smooth = True
         for mat in core.data.materials:
             if mat and mat.use_nodes:
                 bsdf = mat.node_tree.nodes.get("Principled BSDF")
                 if bsdf:
-                    if "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value = 0.90
-                    if "Roughness" in bsdf.inputs: bsdf.inputs["Roughness"].default_value = min(0.28, bsdf.inputs["Roughness"].default_value)
+                    if "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value = 0.0
+                    if "Sheen Weight" in bsdf.inputs: bsdf.inputs["Sheen Weight"].default_value = 0.0
+                    if "Specular IOR Level" in bsdf.inputs: bsdf.inputs["Specular IOR Level"].default_value = 0.18
+                    if "Roughness" in bsdf.inputs: bsdf.inputs["Roughness"].default_value = max(0.58, bsdf.inputs["Roughness"].default_value)
 
     out_glb = os.path.join(models_dir, f"flower_{kind}.glb")
     bpy.ops.object.select_all(action="DESELECT")

@@ -71,14 +71,14 @@ def build_boost_ring_subway(core_glb: str, front_png: str, back_png: str,
     topo = remesh_and_unwrap_core(wreath, target_faces=5000, voxel_size=0.025)
     build_triplanar_ao_pbr_material(
         wreath, front_png, None, back_png, "BoostRing", size=1024,
-        side_min_z_ratio=0.0, rough_mode="ring", coat=0.38, sheen=0.14, em_hex="#FF9E00", em_str=0.12, ao_samples=16,
+        side_min_z_ratio=0.0, rough_mode="ring", coat=0.0, sheen=0.0, em_hex=None, em_str=0.0, ao_samples=16,
     )
 
     # Use sculpted honey drips directly from ring_core.glb (no redundant procedural tubes)
     wreath_full = wreath
 
     # Separate rotating glowing aqua wind streamers (material name MUST include 'Wind'!)
-    m_wind = fx_src.make_mat("Ring_Wind", "#66F0FF", rough=0.08, coat=1.0, em_hex="#20D4FF", em_str=0.92, alpha=0.68)
+    m_wind = fx_src.make_mat("Ring_Wind", "#66F0FF", rough=0.38, coat=0.0, em_hex="#20D4FF", em_str=0.55, alpha=0.62)
     wind_parts = []
     for k in range(3):
         a0 = (2 * math.pi * k) / 3
@@ -144,7 +144,7 @@ def render_ring_and_fx_showcase(ring_glb: str, fx_glb: str, out_png: str) -> str
     cam = studio.setup_studio(st)
     sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y = 1280, 720
     for o in st.objects:
-        if o.type == "LIGHT": o.data.energy *= 2.8; o.location *= 2.2
+        if o.type == "LIGHT": o.data.energy *= 1.4; o.location *= 2.2
     cam.location = Vector((0.2, -14.2, 1.2))
     cam.rotation_euler = (Vector((0.2, 0.0, 0.65)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     os.makedirs(os.path.dirname(out_png), exist_ok=True)

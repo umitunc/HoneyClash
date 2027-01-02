@@ -22,14 +22,15 @@ def make_mat(name: str, hex_c: str, rough=0.46, metal=0.0, coat=0.0, sheen=0.0,
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = hex_rgba(hex_c, 1.0)
-    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Roughness"].default_value = max(0.38, rough) if alpha >= 1.0 else max(0.28, rough)
     bsdf.inputs["Metallic"].default_value = metal
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.35 if coat == 0 else 0.62
-    if coat > 0 and "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = coat
-    if sheen > 0 and "Sheen Weight" in bsdf.inputs:
-        bsdf.inputs["Sheen Weight"].default_value = sheen
+        bsdf.inputs["Specular IOR Level"].default_value = 0.18
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.0
+    if "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = 0.0
+    _ = (coat, sheen)
     if em_c and em_s > 0:
         bsdf.inputs["Emission Color"].default_value = hex_rgba(em_c)
         bsdf.inputs["Emission Strength"].default_value = em_s
@@ -62,11 +63,14 @@ def make_textured_mat(name: str, img: bpy.types.Image, rough=0.46, sheen=0.22,
             mat.blend_method = "BLEND"
         if hasattr(mat, "surface_render_method"):
             mat.surface_render_method = "BLENDED"
-    bsdf.inputs["Roughness"].default_value = rough
-    if coat > 0 and "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = coat
-    if sheen > 0 and "Sheen Weight" in bsdf.inputs:
-        bsdf.inputs["Sheen Weight"].default_value = sheen
+    bsdf.inputs["Roughness"].default_value = max(0.28, rough) if alpha_from_img else max(0.38, rough)
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.18
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.0
+    if "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = 0.0
+    _ = (coat, sheen)
     if em_c and em_s > 0:
         bsdf.inputs["Emission Color"].default_value = hex_rgba(em_c)
         bsdf.inputs["Emission Strength"].default_value = em_s
@@ -255,12 +259,25 @@ def join_objects(objs: list, target_name: str) -> bpy.types.Object:
     for o in valid:
         o.select_set(True)
     bpy.context.view_layer.objects.active = valid[0]
+    from subway_bake_utils import _view3d_override
     if len(valid) > 1:
-        bpy.ops.object.join()
+        wm = bpy.context.window_manager
+        win = bpy.context.window or (wm.windows[0] if wm and wm.windows else None)
+        screen = win.screen if win else bpy.context.screen
+        area = next((a for a in (screen.areas if screen else ()) if a.type == "VIEW_3D"), None)
+        region = next((r for r in (area.regions if area else ()) if r.type == "WINDOW"), None)
+        ov = {"object": valid[0], "active_object": valid[0], "selected_objects": valid, "selected_editable_objects": valid}
+        if win is not None: ov["window"] = win
+        if screen is not None: ov["screen"] = screen
+        if area is not None: ov["area"] = area
+        if region is not None: ov["region"] = region
+        with bpy.context.temp_override(**ov):
+            bpy.ops.object.join()
     joined = bpy.context.view_layer.objects.active
     joined.name = target_name
     joined.data.name = target_name
-    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    with _view3d_override(joined):
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     for p in joined.data.polygons:
         p.use_smooth = True
     return joined

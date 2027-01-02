@@ -233,40 +233,40 @@ def _synthesize_roughness_map(alb_rgba: np.ndarray, ao_gray: np.ndarray, mode: s
     sat = (max_c - min_c) / np.maximum(max_c, 1e-4)
 
     if mode == "tree":
-        rough = np.full(r.shape, 0.72, dtype=np.float32)
-        rough[(g > r * 1.04) & (g > b * 1.15)] = 0.62  # foliage puffs
-        rough[(r > 0.72) & (g > 0.45) & (b > 0.55)] = 0.40  # spring blossoms
+        rough = np.full(r.shape, 0.84, dtype=np.float32)
+        rough[(g > r * 1.04) & (g > b * 1.15)] = 0.78  # foliage puffs
+        rough[(r > 0.72) & (g > 0.45) & (b > 0.55)] = 0.70  # spring blossoms
     elif mode == "hive":
-        rough = np.full(r.shape, 0.42, dtype=np.float32)
-        rough[(r > 0.80) & (g > 0.52) & (b < 0.34)] = 0.09  # glossy honey drips
-        rough[max_c < 0.18] = 0.90  # dark entrance interior
+        rough = np.full(r.shape, 0.74, dtype=np.float32)
+        rough[(r > 0.80) & (g > 0.52) & (b < 0.34)] = 0.44  # satin honey drips
+        rough[max_c < 0.18] = 0.94  # dark entrance interior
     elif mode == "ring":
-        rough = np.full(r.shape, 0.52, dtype=np.float32)
-        rough[(r > 0.78) & (g > 0.52) & (b < 0.36)] = 0.12  # glossy honeycomb/honey
-        rough[(r > 0.72) & (b > 0.45)] = 0.34  # pink/white vinyl blossoms
+        rough = np.full(r.shape, 0.76, dtype=np.float32)
+        rough[(r > 0.78) & (g > 0.52) & (b < 0.36)] = 0.46  # satin honeycomb/honey
+        rough[(r > 0.72) & (b > 0.45)] = 0.68  # pink/white vinyl blossoms
     elif mode == "badger":
-        rough = np.full(r.shape, 0.58, dtype=np.float32)
-        rough[(r > 0.52) & (g > 0.32) & (b < 0.25)] = 0.12  # glossy amber eyes
-        rough[min_c > 0.72] = 0.50  # silver mantle & fangs
-        rough[max_c < 0.14] = 0.24  # wet black nose & pupils
+        rough = np.full(r.shape, 0.78, dtype=np.float32)
+        rough[(r > 0.52) & (g > 0.32) & (b < 0.25)] = 0.38  # satin amber eyes
+        rough[min_c > 0.72] = 0.74  # silver mantle & fangs
+        rough[max_c < 0.14] = 0.40  # satin black nose & pupils
     elif mode == "prop":
-        rough = np.full(r.shape, 0.48, dtype=np.float32)
-        rough[(r > 0.78) & (g > 0.50) & (b < 0.30)] = 0.10  # overflowing barrel honey
-        rough[(r > 0.65) & (g < 0.28)] = 0.32  # glossy red toadstool caps
+        rough = np.full(r.shape, 0.78, dtype=np.float32)
+        rough[(r > 0.78) & (g > 0.50) & (b < 0.30)] = 0.44  # satin barrel honey
+        rough[(r > 0.65) & (g < 0.28)] = 0.62  # satin red toadstool caps
     else:
-        rough = np.full(r.shape, 0.48, dtype=np.float32)
-        rough[(b > r + 0.10) & (b > 0.30)] = 0.08
-        rough[(min_c > 0.78) & (sat < 0.18)] = 0.16
-        rough[(r > 0.68) & (g > 0.56) & (b > 0.28) & (b < 0.58) & (sat < 0.55)] = 0.68
-        rough[max_c < 0.22] = 0.44
+        rough = np.full(r.shape, 0.74, dtype=np.float32)
+        rough[(b > r + 0.10) & (b > 0.30)] = 0.36  # goggle glass
+        rough[(min_c > 0.78) & (sat < 0.18)] = 0.46  # eye whites
+        rough[(r > 0.68) & (g > 0.56) & (b > 0.28) & (b < 0.58) & (sat < 0.55)] = 0.78  # tan/wood
+        rough[max_c < 0.22] = 0.68  # dark leather
 
-    rough = np.clip(rough + (1.0 - ao_gray) * 0.14, 0.06, 0.90)
+    rough = np.clip(rough + (1.0 - ao_gray) * 0.12, 0.36, 0.95)
     out = np.ones((r.shape[0], r.shape[1], 4), dtype=np.float32)
     out[..., 0] = out[..., 1] = out[..., 2] = rough
     return out
 
 
-def _finalize_pbr_mat(obj: bpy.types.Object, mat_name: str, alb_img, rgh_img, coat=0.14, sheen=0.20, em_hex=None, em_str=0.0):
+def _finalize_pbr_mat(obj: bpy.types.Object, mat_name: str, alb_img, rgh_img, coat=0.0, sheen=0.0, em_hex=None, em_str=0.0):
     if bpy.data.materials.get(mat_name):
         bpy.data.materials.remove(bpy.data.materials[mat_name])
     mat = bpy.data.materials.new(name=mat_name)
@@ -278,11 +278,11 @@ def _finalize_pbr_mat(obj: bpy.types.Object, mat_name: str, alb_img, rgh_img, co
     mnt.links.new(tc.outputs["Color"], bsdf.inputs["Base Color"])
     mnt.links.new(tr.outputs["Color"], bsdf.inputs["Roughness"])
     bsdf.inputs["Metallic"].default_value = 0.0
-    if "Specular IOR Level" in bsdf.inputs: bsdf.inputs["Specular IOR Level"].default_value = 0.48
+    if "Specular IOR Level" in bsdf.inputs: bsdf.inputs["Specular IOR Level"].default_value = 0.18
     if "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = coat
-        bsdf.inputs["Coat Roughness"].default_value = 0.22
-    if "Sheen Weight" in bsdf.inputs: bsdf.inputs["Sheen Weight"].default_value = sheen
+        bsdf.inputs["Coat Weight"].default_value = 0.0
+    if "Sheen Weight" in bsdf.inputs: bsdf.inputs["Sheen Weight"].default_value = 0.0
+    _ = (coat, sheen)
     if em_hex and em_str > 0:
         h = em_hex.lstrip("#")
         vals = [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
@@ -297,10 +297,12 @@ def _finalize_pbr_mat(obj: bpy.types.Object, mat_name: str, alb_img, rgh_img, co
 def build_triplanar_ao_pbr_material(
     obj: bpy.types.Object, front_png: str, side_png: str | None, back_png: str,
     tex_prefix: str, size: int = 1024, side_min_z_ratio: float = 0.43,
-    rough_mode: str = "bee", coat: float = 0.14, sheen: float = 0.20,
+    rough_mode: str = "bee", coat: float = 0.0, sheen: float = 0.0,
     em_hex: str | None = None, em_str: float = 0.0, ao_samples: int = 16,
+    asym_gloves: bool = False,
 ) -> bpy.types.Material:
-    """Bake 2- or 3-view triplanar Albedo + warm Cycles AO + regional PBR Roughness."""
+    """Bake 2- or 3-view triplanar Albedo + warm Cycles AO + regional satin-matte PBR Roughness."""
+    _ = asym_gloves
     scene = bpy.context.scene
     prev_engine, prev_samples = scene.render.engine, getattr(scene.cycles, "samples", 16)
 
@@ -333,9 +335,17 @@ def build_triplanar_ao_pbr_material(
     alb = alb_px.reshape((size, size, 4))
     ao = np.clip(ao_px.reshape((size, size, 4))[..., 0], 0.0, 1.0)
 
-    warm_shift = 1.0 - 0.14 * (1.0 - ao[..., None]) * np.array([0.0, 0.18, 0.34], dtype=np.float32)
+    rgb = np.clip(alb[..., :3], 0.0, 1.0)
+    luma = 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
+    over = np.maximum(0.0, luma - 0.68)
+    comp_luma = 0.68 + 0.16 * np.tanh(over / 0.18)
+    scale_hi = np.where(luma > 1e-4, np.minimum(1.0, comp_luma / np.maximum(luma, 1e-4)), 1.0)
+    rgb = np.power(np.clip(rgb * scale_hi[..., None], 0.0, 1.0), 1.18)
+    luma2 = (0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2])[..., None]
+    rgb = np.clip(luma2 + (rgb - luma2) * 1.18, 0.0, 1.0)
+    warm_shift = 1.0 - 0.16 * (1.0 - ao[..., None]) * np.array([0.0, 0.18, 0.36], dtype=np.float32)
     alb_final = np.ones((size, size, 4), dtype=np.float32)
-    alb_final[..., :3] = np.clip(alb[..., :3] * (0.68 + 0.32 * ao[..., None]) * warm_shift, 0.0, 1.0)
+    alb_final[..., :3] = np.clip(rgb * (0.60 + 0.40 * ao[..., None]) * warm_shift, 0.0, 1.0)
     rough_arr = _synthesize_roughness_map(alb, ao, mode=rough_mode)
 
     for img in (albedo_img, ao_img, f_img, b_img) + ((s_img,) if s_img else ()):
@@ -351,7 +361,7 @@ def build_triplanar_ao_pbr_material(
     return mat
 
 
-def bake_cycles_warm_ao_atlas(obj: bpy.types.Object, tex_prefix: str, size: int = 512, rough_base: float = 0.42, coat: float = 0.25, ao_samples: int = 12) -> bpy.types.Material:
+def bake_cycles_warm_ao_atlas(obj: bpy.types.Object, tex_prefix: str, size: int = 512, rough_base: float = 0.68, coat: float = 0.0, ao_samples: int = 12) -> bpy.types.Material:
     """Smart-UV unwrap a multi-material mesh, bake its Diffuse Color + 12-sample warm Cycles AO into one crisp PBR atlas!"""
     scene = bpy.context.scene
     prev_engine, prev_samples = scene.render.engine, getattr(scene.cycles, "samples", 16)
@@ -391,16 +401,19 @@ def bake_cycles_warm_ao_atlas(obj: bpy.types.Object, tex_prefix: str, size: int 
     alb_img.pixels.foreach_get(alb_px); ao_img.pixels.foreach_get(ao_px)
     alb = alb_px.reshape((size, size, 4))
     ao = np.clip(ao_px.reshape((size, size, 4))[..., 0], 0.0, 1.0)
-    warm_shift = 1.0 - 0.14 * (1.0 - ao[..., None]) * np.array([0.0, 0.18, 0.34], dtype=np.float32)
+    rgb = np.power(np.clip(alb[..., :3], 0.0, 1.0), 1.12)
+    luma2 = (0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2])[..., None]
+    rgb = np.clip(luma2 + (rgb - luma2) * 1.12, 0.0, 1.0)
+    warm_shift = 1.0 - 0.16 * (1.0 - ao[..., None]) * np.array([0.0, 0.18, 0.36], dtype=np.float32)
     alb_final = np.ones((size, size, 4), dtype=np.float32)
-    alb_final[..., :3] = np.clip(alb[..., :3] * (0.64 + 0.36 * ao[..., None]) * warm_shift, 0.0, 1.0)
+    alb_final[..., :3] = np.clip(rgb * (0.60 + 0.40 * ao[..., None]) * warm_shift, 0.0, 1.0)
     rgh = np.ones((size, size, 4), dtype=np.float32)
-    rgh[..., 0] = rgh[..., 1] = rgh[..., 2] = np.clip(rough_base + (1.0 - ao) * 0.22, 0.08, 0.90)
+    rgh[..., 0] = rgh[..., 1] = rgh[..., 2] = np.clip(max(0.50, rough_base) + (1.0 - ao) * 0.18, 0.42, 0.95)
 
     bpy.data.images.remove(alb_img); bpy.data.images.remove(ao_img)
     fa = _create_packed_image(f"Tex_{tex_prefix}_Albedo", size, size, alb_final, colorspace="sRGB")
     fr = _create_packed_image(f"Tex_{tex_prefix}_Rough", size, size, rgh, colorspace="Non-Color")
-    mat = _finalize_pbr_mat(obj, f"Mat_{tex_prefix}", fa, fr, coat=coat, sheen=0.14)
+    mat = _finalize_pbr_mat(obj, f"Mat_{tex_prefix}", fa, fr, coat=0.0, sheen=0.0)
     scene.render.engine = prev_engine
     if hasattr(scene, "cycles"): scene.cycles.samples = prev_samples
     return mat
