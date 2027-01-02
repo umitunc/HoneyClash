@@ -38,6 +38,7 @@ export default defineConfig({
       input: {
         index: resolve(__dirname, 'index.html'),
         play: resolve(__dirname, 'play.html'),
+        showcase: resolve(__dirname, 'showcase.html'),
         privacy: resolve(__dirname, 'privacy.html'),
         terms: resolve(__dirname, 'terms.html'),
       },
