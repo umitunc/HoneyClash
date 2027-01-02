@@ -104,6 +104,7 @@ export function createGlbBeeRig(
 
   const wandSweller = createWandPollenSweller(cloned, side);
   const faceExpressions = createBeeFaceExpressions(cloned);
+  const abdomenBone = cloned.getObjectByName('Abdomen');
 
   let landedBlend = 0;
 
@@ -140,8 +141,10 @@ export function createGlbBeeRig(
       const landingTilt = state.isLanding ? -0.14 : 0;
       const sipTilt = state.isLanded ? 0.14 + Math.sin(time * 11.5) * 0.05 : 0;
       const homeTilt = state.isReturningHome ? 0.11 : 0;
+      // Real bee sting curl: arch thorax slightly back while curling abdomen & stinger forward toward target
+      const stingBodyArch = whipPeak * 0.34 - recoilKick * 0.18;
       body.rotation.set(
-        state.pitch - whipPeak * 0.34 + recoilKick * 0.22 + landingTilt + sipTilt + homeTilt,
+        state.pitch + stingBodyArch + landingTilt + sipTilt + homeTilt,
         dizzyYaw,
         state.roll + (state.isReturningHome ? Math.sin(time * 9.0) * 0.07 : 0),
       );
@@ -154,6 +157,14 @@ export function createGlbBeeRig(
           : (state.isReturningHome ? 1.45 : 1.15) + Math.min(1.35, speed * 0.09) + whipPeak * 1.1;
       mixer.timeScale = animSpeed;
       mixer.update(dt);
+
+      if (abdomenBone) {
+        // Curl & squeeze abdomen forward/downward like a real bee aiming its stinger
+        abdomenBone.rotation.x += whipPeak * 0.92 - recoilKick * 0.24;
+        const squeeze = 1.0 - whipPeak * 0.12;
+        const stretch = 1.0 + whipPeak * 0.16;
+        abdomenBone.scale.set(squeeze, stretch, squeeze);
+      }
 
       const pollenRatio = state.carriedPollen / Math.max(1, state.maxCarry);
       wandSweller.update(pollenRatio, dt, time);
