@@ -1,0 +1,12 @@
+[package]
+name = "honeyclash"
+version = "1.1.0"
+description = "HoneyClash Online — Cute 3D Low-Poly 1v1 Bee Duel"
+authors = ["Truncgil"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

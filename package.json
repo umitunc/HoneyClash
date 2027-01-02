@@ -9,15 +9,21 @@
     "dev:server": "tsx watch src/server/main.ts",
     "dev:client": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:app": "node scripts/build-packages.mjs app",
+    "build:portal": "node scripts/build-packages.mjs portal",
     "start": "tsx src/server/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
     "three": "^0.172.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@types/node": "^22.10.0",
     "@types/three": "^0.172.0",
     "@types/ws": "^8.5.13",

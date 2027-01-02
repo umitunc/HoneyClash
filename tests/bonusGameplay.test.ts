@@ -151,14 +151,14 @@ describe('Bonus flowers & addictive gameplay systems', () => {
 
     incrementCombo(left);
     incrementCombo(left);
-    expect(left.comboMultiplier).toBe(1.4);
+    expect(left.comboMultiplier).toBe(1.2);
 
     // Pass through ring-l1
     left.pos = { ...rings[0].pos };
     bonus.updateRings(rings, [left, right], 0.05, (e) => events.push(e.type));
     expect(left.ringBoostTimer).toBeGreaterThan(0);
     expect(events).toContain('boost_ring_passed');
-    expect(left.comboMultiplier).toBe(1.65);
+    expect(left.comboMultiplier).toBe(1.3);
 
     // Spawn & pick up nectar orb
     bonus.spawnNectarDrops(drops, left.pos, 20, 40, 1);

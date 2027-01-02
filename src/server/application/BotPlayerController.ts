@@ -15,9 +15,9 @@ const BOT_PROFILES: Record<
   BotDifficulty,
   { speedScale: number; bankAt: number; turboDist: number; defend: boolean; stingRange: number; healAtHp: number }
 > = {
-  easy: { speedScale: 0.58, bankAt: 45, turboDist: 99, defend: false, stingRange: 4.5, healAtHp: 35 },
-  normal: { speedScale: 0.85, bankAt: 62, turboDist: 9, defend: true, stingRange: 6.0, healAtHp: 40 },
-  hard: { speedScale: 1.0, bankAt: 75, turboDist: 4, defend: true, stingRange: 7.5, healAtHp: 45 },
+  easy: { speedScale: 0.48, bankAt: 42, turboDist: 99, defend: false, stingRange: 4.0, healAtHp: 35 },
+  normal: { speedScale: 0.72, bankAt: 58, turboDist: 12, defend: true, stingRange: 5.5, healAtHp: 40 },
+  hard: { speedScale: 0.94, bankAt: 72, turboDist: 5, defend: true, stingRange: 7.5, healAtHp: 45 },
 };
 
 export class BotPlayerController implements IPlayerController {

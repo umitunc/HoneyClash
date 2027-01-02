@@ -106,6 +106,8 @@ html, body {
   text-decoration: none;
   border: 2px solid #4a2002;
   box-shadow: 0 3px 0 #4a2002;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: transform 0.14s ease;
 }
 .btn-play-sm:hover { transform: translateY(-1px); }

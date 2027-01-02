@@ -198,10 +198,11 @@ export class UiController {
   }
 
   setCameraMode(mode: 'wide' | 'wideFollow' | 'follow'): void {
+    const isTr = i18n.getLocale() === 'tr';
     const meta = {
-      wide: { icon: 'panorama_wide_angle', badge: '1', label: 'Sabit Geniş (C)' },
-      wideFollow: { icon: 'center_focus_strong', badge: '2', label: 'Geniş Takip (C)' },
-      follow: { icon: 'videocam', badge: '3', label: 'Yakın Takip (C)' },
+      wide: { icon: 'panorama_wide_angle', badge: '1', label: isTr ? 'Sabit Geniş (C)' : 'Wide View (C)' },
+      wideFollow: { icon: 'center_focus_strong', badge: '2', label: isTr ? 'Geniş Takip (C)' : 'Follow View (C)' },
+      follow: { icon: 'videocam', badge: '3', label: isTr ? 'Yakın Takip (C)' : 'Close Cam (C)' },
     }[mode];
     if (this.el.camToggleIcon) this.el.camToggleIcon.textContent = meta.icon;
     if (this.el.camToggleBadge) this.el.camToggleBadge.textContent = meta.badge;

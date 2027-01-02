@@ -24,7 +24,7 @@ export const SPAWN_CONFIG: Record<TeamSide, { pos: Vec3; yaw: number }> = {
   right: { pos: { x: 13.5, y: 4.8, z: 3.6 }, yaw: 1.15 },
 };
 
-export const COMBO_MULTIPLIERS = [1.0, 1.2, 1.4, 1.65, 1.9, 2.2, 2.5] as const;
+export const COMBO_MULTIPLIERS = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5] as const;
 
 export const GAMEPLAY_CONSTANTS = {
   defaultDurationSec: 60,
@@ -44,7 +44,7 @@ export const GAMEPLAY_CONSTANTS = {
   homeBoostSpeed: 22.0,
   homeBoostMax: 100,
   homeBoostStartBonus: 100,
-  homeBoostChargePerPollen: 1.65,
+  homeBoostChargePerPollen: 1.45,
   baseVertSpeed: 5.6,
   turboVertSpeed: 8.8,
   accelNormal: 14.0,
