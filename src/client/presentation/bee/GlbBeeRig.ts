@@ -4,6 +4,7 @@ import type { PlayerState, TeamSide } from '../../../shared/domain/types.js';
 import type { LoadedAnimatedModel } from '../../infrastructure/AssetRegistry.js';
 import type { BeeRig } from '../BeeMeshFactory.js';
 import { createBeeDizzyFx } from './BeeDizzyFx.js';
+import { createBeeFaceExpressions } from './BeeFaceExpressions.js';
 import { createBeeOverheadHud } from './BeeOverheadHud.js';
 import { createWandPollenSweller } from './WandPollenSweller.js';
 
@@ -102,6 +103,7 @@ export function createGlbBeeRig(
   group.add(overheadHud.sprite);
 
   const wandSweller = createWandPollenSweller(cloned, side);
+  const faceExpressions = createBeeFaceExpressions(cloned);
 
   let landedBlend = 0;
 
@@ -117,33 +119,45 @@ export function createGlbBeeRig(
       const recoilKick = stNorm > 0.55 ? (stNorm - 0.55) / 0.45 : 0;
 
       const dizzyBob = isDizzy ? 0.1 * Math.sin(time * 3.8) : 0;
+      const sipBob = state.isLanded ? Math.sin(time * 11.5) * 0.032 : 0;
+      const homeWiggle = state.isReturningHome ? Math.sin(time * 9.0) * 0.08 : 0;
       const hoverBob = isDizzy
         ? dizzyBob
-        : (1 - landedBlend) * 0.055 * Math.sin(time * 4.5) + whipPeak * 0.16;
+        : (1 - landedBlend) * 0.055 * Math.sin(time * 4.5) + whipPeak * 0.16 + sipBob;
 
       group.position.set(state.pos.x, state.pos.y + hoverBob, state.pos.z);
-      group.rotation.y = state.yaw;
+      group.rotation.y = state.yaw + homeWiggle;
       group.visible = true;
-      modelRoot.scale.setScalar(BASE_SCALE);
+
+      const sipSquash = state.isLanded && !isDizzy ? 1.0 + Math.sin(time * 11.5) * 0.04 : 1.0;
+      modelRoot.scale.set(
+        BASE_SCALE * sipSquash,
+        BASE_SCALE * (2.0 - sipSquash),
+        BASE_SCALE * sipSquash,
+      );
 
       const dizzyYaw = isDizzy ? Math.sin(time * 4.2) * 0.24 : 0;
+      const landingTilt = state.isLanding ? -0.14 : 0;
+      const sipTilt = state.isLanded ? 0.14 + Math.sin(time * 11.5) * 0.05 : 0;
+      const homeTilt = state.isReturningHome ? 0.11 : 0;
       body.rotation.set(
-        state.pitch - whipPeak * 0.34 + recoilKick * 0.22,
+        state.pitch - whipPeak * 0.34 + recoilKick * 0.22 + landingTilt + sipTilt + homeTilt,
         dizzyYaw,
-        state.roll,
+        state.roll + (state.isReturningHome ? Math.sin(time * 9.0) * 0.07 : 0),
       );
 
       // Drive wingbeat & kinetic animation speed dynamically from flight speed
       const animSpeed = isDizzy
         ? 0.24
         : state.isLanded
-          ? 0.25
-          : 1.15 + Math.min(1.35, speed * 0.09) + whipPeak * 1.1;
+          ? 0.32
+          : (state.isReturningHome ? 1.45 : 1.15) + Math.min(1.35, speed * 0.09) + whipPeak * 1.1;
       mixer.timeScale = animSpeed;
       mixer.update(dt);
 
       const pollenRatio = state.carriedPollen / Math.max(1, state.maxCarry);
       wandSweller.update(pollenRatio, dt, time);
+      faceExpressions.update(state, dt, time);
       dizzyFx.update(state, dt, time);
       overheadHud.update(state, dt, time);
     },
@@ -151,6 +165,7 @@ export function createGlbBeeRig(
       mixer.stopAllAction();
       mixer.uncacheRoot(cloned);
       wandSweller.dispose();
+      faceExpressions.dispose();
       dizzyFx.dispose();
       overheadHud.dispose();
     },
