@@ -209,7 +209,7 @@
 /* Compact non-intrusive active power-up, combo & frenzy pill strip */
 .powerup-strip {
   position: fixed;
-  top: 84px;
+  top: clamp(118px, 15vw, 172px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
