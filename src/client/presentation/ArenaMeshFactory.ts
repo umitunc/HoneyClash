@@ -15,7 +15,13 @@ import {
 
 export interface ArenaHandle extends IDisposable {
   readonly group: THREE.Group;
-  sync(flowers: FlowerState[], hives: [HiveState, HiveState], time: number, camQuat?: THREE.Quaternion): void;
+  sync(
+    flowers: FlowerState[],
+    hives: [HiveState, HiveState],
+    time: number,
+    camQuat?: THREE.Quaternion,
+    hivePulses?: [number, number],
+  ): void;
 }
 
 export class ArenaMeshFactory {
@@ -143,7 +149,8 @@ export class ArenaMeshFactory {
             }
           }
         });
-        if (side === 'right') clonedHive.rotation.y = Math.PI;
+        // GoldenHive entrance faces local +Z; rotate inward toward the bee delivery side (+X left, -X right).
+        clonedHive.rotation.y = side === 'left' ? Math.PI / 2 : -Math.PI / 2;
         pivot.add(clonedHive);
       }
       group.add(pivot);
@@ -235,11 +242,26 @@ export class ArenaMeshFactory {
 
     return {
       group,
-      sync(flowers: FlowerState[], hives: [HiveState, HiveState], time: number, camQuat?: THREE.Quaternion): void {
-        for (const h of hives) {
+      sync(
+        flowers: FlowerState[],
+        hives: [HiveState, HiveState],
+        time: number,
+        camQuat?: THREE.Quaternion,
+        hivePulses?: [number, number],
+      ): void {
+        for (let i = 0; i < hives.length; i++) {
+          const h = hives[i];
           const rig = hiveRigs[h.side];
           const wobble = h.underAttack ? Math.sin(time * 16) * 0.12 : Math.sin(time * 1.4) * 0.025;
           rig.pivot.rotation.z = wobble;
+          // Squash-and-stretch "gulp" bounce when honey pours into the hive like filling a jug
+          const pulse = hivePulses ? hivePulses[i] : 0;
+          if (pulse > 0.001) {
+            const wave = Math.sin(pulse * Math.PI * 3.0) * pulse;
+            rig.pivot.scale.set(1 + wave * 0.14, 1 - wave * 0.10, 1 + wave * 0.14);
+          } else {
+            rig.pivot.scale.set(1, 1, 1);
+          }
           rig.dangerRing.visible = h.underAttack;
           if (h.underAttack) {
             if (camQuat) rig.dangerRing.quaternion.copy(camQuat);

@@ -248,7 +248,14 @@ export class SceneManager implements IDisposable {
       this.bees![0].update(snapshot.players[0], dt, time);
       this.bees![1].update(snapshot.players[1], dt, time);
 
-      this.arenaHandle?.sync(snapshot.flowers, snapshot.hives, time, this.camera.quaternion);
+      this.hiveBankFx.syncHoneyLevels(snapshot.hives[0].honeyStored, snapshot.hives[1].honeyStored);
+      this.arenaHandle?.sync(
+        snapshot.flowers,
+        snapshot.hives,
+        time,
+        this.camera.quaternion,
+        this.hiveBankFx.getFillPulses(),
+      );
       this.raiderFactory.sync(snapshot.raiders, time, this.camera.quaternion);
       this.effects.sync(snapshot.stingers, dt, time);
       this.bonusFx.group.visible = true;

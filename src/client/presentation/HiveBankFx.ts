@@ -28,13 +28,29 @@ interface BurstSparkle {
   dir: THREE.Vector3;
 }
 
+interface HiveFillWave {
+  side: TeamSide;
+  column: THREE.Mesh;
+  colMat: THREE.MeshBasicMaterial;
+  meniscus: THREE.Mesh;
+  menMat: THREE.MeshBasicMaterial;
+  pulse: number; // 1 -> 0 active fill animation
+  fillRatio: number; // persistent honey fill level [0.08 .. 1.0]
+  displayRatio: number; // smoothly eased visible level
+  baseY: number;
+  height: number;
+}
+
 const DROP_POOL = 52;
 const SPARKLE_POOL = 12;
 const HONEY_COLORS = [0xffd60a, 0xffb703, 0xf59e0b, 0xfff3a1] as const;
+const MAX_VISUAL_HONEY = 300;
+const HIVE_FILL_HEIGHT = 2.65;
 
 /**
  * Celebratory sculpted hive unloading FX triggered on `honey_banked`:
  * - Stream of sculpted liquid honey droplets (`FX_HoneyDroplet`) arcing into the hive mouth
+ * - Translucent rising liquid-honey fill wave + bright golden meniscus ring around the hive (jug-fill effect)
  * - Radial crown burst of 3D `FX_FlowerSparkle` star-blossoms (zero RingGeometry/Sphere flash!)
  * - Floating "+AMOUNT" spring pop-up sprite via HiveBankPopup
  */
@@ -43,6 +59,7 @@ export class HiveBankFx implements IDisposable {
 
   private readonly drops: DepositDrop[] = [];
   private readonly bursts: BurstSparkle[] = [];
+  private readonly fillWaves: Record<TeamSide, HiveFillWave>;
   private readonly popup = new HiveBankPopup();
   private readonly disposables: Array<{ dispose(): void }> = [];
   private readonly _pos = new THREE.Vector3();
@@ -51,7 +68,70 @@ export class HiveBankFx implements IDisposable {
 
   constructor() {
     this.populatePools(null);
+    this.fillWaves = {
+      left: this.createFillWave('left'),
+      right: this.createFillWave('right'),
+    };
     this.group.add(this.popup.group);
+  }
+
+  private createFillWave(side: TeamSide): HiveFillWave {
+    const hp = HIVE_POSITIONS[side];
+    // Open-ended glowing amber cylinder sweeping up around the hive like filling a honey jug
+    const colGeo = new THREE.CylinderGeometry(1.18, 0.92, 1, 24, 1, true);
+    colGeo.translate(0, 0.5, 0);
+    const colMat = new THREE.MeshBasicMaterial({
+      color: 0xffb703,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const column = new THREE.Mesh(colGeo, colMat);
+    const baseY = hp.y - 1.05;
+    column.position.set(hp.x, baseY, hp.z);
+    column.scale.set(1, 0.1, 1);
+    column.visible = false;
+    this.group.add(column);
+
+    // Bright shimmering golden meniscus ring riding the top edge of the rising honey level
+    const menGeo = new THREE.TorusGeometry(1.12, 0.085, 10, 28);
+    menGeo.rotateX(Math.PI / 2);
+    const menMat = new THREE.MeshBasicMaterial({
+      color: 0xfff3a1,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const meniscus = new THREE.Mesh(menGeo, menMat);
+    meniscus.position.set(hp.x, baseY + 0.1, hp.z);
+    meniscus.visible = false;
+    this.group.add(meniscus);
+
+    this.disposables.push(colGeo, colMat, menGeo, menMat);
+    return {
+      side,
+      column,
+      colMat,
+      meniscus,
+      menMat,
+      pulse: 0,
+      fillRatio: 0.12,
+      displayRatio: 0.12,
+      baseY,
+      height: HIVE_FILL_HEIGHT,
+    };
+  }
+
+  getFillPulses(): [number, number] {
+    return [this.fillWaves.left.pulse, this.fillWaves.right.pulse];
+  }
+
+  syncHoneyLevels(leftHoney: number, rightHoney: number): void {
+    this.fillWaves.left.fillRatio = Math.max(0.08, Math.min(1, leftHoney / MAX_VISUAL_HONEY));
+    this.fillWaves.right.fillRatio = Math.max(0.08, Math.min(1, rightHoney / MAX_VISUAL_HONEY));
   }
 
   setFxPack(fxPack: THREE.Group | null): void {
@@ -171,10 +251,37 @@ export class HiveBankFx implements IDisposable {
       b.obj.visible = true;
     }
 
+    // Trigger rising liquid-honey jug-fill pulse & meniscus sweep on this hive
+    const fw = this.fillWaves[side];
+    fw.pulse = 1.0;
+
     this.popup.spawn(hp, amount, side);
   }
 
   update(dt: number, time: number, _players?: [PlayerState, PlayerState]): void {
+    // Update rising golden jug-fill wave & shimmering meniscus ring on both hives
+    for (const side of ['left', 'right'] as const) {
+      const fw = this.fillWaves[side];
+      if (fw.pulse > 0) {
+        fw.pulse = Math.max(0, fw.pulse - dt * 0.92);
+      }
+      fw.displayRatio += (fw.fillRatio - fw.displayRatio) * Math.min(1, dt * 6);
+      const waveBoost = fw.pulse > 0 ? Math.sin((1 - fw.pulse) * Math.PI) : 0;
+      const curHeight = Math.max(0.18, fw.height * Math.min(1, fw.displayRatio * (0.65 + 0.55 * waveBoost) + 0.14 * fw.pulse));
+      const slosh = fw.pulse > 0 ? Math.sin(time * 16) * 0.05 * fw.pulse : 0;
+
+      const visible = fw.pulse > 0.01;
+      fw.column.visible = visible;
+      fw.meniscus.visible = visible;
+      if (visible) {
+        fw.column.scale.set(1.0 + waveBoost * 0.12, curHeight, 1.0 + waveBoost * 0.12);
+        fw.colMat.opacity = 0.28 * fw.pulse + 0.16 * waveBoost;
+        fw.meniscus.position.y = fw.baseY + curHeight + slosh;
+        fw.meniscus.scale.setScalar(0.92 + waveBoost * 0.22);
+        fw.meniscus.rotation.z = slosh * 0.6;
+        fw.menMat.opacity = Math.min(0.92, 0.85 * fw.pulse);
+      }
+    }
     for (const d of this.drops) {
       if (!d.active) continue;
       d.age += dt;

@@ -66,6 +66,8 @@ export function buildHangingHive(
     const cloned = hiveGlb.clone(true);
     cloned.position.y = -1.95;
     cloned.scale.setScalar(1.25);
+    // GoldenHive entrance faces local +Z; rotate inward toward the bee delivery side (+X left, -X right).
+    cloned.rotation.y = side === 'left' ? Math.PI / 2 : -Math.PI / 2;
     pivot.add(cloned);
   } else {
     const hiveMat = new THREE.MeshPhysicalMaterial({
