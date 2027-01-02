@@ -1,9 +1,9 @@
-"""Shared adorable chibi low-poly geometry & material helpers for HoneyClash bees."""
+"""Smooth Super-Mario-style sculpted geometry & painted-texture helpers for HoneyClash."""
 
 import math
 import bpy
 import bmesh
-from mathutils import Vector, Euler
+from mathutils import Vector
 
 
 def hex_rgba(h: str, alpha: float = 1.0) -> tuple:
@@ -13,7 +13,7 @@ def hex_rgba(h: str, alpha: float = 1.0) -> tuple:
     return (lin(r), lin(g), lin(b), alpha)
 
 
-def make_mat(name: str, hex_c: str, rough=0.58, metal=0.0, coat=0.0,
+def make_mat(name: str, hex_c: str, rough=0.46, metal=0.0, coat=0.0, sheen=0.0,
              em_c=None, em_s=0.0, alpha=1.0) -> bpy.types.Material:
     old = bpy.data.materials.get(name)
     if old:
@@ -25,9 +25,11 @@ def make_mat(name: str, hex_c: str, rough=0.58, metal=0.0, coat=0.0,
     bsdf.inputs["Roughness"].default_value = rough
     bsdf.inputs["Metallic"].default_value = metal
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.28 if coat == 0 else 0.55
+        bsdf.inputs["Specular IOR Level"].default_value = 0.35 if coat == 0 else 0.62
     if coat > 0 and "Coat Weight" in bsdf.inputs:
         bsdf.inputs["Coat Weight"].default_value = coat
+    if sheen > 0 and "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = sheen
     if em_c and em_s > 0:
         bsdf.inputs["Emission Color"].default_value = hex_rgba(em_c)
         bsdf.inputs["Emission Strength"].default_value = em_s
@@ -40,36 +42,9 @@ def make_mat(name: str, hex_c: str, rough=0.58, metal=0.0, coat=0.0,
     return mat
 
 
-def make_striped_bee_mat(name: str, gold_hex: str, stripe_hex: str) -> bpy.types.Material:
-    """Create a crisp 512x512 horizontal striped UV/baked image material so GLB matches 1:1."""
-    old_img = bpy.data.images.get(f"{name}_Img")
-    if old_img:
-        bpy.data.images.remove(old_img)
-    w, h = 256, 256
-    img = bpy.data.images.new(f"{name}_Img", width=w, height=h, alpha=False)
-    gc = hex_rgba(gold_hex)
-    sc = hex_rgba(stripe_hex)
-    # Approximate sRGB for image buffer write
-    def to_srgb(v):
-        return 12.92 * v if v <= 0.0031308 else 1.055 * (v ** (1 / 2.4)) - 0.055
-    g_rgb = tuple(to_srgb(c) for c in gc[:3])
-    s_rgb = tuple(to_srgb(c) for c in sc[:3])
-    pixels = []
-    # Bands across V (height): warm gold head-end, 3 cozy espresso stripes, cute dark tail tip
-    bands = [(0.0, 0.14, s_rgb), (0.14, 0.30, g_rgb), (0.30, 0.44, s_rgb),
-             (0.44, 0.62, g_rgb), (0.62, 0.76, s_rgb), (0.76, 1.0, g_rgb)]
-    for y in range(h):
-        v = y / (h - 1)
-        col = g_rgb
-        for v0, v1, c in bands:
-            if v0 <= v <= v1:
-                col = c
-                break
-        row = (col[0], col[1], col[2], 1.0) * w
-        pixels.extend(row)
-    img.pixels.foreach_set(pixels)
-    img.pack()
-
+def make_textured_mat(name: str, img: bpy.types.Image, rough=0.46, sheen=0.22,
+                      coat=0.0, em_c=None, em_s=0.0, alpha_from_img=False) -> bpy.types.Material:
+    """Create a smooth Principled BSDF material wired to a packed Blender image texture."""
     old = bpy.data.materials.get(name)
     if old:
         bpy.data.materials.remove(old)
@@ -78,16 +53,40 @@ def make_striped_bee_mat(name: str, gold_hex: str, stripe_hex: str) -> bpy.types
     nt = mat.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.location = (-280, 140)
     tex.image = img
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.56
-    if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.24
+    if alpha_from_img:
+        nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+        if hasattr(mat, "blend_method"):
+            mat.blend_method = "BLEND"
+        if hasattr(mat, "surface_render_method"):
+            mat.surface_render_method = "BLENDED"
+    bsdf.inputs["Roughness"].default_value = rough
+    if coat > 0 and "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = coat
+    if sheen > 0 and "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = sheen
+    if em_c and em_s > 0:
+        bsdf.inputs["Emission Color"].default_value = hex_rgba(em_c)
+        bsdf.inputs["Emission Strength"].default_value = em_s
     return mat
 
 
+def _ensure_uv_layer(bm: bmesh.types.BMesh):
+    uv = bm.loops.layers.uv.get("UVMap")
+    if uv is None:
+        if bm.loops.layers.uv:
+            uv = bm.loops.layers.uv[0]
+            uv.name = "UVMap"
+        else:
+            uv = bm.loops.layers.uv.new("UVMap")
+    return uv
+
+
 def _finish(bm: bmesh.types.BMesh, name: str, col, mat, loc=(0, 0, 0),
-            rot=(0, 0, 0), scale=(1, 1, 1), flat=True) -> bpy.types.Object:
+            rot=(0, 0, 0), scale=(1, 1, 1), flat=False) -> bpy.types.Object:
+    _ensure_uv_layer(bm)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     for f in bm.faces:
         f.smooth = not flat
@@ -103,31 +102,38 @@ def _finish(bm: bmesh.types.BMesh, name: str, col, mat, loc=(0, 0, 0),
     return obj
 
 
-def add_ico(name, col, mat, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0),
-            subdiv=2, flat=True) -> bpy.types.Object:
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
-    return _finish(bm, name, col, mat, loc, rot, scale, flat)
-
-
 def add_sphere(name, col, mat, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0),
-               u=14, v=10, flat=False) -> bpy.types.Object:
+               u=32, v=20, radius=1.0, flat=False) -> bpy.types.Object:
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1.0, calc_uvs=True)
+    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=radius, calc_uvs=True)
+    uv = _ensure_uv_layer(bm)
+    for f in bm.faces:
+        for loop in f.loops:
+            co = loop.vert.co
+            uu = (math.atan2(co.y, co.x) / (2.0 * math.pi)) + 0.5
+            vv = max(0.0, min(1.0, (co.z / max(1e-6, radius)) * 0.5 + 0.5))
+            loop[uv].uv = (uu, vv)
     return _finish(bm, name, col, mat, loc, rot, scale, flat)
+
+
+def add_ico(name, col, mat, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0),
+            subdiv=3, flat=False) -> bpy.types.Object:
+    """Smooth high-subdivision organic sphere replacement (never flat-faceted)."""
+    return add_sphere(name, col, mat, loc, scale, rot, u=max(20, subdiv * 10), v=max(14, subdiv * 7), flat=flat)
 
 
 def add_cyl(name, col, mat, loc=(0, 0, 0), rot=(0, 0, 0), r1=0.1, r2=0.1,
-            depth=0.2, segs=8, flat=True) -> bpy.types.Object:
+            depth=0.2, segs=20, flat=False) -> bpy.types.Object:
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs,
-                          radius1=r1, radius2=r2, depth=depth)
+                          radius1=r1, radius2=r2, depth=depth, calc_uvs=True)
     return _finish(bm, name, col, mat, loc, rot, (1, 1, 1), flat)
 
 
 def add_torus(name, col, mat, loc=(0, 0, 0), rot=(0, 0, 0), maj=0.4, min_r=0.08,
-              maj_seg=14, min_seg=7, scale=(1, 1, 1), flat=True) -> bpy.types.Object:
+              maj_seg=28, min_seg=14, scale=(1, 1, 1), flat=False) -> bpy.types.Object:
     bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
     rings = []
     for i in range(maj_seg):
         th = 2.0 * math.pi * i / maj_seg
@@ -140,14 +146,21 @@ def add_torus(name, col, mat, loc=(0, 0, 0), rot=(0, 0, 0), maj=0.4, min_r=0.08,
         ])
     for i in range(maj_seg):
         inext = (i + 1) % maj_seg
+        u0, u1 = i / maj_seg, (i + 1) / maj_seg
         for j in range(min_seg):
             jn = (j + 1) % min_seg
-            bm.faces.new((rings[i][j], rings[inext][j], rings[inext][jn], rings[i][jn]))
+            v0, v1 = j / min_seg, (j + 1) / min_seg
+            f = bm.faces.new((rings[i][j], rings[inext][j], rings[inext][jn], rings[i][jn]))
+            f.loops[0][uv].uv = (u0, v0)
+            f.loops[1][uv].uv = (u1, v0)
+            f.loops[2][uv].uv = (u1, v1)
+            f.loops[3][uv].uv = (u0, v1)
     return _finish(bm, name, col, mat, loc, rot, scale, flat)
 
 
-def add_tube(name, col, mat, pts, radii, segs=8, flat=True) -> bpy.types.Object:
+def add_tube(name, col, mat, pts, radii, segs=16, cap_ends=True, flat=False) -> bpy.types.Object:
     bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
     vs = [Vector(p) for p in pts]
     rings, prev_up = [], Vector((0, 0, 1))
     for i, p in enumerate(vs):
@@ -165,38 +178,62 @@ def add_tube(name, col, mat, pts, radii, segs=8, flat=True) -> bpy.types.Object:
             for s in range(segs)
         ])
     for i in range(len(vs) - 1):
+        v0, v1 = i / max(1, len(vs) - 1), (i + 1) / max(1, len(vs) - 1)
         for s in range(segs):
             sn = (s + 1) % segs
-            bm.faces.new((rings[i][s], rings[i][sn], rings[i + 1][sn], rings[i + 1][s]))
-    bm.faces.new(list(reversed(rings[0])))
-    bm.faces.new(rings[-1])
+            u0, u1 = s / segs, (s + 1) / segs
+            f = bm.faces.new((rings[i][s], rings[i][sn], rings[i + 1][sn], rings[i + 1][s]))
+            f.loops[0][uv].uv = (u0, v0)
+            f.loops[1][uv].uv = (u1, v0)
+            f.loops[2][uv].uv = (u1, v1)
+            f.loops[3][uv].uv = (u0, v1)
+    if cap_ends:
+        f0 = bm.faces.new(list(reversed(rings[0])))
+        for lp in f0.loops:
+            lp[uv].uv = (0.5, 0.0)
+        f1 = bm.faces.new(rings[-1])
+        for lp in f1.loops:
+            lp[uv].uv = (0.5, 1.0)
     return _finish(bm, name, col, mat, flat=flat)
 
 
-def add_facet_wing(name, col, mat, origin, rot, length=1.22, width=0.58, side=1.0) -> bpy.types.Object:
-    """Create a charming crystal-faceted low-poly rounded bee wing blade."""
+def add_smooth_veined_wing(name, col, mat, origin, rot, length=1.42, width=0.64, side=1.0) -> bpy.types.Object:
+    """Create a smooth rounded teardrop bee wing mapped cleanly to Tex_Wing_Veins."""
     bm = bmesh.new()
-    u_steps, v_steps = 6, 4
+    uv = bm.loops.layers.uv.new("UVMap")
+    u_steps, v_steps = 18, 10
     grid = []
     for i in range(u_steps + 1):
         u = i / u_steps
-        prof = math.sin(math.pow(u, 0.56) * math.pi)
+        prof = math.sin(math.pow(u, 0.60) * math.pi)
         hw = width * 0.5 * (0.14 + 0.86 * prof)
-        camber = 0.04 * math.sin(u * math.pi)
+        camber = 0.058 * math.sin(u * math.pi)
         grid.append([
             bm.verts.new((u * length * side, (j / v_steps - 0.5) * 2.0 * hw,
-                          camber + 0.015 * math.sin((j / v_steps) * math.pi) * prof))
+                          camber + 0.025 * math.sin((j / v_steps) * math.pi) * prof))
             for j in range(v_steps + 1)
         ])
     for i in range(u_steps):
+        u0, u1 = i / u_steps, (i + 1) / u_steps
         for j in range(v_steps):
+            v0, v1 = j / v_steps, (j + 1) / v_steps
             a, b, c, d = grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]
-            bm.faces.new((a, b, c, d) if side > 0 else (d, c, b, a))
-    return _finish(bm, name, col, mat, origin, rot, (1, 1, 1), flat=True)
+            if side > 0:
+                f = bm.faces.new((a, b, c, d))
+                f.loops[0][uv].uv = (u0, v0)
+                f.loops[1][uv].uv = (u1, v0)
+                f.loops[2][uv].uv = (u1, v1)
+                f.loops[3][uv].uv = (u0, v1)
+            else:
+                f = bm.faces.new((d, c, b, a))
+                f.loops[0][uv].uv = (u0, v1)
+                f.loops[1][uv].uv = (u1, v1)
+                f.loops[2][uv].uv = (u1, v0)
+                f.loops[3][uv].uv = (u0, v0)
+    return _finish(bm, name, col, mat, origin, rot, (1, 1, 1), flat=False)
 
 
 def add_bone_weighted_group(objs: list, bone_name: str):
-    """Tag each mesh object with a 100% weight vertex group for clean single-SkinnedMesh export."""
     for obj in objs:
         if obj.type != "MESH":
             continue
@@ -207,8 +244,13 @@ def add_bone_weighted_group(objs: list, bone_name: str):
 
 
 def join_objects(objs: list, target_name: str) -> bpy.types.Object:
-    """Join a list of mesh objects into one single object preserving materials and vertex groups."""
     valid = [o for o in objs if o is not None and o.type == "MESH"]
+    # Guarantee matching UVMap layer name on every mesh before join so no UVs drop!
+    for o in valid:
+        if not o.data.uv_layers:
+            o.data.uv_layers.new(name="UVMap")
+        else:
+            o.data.uv_layers[0].name = "UVMap"
     bpy.ops.object.select_all(action="DESELECT")
     for o in valid:
         o.select_set(True)
@@ -219,22 +261,6 @@ def join_objects(objs: list, target_name: str) -> bpy.types.Object:
     joined.name = target_name
     joined.data.name = target_name
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    for p in joined.data.polygons:
+        p.use_smooth = True
     return joined
-
-
-def apply_abdomen_uv(obj: bpy.types.Object):
-    """Assign clean longitudinal V coordinate along the abdomen axis for crisp stripes."""
-    mesh = obj.data
-    uv = mesh.uv_layers.active or mesh.uv_layers.new(name="UVMap")
-    ys = [v.co.y for v in mesh.vertices]
-    zs = [v.co.z for v in mesh.vertices]
-    # Project along tilted abdomen axis (mostly -Z/+Y from waist to tail tip)
-    vals = [(-v.co.z * 0.72 + v.co.y * 0.69) for v in mesh.vertices]
-    vmin, vmax = min(vals), max(vals)
-    span = max(1e-5, vmax - vmin)
-    for poly in mesh.polygons:
-        for li in poly.loop_indices:
-            co = mesh.vertices[mesh.loops[li].vertex_index].co
-            t = (-co.z * 0.72 + co.y * 0.69 - vmin) / span
-            u = (math.atan2(co.x, co.y) / (2 * math.pi)) + 0.5
-            uv.data[li].uv = (u, max(0.01, min(0.99, 1.0 - t)))

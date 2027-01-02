@@ -29,9 +29,10 @@ from build_all import _clear_scene_safely
 
 
 def _set_flat(obj: bpy.types.Object):
+    """Smooth Super-Mario toy craftsmanship (keep function name for compatibility)."""
     if obj.type == "MESH" and obj.data:
         for p in obj.data.polygons:
-            p.use_smooth = False
+            p.use_smooth = True
 
 
 def _make_joint(name: str, col, parent=None, loc=(0.0, 0.0, 0.0)) -> bpy.types.Object:
@@ -48,9 +49,9 @@ def _make_joint(name: str, col, parent=None, loc=(0.0, 0.0, 0.0)) -> bpy.types.O
 def _add_ico(name, col, mat, parent=None, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), subdiv=2) -> bpy.types.Object:
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
+    bmesh.ops.create_uvsphere(bm, u_segments=max(18, subdiv * 10), v_segments=max(12, subdiv * 7), radius=1.0, calc_uvs=True)
     for f in bm.faces:
-        f.smooth = False
+        f.smooth = True
     bm.to_mesh(mesh)
     bm.free()
     obj = bpy.data.objects.new(name, mesh)
@@ -71,10 +72,10 @@ def _add_cone(
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
     bmesh.ops.create_cone(
-        bm, cap_ends=True, cap_tris=False, segments=segs, radius1=r1, radius2=r2, depth=depth
+        bm, cap_ends=True, cap_tris=False, segments=max(14, segs * 2), radius1=r1, radius2=r2, depth=depth
     )
     for f in bm.faces:
-        f.smooth = False
+        f.smooth = True
     bm.to_mesh(mesh)
     bm.free()
     obj = bpy.data.objects.new(name, mesh)
