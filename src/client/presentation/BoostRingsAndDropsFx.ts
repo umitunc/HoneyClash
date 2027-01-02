@@ -17,8 +17,79 @@ interface RingVisual {
 
 interface PlayerAura {
   shield: THREE.Group;
+  shieldUniforms: { uTime: { value: number } };
   magnet: THREE.Group;
   speedWings: THREE.Group;
+}
+
+function createEnergyShieldBubble(
+  disposables: Array<{ dispose(): void }>,
+): { group: THREE.Group; uniforms: { uTime: { value: number } } } {
+  const group = new THREE.Group();
+  const uniforms = { uTime: { value: 0 } };
+
+  const sphereGeo = new THREE.SphereGeometry(1.52, 36, 24);
+  const sphereMat = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      varying vec3 vLocalPos;
+      void main() {
+        vLocalPos = position;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vViewPos = -mvPos.xyz;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      varying vec3 vLocalPos;
+
+      float hexEdge(vec2 p) {
+        p *= 4.2;
+        vec2 r = vec2(1.0, 1.7320508);
+        vec2 h = r * 0.5;
+        vec2 a = mod(p, r) - h;
+        vec2 b = mod(p - h, r) - h;
+        vec2 gv = dot(a, a) < dot(b, b) ? a : b;
+        float d = max(abs(gv.x), dot(abs(gv), normalize(r)));
+        return smoothstep(0.43, 0.495, d);
+      }
+
+      void main() {
+        vec3 n = normalize(vNormal);
+        vec3 v = normalize(vViewPos);
+        float ndotv = clamp(abs(dot(n, v)), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndotv, 2.4);
+
+        // Subtle spherical hex-grid shimmer strongest near the rim
+        vec2 uv = vec2(atan(vLocalPos.z, vLocalPos.x) * 0.9, vLocalPos.y * 0.95);
+        float hex = hexEdge(uv + vec2(uTime * 0.08, -uTime * 0.05));
+        float scan = 0.5 + 0.5 * sin(vLocalPos.y * 4.0 - uTime * 3.8);
+
+        vec3 roseCol = vec3(1.0, 0.46, 0.78);
+        vec3 goldCol = vec3(1.0, 0.86, 0.36);
+        vec3 col = mix(roseCol, goldCol, fresnel * 0.55 + scan * 0.2);
+
+        float alpha = fresnel * 0.62 + hex * (0.08 + fresnel * 0.34) + 0.03;
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));
+      }
+    `,
+  });
+  const bubble = new THREE.Mesh(sphereGeo, sphereMat);
+  bubble.renderOrder = 6;
+  group.add(bubble);
+  disposables.push(sphereGeo, sphereMat);
+
+  return { group, uniforms };
 }
 
 const MAX_ORBS = 16;
@@ -94,13 +165,7 @@ export class BoostRingsAndDropsFx implements IDisposable {
   }
 
   private buildAuraSet(fxPack: THREE.Group | null): PlayerAura {
-    const shield =
-      cloneNamedAsset(fxPack, 'FX_ShieldAegis', {
-        cloneMaterials: true,
-        castShadow: false,
-        receiveShadow: false,
-        disposables: this.disposables,
-      }) ?? new THREE.Group();
+    const { group: shield, uniforms: shieldUniforms } = createEnergyShieldBubble(this.disposables);
     const magnet =
       cloneNamedAsset(fxPack, 'FX_MagnetCharm', {
         cloneMaterials: true,
@@ -120,7 +185,7 @@ export class BoostRingsAndDropsFx implements IDisposable {
     magnet.visible = false;
     speedWings.visible = false;
     this.group.add(shield, magnet, speedWings);
-    return { shield, magnet, speedWings };
+    return { shield, shieldUniforms, magnet, speedWings };
   }
 
   sync(
@@ -180,9 +245,10 @@ export class BoostRingsAndDropsFx implements IDisposable {
       const a = this.auras[i];
       a.shield.visible = p.shieldTimer > 0.05;
       if (a.shield.visible) {
-        a.shield.position.set(p.pos.x, p.pos.y, p.pos.z);
-        a.shield.rotation.y = time * 1.15;
-        a.shield.scale.setScalar(1.08 + Math.sin(time * 5.2) * 0.045);
+        a.shieldUniforms.uTime.value = time;
+        a.shield.position.set(p.pos.x, p.pos.y + 0.05, p.pos.z);
+        a.shield.rotation.y = time * 0.65;
+        a.shield.scale.setScalar(1.0 + Math.sin(time * 4.2) * 0.035);
       }
       a.magnet.visible = p.magnetBuffTimer > 0.05;
       if (a.magnet.visible) {
