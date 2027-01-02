@@ -27,11 +27,11 @@ export function setupSkyAndLighting(
   scene.fog = null;
 
   // Bright, cheerful storybook hemisphere lighting
-  const hemi = new THREE.HemisphereLight(0xfff9e8, 0x58c43e, 0.95);
+  const hemi = new THREE.HemisphereLight(0xfff9e8, 0x58c43e, 1.8);
   scene.add(hemi);
 
-  // Crisp sunlit key light with soft PCF shadows
-  const sun = new THREE.DirectionalLight(0xfff4d9, 1.48);
+  // Soft sunlit key light with gentle PCF shadows
+  const sun = new THREE.DirectionalLight(0xfff4d9, 0.52);
   sun.position.set(-22, 36, 20);
   sun.castShadow = true;
   const shadowSize = isMobile ? 1024 : 2048;

@@ -49,7 +49,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 1.6;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 viewport.appendChild(renderer.domElement);
@@ -65,10 +65,10 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.target.set(0, 1.0, 0);
 
-const hemi = new THREE.HemisphereLight(0xfff9e8, 0x58c43e, 0.95);
+const hemi = new THREE.HemisphereLight(0xfff9e8, 0x58c43e, 1.8);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xfff4d9, 1.48);
+const sun = new THREE.DirectionalLight(0xfff4d9, 0.52);
 sun.position.set(5, 10, 7);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
